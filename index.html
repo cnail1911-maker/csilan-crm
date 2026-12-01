@@ -4251,6 +4251,7 @@ async function syncDepositToFinance(inv,newDeposit,newDeposit2){
       deposit2:       newDeposit2||0,
       tax:            inv.tax||0,
       order_status:   inv.order_status||null, // MỚI — để Finance/OPS/Vendor biết đơn đã Cancelled hay chưa
+      payment_status: inv.payment_status||null, // Paid in Full → edge function coi như đã thu đủ
       items:          (items||[]).map(function(it){
         return{
           product_id:   it.product_id||null,
@@ -4290,16 +4291,26 @@ async function saveInvEdit(id){
   const oldTracking=oldInv.tracking_number||'';
   const oldOrderStatus=oldInv.order_status||'';
   const oldPaymentStatus=oldInv.payment_status||'';
+  // Chụp giá trị cũ TRƯỚC khi Object.assign(inv,update) — oldInv và inv là cùng 1 object trong INVOICES
+  const oldDepositVal=oldInv.deposit||0;
+  const oldDeposit2Val=oldInv.deposit2||0;
+  const oldBalanceDue=oldInv.balance_due;
   const _depositInput=document.getElementById('ie-deposit');
   const _deposit=_depositInput?(parseFloat(_depositInput.value)||0):(oldInv.deposit||0);
   const _deposit2Input=document.getElementById('ie-deposit2');
-  const _deposit2=_deposit2Input?(parseFloat(_deposit2Input.value)||0):(oldInv.deposit2||0);
+  let _deposit2=_deposit2Input?(parseFloat(_deposit2Input.value)||0):(oldInv.deposit2||0);
   const _balanceRaw=parseFloat((document.getElementById('ie-balance')&&document.getElementById('ie-balance').value))||0;
-  const _balance=Math.max(0,_balanceRaw);
+  let _balance=Math.max(0,_balanceRaw);
   const _note=(document.getElementById('ie-note')&&document.getElementById('ie-note').value)||oldInv.note||null;
   // Auto set Paid in Full nếu balance = 0
   var _payStatus=document.getElementById('ie-pay').value||null;
   if(_balance===0)_payStatus='Paid in Full';
+  // Paid in Full mà deposit+deposit2 chưa đủ tổng → tự bù vào deposit2 để OPS/Finance nhận đúng số đã thu
+  var _invTotal=oldInv.total||0;
+  if(_payStatus==='Paid in Full'&&_invTotal>0&&(_deposit+_deposit2)<_invTotal-0.005){
+    _deposit2=Math.round((_invTotal-_deposit)*100)/100;
+    _balance=0;
+  }
   const update={
     payment_status:_payStatus,
     order_status:document.getElementById('ie-ord').value||null,
@@ -4323,17 +4334,18 @@ async function saveInvEdit(id){
   // thang_tat_toan/order_status đúng thời điểm này (không chờ tới lần duyệt sau).
   // QUAN TRỌNG: order_status phải nằm trong điều kiện trigger — nếu chỉ chuyển sang
   // Cancelled mà không đổi deposit, vẫn PHẢI sync để Finance/OPS loại đơn khỏi doanh số.
-  var depositChanged=(oldInv.deposit||0)!==_deposit||(oldInv.deposit2||0)!==_deposit2;
+  var depositChanged=oldDepositVal!==_deposit||oldDeposit2Val!==_deposit2;
   var orderStatusChanged=(oldOrderStatus||'')!==(update.order_status||'');
+  var payStatusChanged=(oldPaymentStatus||'')!==(update.payment_status||'')||(oldBalanceDue!=null?Number(oldBalanceDue):null)!==_balance;
   console.log('[Sync Finance - deposit2] CHECK',{
     invoice_no: oldInv.invoice_no,
     approval_status: oldInv.approval_status,
     oldDeposit: oldInv.deposit, newDeposit: _deposit,
     oldDeposit2: oldInv.deposit2, newDeposit2: _deposit2,
-    depositChanged, orderStatusChanged,
-    willSync: oldInv.approval_status==='approved'&&(depositChanged||orderStatusChanged)
+    depositChanged, orderStatusChanged, payStatusChanged,
+    willSync: oldInv.approval_status==='approved'&&(depositChanged||orderStatusChanged||payStatusChanged)
   });
-  if(oldInv.approval_status==='approved'&&(depositChanged||orderStatusChanged)){
+  if(oldInv.approval_status==='approved'&&(depositChanged||orderStatusChanged||payStatusChanged)){
     // Dùng `inv` (đã Object.assign update mới ở trên), KHÔNG dùng oldInv — nếu không
     // order_status gửi sang Finance sẽ là giá trị CŨ (trước khi đổi sang Cancelled).
     syncDepositToFinance(inv||oldInv,_deposit,_deposit2).catch(function(e){
