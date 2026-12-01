@@ -6572,6 +6572,49 @@ window._campAssignOpen=function(name){
   document.getElementById('caa-cancel').onclick=function(){ov.remove();};
   document.getElementById('caa-run').onclick=function(){window._campAssignRun(name);};
 };
+window._campExtendOpen=function(name){
+  var list=CUSTOMERS.filter(function(c){return c.campaign_name===name;});
+  if(!list.length){alert('No customers in this campaign.');return;}
+  var cur='';list.forEach(function(c){if(c.assigned_deadline&&String(c.assigned_deadline).slice(0,10)>cur)cur=String(c.assigned_deadline).slice(0,10);});
+  var base=cur&&cur>new Date().toISOString().slice(0,10)?cur:new Date().toISOString().slice(0,10);
+  function add(d,n){var x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
+  var ex=document.getElementById('camp-extend-ov');if(ex)ex.remove();
+  var ov=document.createElement('div');ov.id='camp-extend-ov';
+  ov.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
+  ov.onclick=function(e){if(e.target===ov)ov.remove();};
+  ov.innerHTML='<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:14px;width:min(360px,100%);padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.4)">'
+    +'<div style="font-size:15px;font-weight:700">Extend deadline</div>'
+    +'<div style="font-size:11px;color:var(--text3);margin:2px 0 10px">'+_campEsc(name)+' · <b>'+list.length.toLocaleString()+'</b> customers · current deadline: <b>'+(cur||'none')+'</b></div>'
+    +'<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn cex-q" data-n="7" style="font-size:11px">+7 days</button><button class="btn cex-q" data-n="14" style="font-size:11px">+14 days</button><button class="btn cex-q" data-n="30" style="font-size:11px">+30 days</button></div>'
+    +'<input type="date" id="cex-date" class="fsel" style="width:100%;padding:8px" value="'+add(base,7)+'">'
+    +'<div style="font-size:10px;color:var(--text3);margin-top:6px">Applies to all customers in this campaign. Sale, status and potential are not changed.</div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cex-cancel">Cancel</button><button class="btn btn-primary" id="cex-run">Extend</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelectorAll('.cex-q').forEach(function(b){b.onclick=function(){document.getElementById('cex-date').value=add(base,parseInt(b.dataset.n,10));};});
+  document.getElementById('cex-cancel').onclick=function(){ov.remove();};
+  document.getElementById('cex-run').onclick=function(){window._campExtendRun(name,list,cur);};
+};
+window._campExtendRun=async function(name,list,cur){
+  var d=document.getElementById('cex-date').value;
+  if(!d){alert('Pick a date.');return;}
+  if(cur&&d<=cur){alert('New deadline must be after the current one ('+cur+').');return;}
+  if(!confirm('Extend "'+name+'" to '+d+' for '+list.length.toLocaleString()+' customers?'))return;
+  showLoading(true);
+  var ids=list.map(function(c){return c.id;});
+  try{
+    for(var i=0;i<ids.length;i+=500){
+      var r=await sb.from('customers').update({assigned_deadline:d}).in('id',ids.slice(i,i+500));
+      if(r.error)throw r.error;
+    }
+  }catch(e){showLoading(false);alert('Extend failed part-way: '+(e.message||e)+'\nRun Extend deadline again to finish.');return;}
+  var set=new Set(ids);
+  CUSTOMERS.forEach(function(c){if(set.has(c.id))c.assigned_deadline=d;});
+  showLoading(false);
+  var ov=document.getElementById('camp-extend-ov');if(ov)ov.remove();
+  alert('Deadline extended to '+d+' ('+ids.length.toLocaleString()+' customers).');
+  render();
+  setTimeout(function(){if(window._campShowDetail)window._campShowDetail(encodeURIComponent(name));},50);
+};
 window._campUnassignRun=async function(name){
   var safe=CUSTOMERS.filter(function(c){return c.campaign_name===name&&c.assigned_to;});
   if(!safe.length){alert('No assigned data in this campaign.');return;}
@@ -6717,7 +6760,7 @@ window._campShowDetail=function(campName){
   box.innerHTML='<div id="cdh" style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0">'
     +'<div><div style="font-size:15px;font-weight:700">'+(isPool?'🌱 Active Pool':decoded)+'<\/div>'
     +'<div style="font-size:11px;color:var(--text3)">'+total+' khách'+(_un?' · <span style="color:var(--danger)">'+_un+' unassigned<\/span>':'')+'<\/div><\/div>'
-    +'<div id="cdh-btns" style="display:flex;gap:8px">'+((isPool||decoded==='Invalid')?'':'<button class="btn" onclick="window._campRecallOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(255,118,117,0.5);color:var(--danger)"><i class="ti ti-arrow-back-up"><\/i> Recall<\/button><button class="btn" onclick="window._campUnassignRun(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(253,203,110,0.6);color:#e6a700"><i class="ti ti-user-off"><\/i> Unassign sale<\/button><button class="btn btn-primary" onclick="window._campAddData(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px"><i class="ti ti-database-plus"><\/i> Add data<\/button>'+(_un?'<button class="btn btn-primary" onclick="window._campAssignOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;background:var(--danger);border-color:var(--danger)"><i class="ti ti-user-plus"><\/i> Assign sale ('+_un+')<\/button>':''))+'<button class="btn" onclick="window._campExportExcel(encodeURIComponent(\''+campName+'\'))" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"></i> Export Excel<\/button>'
+    +'<div id="cdh-btns" style="display:flex;gap:8px">'+((isPool||decoded==='Invalid')?'':'<button class="btn" onclick="window._campRecallOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(255,118,117,0.5);color:var(--danger)"><i class="ti ti-arrow-back-up"><\/i> Recall<\/button><button class="btn" onclick="window._campUnassignRun(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(253,203,110,0.6);color:#e6a700"><i class="ti ti-user-off"><\/i> Unassign sale<\/button><button class="btn" onclick="window._campExtendOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(108,92,231,0.5);color:var(--brand2)"><i class="ti ti-calendar-plus"><\/i> Extend deadline<\/button><button class="btn btn-primary" onclick="window._campAddData(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px"><i class="ti ti-database-plus"><\/i> Add data<\/button>'+(_un?'<button class="btn btn-primary" onclick="window._campAssignOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;background:var(--danger);border-color:var(--danger)"><i class="ti ti-user-plus"><\/i> Assign sale ('+_un+')<\/button>':''))+'<button class="btn" onclick="window._campExportExcel(encodeURIComponent(\''+campName+'\'))" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"></i> Export Excel<\/button>'
     +'<button onclick="document.getElementById(\'camp-detail-modal\').style.display=\'none\'" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;padding:5px 10px">×<\/button><\/div><\/div>'
     // Stat cards — clickable as filters
     +'<div id="camp-stat-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;padding:12px;flex-shrink:0">'
