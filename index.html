@@ -1484,6 +1484,64 @@ html.ai3-open #ai-fab{opacity:0;pointer-events:none;transform:scale(.9)}
 #ai-send{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--brand),#8b5cf6);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .15s,opacity .15s}#ai-send:hover{transform:scale(1.08)}#ai-send:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .ai3-note{font-size:9.5px;color:var(--text3);text-align:center;margin-top:7px}
 @media(max-width:560px){#ai-panel{right:6px;left:6px;bottom:6px;width:auto;height:calc(100vh - 12px);border-radius:20px}.ai3-chips{grid-template-columns:1fr}#ai-fab .ai3-fab-t{display:none}#ai-fab{padding:0 13px}}
+
+/* ════════ SKIN GLASS — nền gỗ tối ấm + kính mờ (đồng bộ Maison / OPS) ════════ */
+html[data-skin=glass]{--mv-blur:18px;--mv-dim:.34;--mv-accent:#f5a65b;color-scheme:dark;
+  --brand:var(--mv-accent);--brand2:color-mix(in srgb,var(--mv-accent) 70%,#fff);--brand-dark:color-mix(in srgb,var(--mv-accent) 70%,#000);--accent:#4dd4d4;--accent2:#5fe0a8;
+  --warn:#ffc266;--danger:#ff8a80;--success:#5fe0a8;
+  --main:transparent;--bg2:rgba(46,32,23,.94);--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.12);
+  --text:#f5efe8;--text2:rgba(245,239,232,.74);--text3:rgba(245,239,232,.5);--border:rgba(255,255,255,.14);
+  --sidebar-from:transparent;--sidebar-mid:transparent;--sidebar-to:transparent;--nav-active-bg:rgba(255,255,255,.94);--nav-active-bar:transparent;
+  --chat-bg:transparent;--chat-surface:rgba(255,255,255,.06);--chat-border:rgba(255,255,255,.12);--chat-hover:rgba(255,255,255,.08)}
+html[data-skin=glass] body{background:#17110e}
+html[data-skin=glass] body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--mv-wall,none),repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 54px),radial-gradient(1100px 650px at 80% 6%,rgba(222,156,96,.42),transparent 62%),radial-gradient(900px 600px at 8% 92%,rgba(128,80,50,.55),transparent 66%),linear-gradient(160deg,#42301f 0%,#2a1e17 45%,#17110e 100%);background-size:cover;background-position:center}
+html[data-skin=glass] body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(10,6,4,var(--mv-dim))}
+html[data-skin=glass] .app{position:relative;z-index:1;background:transparent}
+html[data-skin=glass] .main,html[data-skin=glass] .content{background:transparent}
+html[data-skin=glass] .topbar{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border:1px solid rgba(255,255,255,.14);border-radius:22px;margin:12px 20px 10px;padding:10px 18px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+html[data-skin=glass] .panel,html[data-skin=glass] .stat-card,html[data-skin=glass] .modal,html[data-skin=glass] .login-card{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.12);color:var(--text)}
+html[data-skin=glass] .modal{background:linear-gradient(180deg,rgba(60,42,30,.92),rgba(36,25,18,.94))}
+html[data-skin=glass] .modal-header,html[data-skin=glass] .panel-header{background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.1)}
+html[data-skin=glass] .stat-card{transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,border-color .25s}
+html[data-skin=glass] .stat-card:hover{transform:translateY(-4px) scale(1.012);box-shadow:0 22px 48px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2);border-color:rgba(255,255,255,.3)}
+html[data-skin=glass] .btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--text);border-radius:999px}
+html[data-skin=glass] .btn:hover{background:rgba(255,255,255,.14)}
+html[data-skin=glass] .btn-primary{background:linear-gradient(135deg,var(--mv-accent),color-mix(in srgb,var(--mv-accent) 70%,#fff));color:#2a1a0c;border-color:transparent;font-weight:700;box-shadow:0 8px 22px color-mix(in srgb,var(--mv-accent) 38%,transparent)}
+html[data-skin=glass] input[type=text],html[data-skin=glass] input[type=email],html[data-skin=glass] input[type=password],html[data-skin=glass] input[type=number],html[data-skin=glass] input[type=date],html[data-skin=glass] input[type=tel],html[data-skin=glass] select,html[data-skin=glass] textarea{background-color:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:14px}
+html[data-skin=glass] input:focus,html[data-skin=glass] select:focus,html[data-skin=glass] textarea:focus{border-color:var(--mv-accent);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
+html[data-skin=glass] select option{background:#2a1e17;color:#f5efe8}
+html[data-skin=glass] ::placeholder{color:rgba(245,239,232,.4)}
+html[data-skin=glass] th{color:var(--text3);border-bottom:1px solid rgba(255,255,255,.1)}
+html[data-skin=glass] td{border-bottom:1px solid rgba(255,255,255,.06)}
+html[data-skin=glass] tr:hover td{background:rgba(255,255,255,.04)}
+html[data-skin=glass] #ai-fab{background:rgba(46,32,23,.85)}
+html[data-skin=glass] .modal-overlay,html[data-skin=glass] .overlay{background:rgba(12,8,6,.55);backdrop-filter:blur(8px)}
+html[data-skin=glass] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}
+html[data-skin=glass] #auth-screen{background:transparent;position:relative;z-index:1}
+html[data-skin=glass] #auth-screen::before{display:none}
+html[data-skin=glass] .auth-card{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border:1px solid rgba(255,255,255,.16);border-radius:28px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+html[data-skin=glass] .auth-btn{background:linear-gradient(135deg,var(--mv-accent),color-mix(in srgb,var(--mv-accent) 70%,#fff));color:#2a1a0c;font-weight:700;border-radius:999px}
+/* sidebar kính nổi: ẩn, rê chuột mép trái để hiện; nội dung co giãn */
+#gl-hot{display:none}
+@media (hover:hover) and (min-width:769px){
+  html[data-skin=glass] .app{padding-left:26px;box-sizing:border-box;transition:padding .28s cubic-bezier(.22,.8,.3,1)}
+  html.mv-sb-open[data-skin=glass] .app{padding-left:250px}
+  html[data-skin=glass] .sidebar{position:fixed;left:14px;top:14px;bottom:14px;height:auto;width:222px;min-width:222px;z-index:300;border-radius:28px;overflow-y:auto;overflow-x:hidden;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));backdrop-filter:blur(var(--mv-blur)) saturate(1.4);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.4);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.35);transform:translateX(-112%);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.22,.8,.3,1),opacity .2s;will-change:transform}
+  html.mv-sb-open[data-skin=glass] .sidebar{transform:none;opacity:1;pointer-events:auto}
+  html[data-skin=glass] #gl-hot{display:block;position:fixed;top:0;left:0;bottom:0;width:16px;z-index:299}
+  html[data-skin=glass] .sb-pin{display:none}
+  html.mv-anim .panel,html.mv-anim .stat-card,html.mv-anim .modal,html.mv-anim .topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
+}
+html[data-skin=glass] .logo-name{color:#fff;font-family:Georgia,'Cormorant Garant',serif;letter-spacing:1px}
+html[data-skin=glass] .logo-tag{color:rgba(245,239,232,.5)}
+html[data-skin=glass] .nav-item{color:rgba(245,239,232,.78);border-radius:999px;margin:2px 12px;padding:10px 14px}
+html[data-skin=glass] .nav-item:hover{background:rgba(255,255,255,.12);color:#fff}
+html[data-skin=glass] .nav-item.active{color:#2a1a0c;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+html[data-skin=glass] .nav-item.active::before{display:none}
+html[data-skin=glass] .nav-sec{color:rgba(245,239,232,.4)}
+html[data-skin=glass] .user-area{border-top:1px solid rgba(255,255,255,.1)}
+.gl-sl{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin:12px 0 4px;max-width:340px}
+.gl-sw{display:flex;gap:8px;margin:2px 0 4px}.gl-sw i{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent}.gl-sw i.on{border-color:#fff}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -1492,13 +1550,15 @@ html.ai3-open #ai-fab{opacity:0;pointer-events:none;transform:scale(.9)}
   var CLASSIC_LIGHT={'--brand':'#6C5CE7','--brand-dark':'#4834d4','--brand2':'#4834d4','--accent':'#00CEC9','--accent2':'#00B894','--warn':'#F59E0B','--danger':'#EF4444','--success':'#10B981','--main':'#f1f5f9','--bg2':'#ffffff','--sidebar-from':'#1a1240','--sidebar-mid':'#2d1b69','--sidebar-to':'#1a2a4a','--nav-active-bg':'rgba(108,92,231,0.3)','--nav-active-bar':'linear-gradient(180deg,#6C5CE7,#00CEC9)','--text':'#1e293b','--text2':'rgba(30,41,59,0.65)','--text3':'rgba(30,41,59,0.4)','--border':'rgba(0,0,0,0.1)','--surface':'rgba(0,0,0,0.04)','--surface2':'rgba(0,0,0,0.07)'};
   function norm(s){
     if(!s||typeof s!=='object')return null;
-    return {skin:s.skin==='skyon'?'skyon':'classic',mode:s.mode==='dark'?'dark':'light'};
+    return {skin:s.skin==='skyon'?'skyon':(s.skin==='glass'?'glass':'classic'),mode:(s.skin==='glass'||s.mode==='dark')?'dark':'light'};
   }
   window._skinApply=function(s){
     s=norm(s)||{skin:'classic',mode:'dark'};
     var r=document.documentElement;
     VARS.forEach(function(k){r.style.removeProperty(k);});
-    if(s.skin==='skyon'){
+    if(s.skin==='glass'){
+      r.setAttribute('data-skin','glass');r.setAttribute('data-mode','dark');r.removeAttribute('data-theme');
+    }else if(s.skin==='skyon'){
       r.setAttribute('data-skin','skyon');r.setAttribute('data-mode',s.mode);r.removeAttribute('data-theme');
     }else{
       r.removeAttribute('data-skin');r.removeAttribute('data-mode');
@@ -1506,6 +1566,7 @@ html.ai3-open #ai-fab{opacity:0;pointer-events:none;transform:scale(.9)}
       else r.removeAttribute('data-theme');
     }
     window._skinCur=s;
+    try{window._sbApply&&window._sbApply();window._glassLook&&window._glassLook();}catch(e){}
     return s;
   };
   window._skinNorm=norm;
@@ -9899,7 +9960,9 @@ function _renderThemePanelBody(){
   var s=window._skinCur||{skin:'classic',mode:'dark'};
   function card(id,name,desc,light){
     var on=s.skin===id;
-    var pv=id==='skyon'
+    var pv=id==='glass'
+      ?'<div style="display:flex;height:64px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#42301f,#17110e)"><div style="width:28%;margin:6px;border-radius:9px;background:rgba(255,255,255,.14)"></div><div style="flex:1;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:5px"><div style="border-radius:8px;background:rgba(255,255,255,.12)"></div><div style="border-radius:8px;background:rgba(245,166,91,.45)"></div></div></div>'
+      :id==='skyon'
       ?'<div style="display:flex;height:64px;border-radius:10px;overflow:hidden;background:'+(s.mode==='dark'?'#0a121f':'#e9edf3')+'">'
         +'<div style="width:30%;background:#0c1a2e;padding:7px 6px"><div style="height:7px;border-radius:9px;background:#fff;margin-bottom:5px"></div><div style="height:6px;border-radius:9px;background:#27374f;margin-bottom:4px"></div><div style="height:6px;border-radius:9px;background:#27374f"></div></div>'
         +'<div style="flex:1;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:5px"><div style="border-radius:7px;background:'+(s.mode==='dark'?'#121d2f':'#fff')+'"></div><div style="border-radius:7px;background:'+(s.mode==='dark'?'#121d2f':'#fff')+'"></div><div style="grid-column:1/3;border-radius:7px;background:'+(s.mode==='dark'?'#121d2f':'#fff')+'"></div></div></div>'
@@ -9917,12 +9980,14 @@ function _renderThemePanelBody(){
   return '<div style="padding:16px 20px">'
     +'<div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Kiểu giao diện<\/div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px">'
+    +card('glass','Kính ấm (mới)','Nền gỗ tối, thẻ kính mờ, sidebar rê chuột mép trái')
     +card('skyon','Maison De KCT (mới)','Sidebar navy, card bo góc, tab dạng pill')
     +card('classic','Cổ điển','Giao diện tím hiện tại')
     +'<\/div>'
     +'<div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Chế độ<\/div>'
     +'<div style="display:flex;gap:8px;margin-bottom:16px">'+seg('light','☀️ Sáng')+seg('dark','🌙 Tối')+'<\/div>'
     +'<div style="font-size:11px;color:var(--text3);margin-bottom:14px">Lựa chọn áp dụng cho riêng tài khoản của bạn và đi theo bạn khi đăng nhập trên máy khác.<\/div>'
+    +(s.skin==='glass'?_glassLookHTML():'')
     +'<button class="btn" onclick="window._resetTheme()"><i class="ti ti-refresh"><\/i> Khôi phục mặc định<\/button>'
     +'<\/div>';
 }
@@ -11854,7 +11919,8 @@ window._campOpenOrders=function(kind){
 // Thanh bên tự ẩn / ghim — nhớ lựa chọn trên trình duyệt (mặc định: tự ẩn)
 (function(){
   function get(){try{return localStorage.getItem('csilan_sb_auto')!=='0';}catch(e){return true;}}
-  function apply(){var a=document.querySelector('.app');if(a)a.classList.toggle('sb-auto',get());var b=document.getElementById('sb-pin');if(b)b.title=get()?'Ghim thanh bên (tắt tự ẩn)':'Bỏ ghim (tự ẩn khi không rê chuột)';}
+  function apply(){var a=document.querySelector('.app');if(a)a.classList.toggle('sb-auto',get()&&document.documentElement.getAttribute('data-skin')!=='glass');var b=document.getElementById('sb-pin');if(b)b.title=get()?'Ghim thanh bên (tắt tự ẩn)':'Bỏ ghim (tự ẩn khi không rê chuột)';}
+  window._sbApply=apply;
   window._sbToggle=function(){try{localStorage.setItem('csilan_sb_auto',get()?'0':'1');}catch(e){}apply();};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
 })();
@@ -13118,6 +13184,41 @@ window.addEventListener('resize',function(){
   });
 })();
 </script>
+<div id="gl-hot"></div>
+<script>
+/* ═════ Skin kính: ảnh nền / độ mờ / màu nhấn (dùng chung khoá mv_look + mv_wall với Maison & OPS) + sidebar rê chuột ═════ */
+(function(){
+  var ACC=['#f5a65b','#6ea8ff','#a78bfa','#f472b6','#5fe0a8','#4dd4d4'];
+  var L={blur:18,dim:34,acc:ACC[0]};
+  try{Object.assign(L,JSON.parse(localStorage.getItem('mv_look')||'{}'));}catch(e){}
+  window._glassLook=function(){var r=document.documentElement.style;r.setProperty('--mv-blur',L.blur+'px');r.setProperty('--mv-dim',(L.dim/100).toFixed(2));r.setProperty('--mv-accent',L.acc);
+    var w=null;try{w=localStorage.getItem('mv_wall');}catch(e){}r.setProperty('--mv-wall',w?'url("'+w+'")':'none');};
+  function save(){try{localStorage.setItem('mv_look',JSON.stringify(L));}catch(e){}window._glassLook();var b=document.getElementById('sys-theme-body');if(b&&window._renderThemePanelBody)b.innerHTML=_renderThemePanelBody();}
+  window._glassLookHTML=function(){
+    var w=null;try{w=localStorage.getItem('mv_wall');}catch(e){}
+    return '<div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin:4px 0 6px">Tuỳ chỉnh kính<\/div>'
+     +'<div class="gl-sl"><span>Độ mờ kính<\/span><b>'+L.blur+'px<\/b><\/div><input type="range" min="0" max="40" value="'+L.blur+'" style="width:340px;max-width:100%;accent-color:var(--brand)" oninput="window._glassSet(\'blur\',+this.value)">'
+     +'<div class="gl-sl"><span>Độ tối ảnh nền<\/span><b>'+L.dim+'%<\/b><\/div><input type="range" min="0" max="80" value="'+L.dim+'" style="width:340px;max-width:100%;accent-color:var(--brand)" oninput="window._glassSet(\'dim\',+this.value)">'
+     +'<div class="gl-sl"><span>Màu nhấn<\/span><\/div><div class="gl-sw">'+ACC.map(function(c){return '<i style="background:'+c+'" class="'+(c===L.acc?'on':'')+'" onclick="window._glassSet(\'acc\',\''+c+'\')"><\/i>';}).join('')+'<\/div>'
+     +'<div class="gl-sl"><span>Ảnh nền<\/span><b>'+(w?'Ảnh của bạn':'Mặc định (gỗ ấm)')+'<\/b><\/div>'
+     +'<div style="display:flex;gap:8px;margin-bottom:16px"><button class="btn" onclick="document.getElementById(\'gl-wallf\').click()">⬆ Tải ảnh nền<\/button><button class="btn" onclick="window._glassWallReset()">Mặc định<\/button><input type="file" id="gl-wallf" accept="image\/*" style="display:none" onchange="window._glassWall(this)"><\/div>';
+  };
+  window._glassSet=function(k,v){L[k]=v;if(k==='blur'||k==='dim'){try{localStorage.setItem('mv_look',JSON.stringify(L));}catch(e){}window._glassLook();}else save();};
+  window._glassWall=function(inp){var f=inp.files[0];if(!f)return;var img=new Image(),fr=new FileReader();
+    fr.onload=function(e){img.onload=function(){var k=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      try{localStorage.setItem('mv_wall',c.toDataURL('image/jpeg',.82));save();}catch(err){alert('Ảnh quá lớn để lưu, chọn ảnh nhỏ hơn');}};img.src=e.target.result;};fr.readAsDataURL(f);inp.value='';};
+  window._glassWallReset=function(){try{localStorage.removeItem('mv_wall');}catch(e){}save();};
+  window._glassLook();
+  // sidebar: rê chuột mép trái để hiện, rời ra thì ẩn; nội dung co giãn
+  var R=document.documentElement,tmr=null;
+  function gl(){return R.getAttribute('data-skin')==='glass'&&innerWidth>768;}
+  function sb(on){if(!gl()||R.classList.contains('mv-sb-open')===on)return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(function(){R.classList.remove('mv-anim');},340);}
+  document.addEventListener('mousemove',function(e){if(!gl())return;
+    if(e.clientX<16){clearTimeout(tmr);sb(true);}
+    else if(R.classList.contains('mv-sb-open')&&e.clientX>262){clearTimeout(tmr);tmr=setTimeout(function(){sb(false);},140);}});
+})();
+</script>
+
 
 
 
