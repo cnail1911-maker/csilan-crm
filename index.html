@@ -1521,10 +1521,42 @@ html[data-skin=glass] #auth-screen{background:transparent;position:relative;z-in
 html[data-skin=glass] #auth-screen::before{display:none}
 html[data-skin=glass] .auth-card{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border:1px solid rgba(255,255,255,.16);border-radius:28px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
 html[data-skin=glass] .auth-btn{background:linear-gradient(135deg,var(--mv-accent),color-mix(in srgb,var(--mv-accent) 70%,#fff));color:#2a1a0c;font-weight:700;border-radius:999px}
-/* sticky/header phải đặc để dữ liệu cuộn bên dưới không lộ xuyên qua */
-html[data-skin=glass] .stats-row,html[data-skin=glass] .panel-header,html[data-skin=glass] [style*="position:sticky"],html[data-skin=glass] [style*="position: sticky"]{background:var(--gl-solid)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
-html[data-skin=glass] thead th,html[data-skin=glass] thead tr,html[data-skin=glass] #camp-detail-cust-table thead th{background:var(--gl-head)!important;color:rgba(245,239,232,.78)}
-html[data-skin=glass] [style*="background:#1a1240"],html[data-skin=glass] [style*="background:#0f0c24"],html[data-skin=glass] [style*="background:#0c1a2e"],html[data-skin=glass] [style*="background:#0a121f"],html[data-skin=glass] [style*="background: #1a1240"]{background:var(--gl-solid)!important}
+/* thanh dính: nền kính đặc + blur mạnh để dữ liệu cuộn bên dưới không lộ xuyên qua */
+html[data-skin=glass] .stats-row,html[data-skin=glass] .panel-header,html[data-skin=glass] [style*="position:sticky"],html[data-skin=glass] [style*="position: sticky"]{background:rgba(38,27,20,.86)!important;backdrop-filter:blur(26px) saturate(1.2);-webkit-backdrop-filter:blur(26px) saturate(1.2)}
+html[data-skin=glass] .stats-row{background:transparent!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-skin=glass] .panel-header{border-radius:22px 22px 0 0}
+html[data-skin=glass] [style*="position:sticky;top:0"][style*="z-index:20"],html[data-skin=glass] [style*="position:sticky;top:0"][style*="z-index: 20"]{border-radius:16px}
+html[data-skin=glass] thead th,html[data-skin=glass] thead tr,html[data-skin=glass] #camp-detail-cust-table thead th{background:#3a2a1e!important;color:rgba(245,239,232,.78)}
+/* màu xanh/tím cũ viết cứng trong inline-style → tông kính ấm */
+html[data-skin=glass] [style*="background:#1a1240"],html[data-skin=glass] [style*="background:#0f0c24"],html[data-skin=glass] [style*="background:#0c1a2e"],html[data-skin=glass] [style*="background:#0a121f"],html[data-skin=glass] [style*="background: #1a1240"]{background:#2c2017!important}
+html[data-skin=glass] [style*="background:#1e1550"]{background:rgba(255,255,255,.1)!important;color:var(--text)!important}
+html[data-skin=glass] [style*="#2d1b69"]{background:linear-gradient(135deg,color-mix(in srgb,var(--mv-accent) 30%,rgba(60,38,24,.7)),rgba(44,32,23,.6))!important}
+html[data-skin=glass] [style*="background:rgba(108,92,231"]{background:color-mix(in srgb,var(--mv-accent) 16%,transparent)!important}
+html[data-skin=glass] [style*="border:1px solid rgba(108,92,231"],html[data-skin=glass] [style*="border:1px solid rgba(162,155,254"],html[data-skin=glass] [style*="border-color:rgba(162,155,254"]{border-color:rgba(255,255,255,.16)!important}
+html[data-skin=glass] select,html[data-skin=glass] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),html[data-skin=glass] textarea{background-color:rgba(255,255,255,.08)!important;color:#fff!important;border-color:rgba(255,255,255,.14)!important}
+html[data-skin=glass] select option,html[data-skin=glass] select optgroup{background:#2c2017!important;color:#f5efe8!important}
+html[data-skin=glass] .badge,html[data-skin=glass] .tag{border-color:rgba(255,255,255,.12)}
+/* statcard thống nhất: kính trung tính + vạch/số theo bảng màu ấm */
+html[data-skin=glass] .stat-card[class*=" sc"],html[data-skin=glass] .stat-card[class^="sc"]{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05))!important;border:1px solid rgba(255,255,255,.14)}
+html[data-skin=glass] .stat-card[style*="border:2px"]{border-width:2px!important}
+html[data-skin=glass] .sfc.tone{background-image:linear-gradient(135deg,color-mix(in srgb,var(--tone) 11%,transparent),transparent 72%)!important}
+html[data-skin=glass] .sfc.tone[style*="#3b82f6"]{--tone:#7fb8ff}html[data-skin=glass] .sfc.tone[style*="#10b981"]{--tone:#5fe0a8}html[data-skin=glass] .sfc.tone[style*="#f59e0b"]{--tone:#ffc266}html[data-skin=glass] .sfc.tone[style*="#8b5cf6"]{--tone:#a78bfa}html[data-skin=glass] .sfc.tone[style*="#f43f5e"]{--tone:#ff8a80}
+html[data-skin=glass] .sfc.tone::before{height:3px;border-radius:3px 3px 0 0;opacity:.9}
+html[data-skin=glass] .sfc.on{box-shadow:inset 0 0 0 2px var(--tone,var(--mv-accent)),0 14px 40px rgba(0,0,0,.25)!important}
+/* Hướng dẫn sử dụng */
+html[data-skin=glass] .g-card{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);border-radius:18px;transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .15s,border-color .15s}
+html[data-skin=glass] .g-card:hover{background:rgba(255,255,255,.13);border-color:color-mix(in srgb,var(--mv-accent) 60%,transparent);transform:translateY(-3px)}
+html[data-skin=glass] .g-card.active{background:color-mix(in srgb,var(--mv-accent) 20%,transparent);border-color:var(--mv-accent)}
+html[data-skin=glass] .g-flow-step{background:color-mix(in srgb,var(--mv-accent) 14%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 35%,transparent);color:color-mix(in srgb,var(--mv-accent) 55%,#fff)}
+html[data-skin=glass] .g-title{border-bottom-color:rgba(255,255,255,.12)}
+/* chat nhóm: rê chuột → sáng nhẹ + phóng nhẹ */
+.chat-bubble{transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .18s,box-shadow .2s,opacity .15s!important;transform-origin:left bottom}
+.chat-msg-group.mine .chat-bubble{transform-origin:right bottom}
+@media (hover:hover){.chat-bubble:hover{transform:scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.32);z-index:2}}
+html[data-skin=glass] .chat-msg-group:not(.mine) .chat-bubble{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
+html[data-skin=glass] .chat-msg-group:not(.mine) .chat-bubble:hover{background:rgba(255,255,255,.16)}
+html[data-skin=glass] .chat-msg-group.mine .chat-bubble{background:linear-gradient(135deg,color-mix(in srgb,var(--mv-accent) 70%,#6b3b12),color-mix(in srgb,var(--mv-accent) 45%,#3a2210));color:#fff}
+html[data-skin=glass] .chat-msg-group.mine .chat-bubble:hover{filter:brightness(1.12)}
 /* thẻ khách trong Campaign (tele) — đúng tông kính ấm, bỏ navy */
 html[data-skin=glass] .tele-card{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(var(--mv-blur));-webkit-backdrop-filter:blur(var(--mv-blur));border-radius:22px}
 html[data-skin=glass] .tele-sub,html[data-skin=glass] .tele-facts>div>span:first-child{color:var(--text3)}
@@ -1546,7 +1578,9 @@ html[data-skin=glass] .tele-av{background:color-mix(in srgb,var(--mv-accent) 22%
   html[data-skin=glass] .sidebar{position:fixed;left:14px;top:14px;bottom:14px;height:auto;width:222px;min-width:222px;z-index:300;border-radius:28px;overflow-y:auto;overflow-x:hidden;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));backdrop-filter:blur(var(--mv-blur)) saturate(1.4);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.4);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 50px rgba(0,0,0,.35);transform:translateX(-112%);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.22,.8,.3,1),opacity .2s;will-change:transform}
   html.mv-sb-open[data-skin=glass] .sidebar{transform:none;opacity:1;pointer-events:auto}
   html[data-skin=glass] #gl-hot{display:block;position:fixed;top:0;left:0;bottom:0;width:16px;z-index:299}
-  html[data-skin=glass] .sb-pin{display:none}
+  html[data-skin=glass] .sb-pin{display:block;top:16px;right:14px;color:rgba(245,239,232,.6);z-index:2}
+  html[data-skin=glass] .sb-pin:hover{background:rgba(255,255,255,.14);color:#fff}
+  html.mv-pinned[data-skin=glass] .sb-pin{background:var(--mv-accent);color:#2a1a0c}
   html.mv-anim .panel,html.mv-anim .stat-card,html.mv-anim .modal,html.mv-anim .topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
 }
 html[data-skin=glass] .logo-name{color:#fff;font-family:Georgia,'Cormorant Garant',serif;letter-spacing:1px}
@@ -1583,7 +1617,7 @@ html[data-skin=glass] .user-area{border-top:1px solid rgba(255,255,255,.1)}
       else r.removeAttribute('data-theme');
     }
     window._skinCur=s;
-    try{window._sbApply&&window._sbApply();window._glassLook&&window._glassLook();}catch(e){}
+    try{window._sbApply&&window._sbApply();window._glassLook&&window._glassLook();window._glPinApply&&window._glPinApply();}catch(e){}
     return s;
   };
   window._skinNorm=norm;
@@ -1657,7 +1691,7 @@ body.ticker-on .app{margin-top:32px}
   <div class="app">
     <div class="sidebar">
       <div class="logo-wrap">
-        <button class="sb-pin" id="sb-pin" onclick="_sbToggle()" title="Ghim thanh bên (tắt tự ẩn)"><i class="ti ti-pin"></i></button>
+        <button class="sb-pin" id="sb-pin" onclick="_sbPinClick()" title="Ghim thanh bên để cố định"><i class="ti ti-pin"></i></button>
         <div class="logo-name">Maison De KCT</div>
         <div class="logo-tag">Sales Team · v5.0</div>
       </div>
@@ -3309,8 +3343,8 @@ function renderClosedeal(){
   // Main table
   html+='<div class="content"><div class="panel"><div class="panel-header"><h2>Đơn hàng đã duyệt <span style="color:var(--accent2)">'+enriched.length+'<\/span><\/h2><\/div>'
     +(enriched.length===0?'<div class="empty-state"><i class="ti ti-trophy"></i>Chưa có đơn hàng nào được duyệt<\/div>'
-      :'<div class="table-scroll-always"><table style="width:100%;min-width:max-content"><colgroup><col width="95"><col width="110"><col width="95"><col width="50"><col width="55"><col width="75"><col width="65"><col width="60"><col width="80"><col width="90"><col width="85"><col width="65"><col width="65"><col width="60">'+(isManager?'<col width="115">':'')+'</colgroup>'
-      +'<thead><tr style="white-space:nowrap"><th>Mã đơn<\/th><th>Business Name<\/th><th>Customer<\/th><th>Month<\/th><th>Year<\/th><th>Revenue<\/th><th>Deposit<\/th><th>Deposit 2<\/th><th>Balance Due<\/th><th>Payment<\/th><th>Order<\/th><th>Tracking<\/th><th>Sale<\/th><th>Ghi chú<\/th>'+(isManager?'<th><\/th>':'')+'<\/tr></thead>'
+      :'<div class="table-scroll-always"><table style="width:100%;min-width:max-content"><colgroup><col width="95"><col width="110"><col width="95"><col width="50"><col width="55"><col width="75"><col width="65"><col width="60"><col width="80"><col width="90"><col width="85"><col width="65"><col width="65"><col width="60"><col width="115"></colgroup>'
+      +'<thead><tr style="white-space:nowrap"><th>Mã đơn<\/th><th>Business Name<\/th><th>Customer<\/th><th>Month<\/th><th>Year<\/th><th>Revenue<\/th><th>Deposit<\/th><th>Deposit 2<\/th><th>Balance Due<\/th><th>Payment<\/th><th>Order<\/th><th>Tracking<\/th><th>Sale<\/th><th>Ghi chú<\/th><th><\/th><\/tr></thead>'
       +'<tbody>'+rows+'</tbody><\/table><\/div>'
       +pgBar(enriched.length,cdPage,PAGE_SIZE,'setCdPage'))
     +'<\/div><\/div>';
@@ -13226,10 +13260,15 @@ window.addEventListener('resize',function(){
       try{localStorage.setItem('mv_wall',c.toDataURL('image/jpeg',.82));save();}catch(err){alert('Ảnh quá lớn để lưu, chọn ảnh nhỏ hơn');}};img.src=e.target.result;};fr.readAsDataURL(f);inp.value='';};
   window._glassWallReset=function(){try{localStorage.removeItem('mv_wall');}catch(e){}save();};
   window._glassLook();
+  setTimeout(function(){window._glPinApply&&window._glPinApply();},0);
   // sidebar: rê chuột mép trái để hiện, rời ra thì ẩn; nội dung co giãn
   var R=document.documentElement,tmr=null;
   function gl(){return R.getAttribute('data-skin')==='glass'&&innerWidth>768;}
-  function sb(on){if(!gl()||R.classList.contains('mv-sb-open')===on)return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(function(){R.classList.remove('mv-anim');},340);}
+  function pinned(){try{return localStorage.getItem('mv_sb_pin')==='1';}catch(e){return false;}}
+  function pinApply(){var on=pinned()&&gl();R.classList.toggle('mv-pinned',on);if(on)R.classList.add('mv-sb-open');}
+  window._sbPinClick=function(){if(!gl()){_sbToggle();return;}try{localStorage.setItem('mv_sb_pin',pinned()?'0':'1');}catch(e){}R.classList.add('mv-anim');pinApply();if(!pinned())R.classList.remove('mv-sb-open');clearTimeout(window._mvAn);window._mvAn=setTimeout(function(){R.classList.remove('mv-anim');},340);};
+  window._glPinApply=pinApply;pinApply();
+  function sb(on){if(!gl()||R.classList.contains('mv-sb-open')===on)return;if(!on&&pinned())return;R.classList.add('mv-anim');R.classList.toggle('mv-sb-open',on);clearTimeout(window._mvAn);window._mvAn=setTimeout(function(){R.classList.remove('mv-anim');},340);}
   document.addEventListener('mousemove',function(e){if(!gl())return;
     if(e.clientX<16){clearTimeout(tmr);sb(true);}
     else if(R.classList.contains('mv-sb-open')&&e.clientX>262){clearTimeout(tmr);tmr=setTimeout(function(){sb(false);},140);}});
