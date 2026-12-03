@@ -582,152 +582,6 @@ select option{background:var(--bg2,#1a1240);color:var(--text,#F0EEFF)}
     #ai-panel:not(.dragging){bottom:120px !important;right:4px !important;left:4px !important;}
   }
 
-/* ════════════════════════════════════════
-   AI CHATBOX — C-Silan Assistant
-   ════════════════════════════════════════ */
-#ai-fab{
-  position:fixed;bottom:20px;right:20px;z-index:9999;
-  width:52px;height:52px;border-radius:50%;
-  background:linear-gradient(135deg,var(--brand),#a855f7);
-  border:none;cursor:pointer;
-  box-shadow:0 4px 20px rgba(108,92,231,0.5);
-  display:flex;align-items:center;justify-content:center;
-  transition:transform 0.2s,box-shadow 0.2s;
-}
-#ai-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(108,92,231,0.7);}
-#ai-fab svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-#ai-fab .ai-badge{
-  position:absolute;top:-2px;right:-2px;
-  width:14px;height:14px;border-radius:50%;
-  background:var(--danger);border:2px solid #0f0c24;
-  display:none;
-}
-
-#ai-panel{
-  position:fixed;bottom:82px;right:20px;z-index:9998;
-  width:380px;max-width:98vw;height:500px;
-  background:#1a1240;
-  border:1px solid rgba(162,155,254,0.25);
-  border-radius:16px;
-  display:flex;flex-direction:column;
-  box-shadow:0 20px 60px rgba(0,0,0,0.6);
-  overflow:hidden;
-  transform:scale(0.92) translateY(12px);
-  opacity:0;pointer-events:none;
-  transition:transform 0.22s cubic-bezier(.34,1.56,.64,1),opacity 0.18s ease;
-}
-#ai-panel.open{
-  transform:scale(1) translateY(0);
-  opacity:1;pointer-events:all;
-}
-.ai-header{
-  padding:12px 14px;
-  background:rgba(108,92,231,0.15);
-  border-bottom:1px solid rgba(162,155,254,0.15);
-  display:flex;align-items:center;gap:10px;
-  flex-shrink:0;
-}
-.ai-header-avatar{
-  width:32px;height:32px;border-radius:50%;
-  background:linear-gradient(135deg,var(--brand),#a855f7);
-  display:flex;align-items:center;justify-content:center;
-  font-size:15px;flex-shrink:0;
-}
-.ai-header-info{flex:1;}
-.ai-header-title{font-size:13px;font-weight:600;color:var(--text);}
-.ai-header-sub{font-size:10px;color:var(--text3);margin-top:1px;}
-.ai-ctx-pill{
-  font-size:10px;padding:2px 8px;border-radius:20px;
-  background:rgba(108,92,231,0.2);color:var(--brand2);
-  border:1px solid rgba(162,155,254,0.2);
-  max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.ai-header-btn{
-  background:none;border:none;cursor:pointer;
-  color:var(--text3);padding:4px;border-radius:6px;
-  transition:color 0.15s,background 0.15s;
-  font-size:16px;line-height:1;
-}
-.ai-header-btn:hover{color:var(--text);background:rgba(255,255,255,0.08);}
-
-#ai-messages{
-  flex:1;overflow-y:auto;padding:12px 14px;
-  display:flex;flex-direction:column;gap:10px;
-  scroll-behavior:smooth;
-}
-#ai-messages::-webkit-scrollbar{width:4px;}
-#ai-messages::-webkit-scrollbar-track{background:transparent;}
-#ai-messages::-webkit-scrollbar-thumb{background:rgba(162,155,254,0.2);border-radius:4px;}
-
-.ai-msg{display:flex;gap:8px;align-items:flex-end;max-width:100%;}
-.ai-msg.user{flex-direction:row-reverse;}
-.ai-bubble{
-  padding:9px 12px;border-radius:14px;
-  font-size:13px;line-height:1.5;
-  max-width:82%;word-break:break-word;white-space:pre-wrap;
-}
-.ai-msg.ai .ai-bubble{
-  background:rgba(255,255,255,0.07);
-  border:1px solid rgba(255,255,255,0.08);
-  color:var(--text);border-bottom-left-radius:4px;
-}
-.ai-msg.user .ai-bubble{
-  background:linear-gradient(135deg,var(--brand),#7c3aed);
-  color:#fff;border-bottom-right-radius:4px;
-}
-.ai-avatar-sm{
-  width:26px;height:26px;border-radius:50%;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:700;
-}
-.ai-avatar-sm.ai-av{background:linear-gradient(135deg,var(--brand),#a855f7);color:#fff;}
-.ai-avatar-sm.user-av{background:rgba(255,255,255,0.1);color:var(--text2);}
-
-.ai-typing{display:flex;gap:5px;align-items:center;padding:10px 14px 6px;}
-.ai-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);opacity:0.6;animation:aiDotBounce 1.2s infinite;}
-.ai-dot:nth-child(2){animation-delay:0.2s;}
-.ai-dot:nth-child(3){animation-delay:0.4s;}
-@keyframes aiDotBounce{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-6px);}}
-
-.ai-ctx-banner{
-  margin:0 14px;padding:7px 10px;
-  background:rgba(108,92,231,0.1);
-  border:1px solid rgba(162,155,254,0.15);
-  border-radius:8px;font-size:11px;
-  color:var(--brand2);flex-shrink:0;
-  display:flex;align-items:center;gap:6px;
-}
-.ai-ctx-banner i{color:var(--brand);}
-
-.ai-footer{
-  padding:10px 12px;border-top:1px solid rgba(255,255,255,0.07);
-  display:flex;gap:8px;align-items:flex-end;flex-shrink:0;
-}
-#ai-input{
-  flex:1;background:rgba(255,255,255,0.07);
-  border:1px solid rgba(255,255,255,0.12);
-  border-radius:10px;padding:9px 12px;
-  font-size:13px;color:var(--text);
-  font-family:'Be Vietnam Pro',sans-serif;
-  outline:none;resize:none;max-height:100px;
-  min-height:38px;line-height:1.4;
-  transition:border-color 0.15s;
-}
-#ai-input:focus{border-color:var(--brand);}
-#ai-input::placeholder{color:var(--text3);}
-#ai-send{
-  width:36px;height:36px;border-radius:9px;border:none;
-  background:linear-gradient(135deg,var(--brand),#7c3aed);
-  color:#fff;cursor:pointer;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  transition:opacity 0.15s,transform 0.15s;
-}
-#ai-send:hover{opacity:0.88;transform:scale(1.05);}
-#ai-send:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
-@media(max-width:480px){
-  #ai-panel:not(.dragging){right:4px;left:4px;width:auto;bottom:76px;}
-  #ai-fab{bottom:70px;right:12px;width:44px;height:44px;}
-}
 
 /* ════════════════════════════════════════
    TEAM CHAT — Redesigned
@@ -918,152 +772,6 @@ mark.chat-hl{background:rgba(253,203,110,0.35);color:inherit;border-radius:2px;}
 .chat-chip.sel{background:rgba(108,92,231,0.2) !important;border-color:var(--brand) !important;}
 .chat-chip.sel span{color:var(--brand2) !important;}
 
-/* ════════════════════════════════════════
-   AI CHATBOX — C-Silan Assistant
-   ════════════════════════════════════════ */
-#ai-fab{
-  position:fixed;bottom:20px;right:20px;z-index:9999;
-  width:52px;height:52px;border-radius:50%;
-  background:linear-gradient(135deg,var(--brand),#a855f7);
-  border:none;cursor:pointer;
-  box-shadow:0 4px 20px rgba(108,92,231,0.5);
-  display:flex;align-items:center;justify-content:center;
-  transition:transform 0.2s,box-shadow 0.2s;
-}
-#ai-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(108,92,231,0.7);}
-#ai-fab svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-#ai-fab .ai-badge{
-  position:absolute;top:-2px;right:-2px;
-  width:14px;height:14px;border-radius:50%;
-  background:var(--danger);border:2px solid #0f0c24;
-  display:none;
-}
-
-#ai-panel{
-  position:fixed;bottom:82px;right:20px;z-index:9998;
-  width:380px;max-width:98vw;height:500px;
-  background:#1a1240;
-  border:1px solid rgba(162,155,254,0.25);
-  border-radius:16px;
-  display:flex;flex-direction:column;
-  box-shadow:0 20px 60px rgba(0,0,0,0.6);
-  overflow:hidden;
-  transform:scale(0.92) translateY(12px);
-  opacity:0;pointer-events:none;
-  transition:transform 0.22s cubic-bezier(.34,1.56,.64,1),opacity 0.18s ease;
-}
-#ai-panel.open{
-  transform:scale(1) translateY(0);
-  opacity:1;pointer-events:all;
-}
-.ai-header{
-  padding:12px 14px;
-  background:rgba(108,92,231,0.15);
-  border-bottom:1px solid rgba(162,155,254,0.15);
-  display:flex;align-items:center;gap:10px;
-  flex-shrink:0;
-}
-.ai-header-avatar{
-  width:32px;height:32px;border-radius:50%;
-  background:linear-gradient(135deg,var(--brand),#a855f7);
-  display:flex;align-items:center;justify-content:center;
-  font-size:15px;flex-shrink:0;
-}
-.ai-header-info{flex:1;}
-.ai-header-title{font-size:13px;font-weight:600;color:var(--text);}
-.ai-header-sub{font-size:10px;color:var(--text3);margin-top:1px;}
-.ai-ctx-pill{
-  font-size:10px;padding:2px 8px;border-radius:20px;
-  background:rgba(108,92,231,0.2);color:var(--brand2);
-  border:1px solid rgba(162,155,254,0.2);
-  max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.ai-header-btn{
-  background:none;border:none;cursor:pointer;
-  color:var(--text3);padding:4px;border-radius:6px;
-  transition:color 0.15s,background 0.15s;
-  font-size:16px;line-height:1;
-}
-.ai-header-btn:hover{color:var(--text);background:rgba(255,255,255,0.08);}
-
-#ai-messages{
-  flex:1;overflow-y:auto;padding:12px 14px;
-  display:flex;flex-direction:column;gap:10px;
-  scroll-behavior:smooth;
-}
-#ai-messages::-webkit-scrollbar{width:4px;}
-#ai-messages::-webkit-scrollbar-track{background:transparent;}
-#ai-messages::-webkit-scrollbar-thumb{background:rgba(162,155,254,0.2);border-radius:4px;}
-
-.ai-msg{display:flex;gap:8px;align-items:flex-end;max-width:100%;}
-.ai-msg.user{flex-direction:row-reverse;}
-.ai-bubble{
-  padding:9px 12px;border-radius:14px;
-  font-size:13px;line-height:1.5;
-  max-width:82%;word-break:break-word;white-space:pre-wrap;
-}
-.ai-msg.ai .ai-bubble{
-  background:rgba(255,255,255,0.07);
-  border:1px solid rgba(255,255,255,0.08);
-  color:var(--text);border-bottom-left-radius:4px;
-}
-.ai-msg.user .ai-bubble{
-  background:linear-gradient(135deg,var(--brand),#7c3aed);
-  color:#fff;border-bottom-right-radius:4px;
-}
-.ai-avatar-sm{
-  width:26px;height:26px;border-radius:50%;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:700;
-}
-.ai-avatar-sm.ai-av{background:linear-gradient(135deg,var(--brand),#a855f7);color:#fff;}
-.ai-avatar-sm.user-av{background:rgba(255,255,255,0.1);color:var(--text2);}
-
-.ai-typing{display:flex;gap:5px;align-items:center;padding:10px 14px 6px;}
-.ai-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);opacity:0.6;animation:aiDotBounce 1.2s infinite;}
-.ai-dot:nth-child(2){animation-delay:0.2s;}
-.ai-dot:nth-child(3){animation-delay:0.4s;}
-@keyframes aiDotBounce{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-6px);}}
-
-.ai-ctx-banner{
-  margin:0 14px;padding:7px 10px;
-  background:rgba(108,92,231,0.1);
-  border:1px solid rgba(162,155,254,0.15);
-  border-radius:8px;font-size:11px;
-  color:var(--brand2);flex-shrink:0;
-  display:flex;align-items:center;gap:6px;
-}
-.ai-ctx-banner i{color:var(--brand);}
-
-.ai-footer{
-  padding:10px 12px;border-top:1px solid rgba(255,255,255,0.07);
-  display:flex;gap:8px;align-items:flex-end;flex-shrink:0;
-}
-#ai-input{
-  flex:1;background:rgba(255,255,255,0.07);
-  border:1px solid rgba(255,255,255,0.12);
-  border-radius:10px;padding:9px 12px;
-  font-size:13px;color:var(--text);
-  font-family:'Be Vietnam Pro',sans-serif;
-  outline:none;resize:none;max-height:100px;
-  min-height:38px;line-height:1.4;
-  transition:border-color 0.15s;
-}
-#ai-input:focus{border-color:var(--brand);}
-#ai-input::placeholder{color:var(--text3);}
-#ai-send{
-  width:36px;height:36px;border-radius:9px;border:none;
-  background:linear-gradient(135deg,var(--brand),#7c3aed);
-  color:#fff;cursor:pointer;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  transition:opacity 0.15s,transform 0.15s;
-}
-#ai-send:hover{opacity:0.88;transform:scale(1.05);}
-#ai-send:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
-@media(max-width:480px){
-  #ai-panel:not(.dragging){right:4px;left:4px;width:auto;bottom:76px;}
-  #ai-fab{bottom:70px;right:12px;width:44px;height:44px;}
-}
 
 /* ════════════════════════════════════════
    TEAM CHAT
@@ -1721,6 +1429,61 @@ html:root table thead th [class*="b-"],html:root table thead th span{text-transf
 [data-skin='skyon'][data-mode] .btn-primary{background:var(--brand) !important;border-color:var(--brand) !important;color:#fff !important}
 [data-skin='skyon'][data-mode] .btn-primary:hover{background:var(--brand-dark) !important}
 [data-skin='skyon'] #ai-fab,[data-skin='skyon'] #chat-fab,[data-skin='skyon'] .chat-fab,[data-skin='skyon'] .ai-fab{background:var(--brand) !important;box-shadow:0 8px 22px rgba(33,88,232,.35) !important}
+
+/* ════════ SILAN AI v3 ════════ */
+.ai3-orb{display:inline-block;width:22px;height:22px;border-radius:50%;flex:none;background:radial-gradient(circle at 32% 28%,#fff 0,#d9d2ff 14%,var(--brand2) 38%,var(--brand) 66%,#2a1a7a 100%);box-shadow:0 0 14px color-mix(in srgb,var(--brand) 70%,transparent);position:relative}
+.ai3-orb.sm{width:32px;height:32px}.ai3-orb.xl{width:84px;height:84px;box-shadow:0 0 50px color-mix(in srgb,var(--brand) 60%,transparent);animation:ai3Float 4s ease-in-out infinite}
+.ai3-orb.xl::before,.ai3-orb.xl::after{content:"";position:absolute;top:36%;width:7px;height:13px;border-radius:5px;background:#1b1240;opacity:.85}
+.ai3-orb.xl::before{left:31%}.ai3-orb.xl::after{right:31%}
+@keyframes ai3Float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#ai-fab{position:fixed;bottom:20px;right:20px;z-index:9999;height:48px;padding:0 18px 0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.18);cursor:pointer;display:flex;align-items:center;gap:9px;color:#fff;font:700 13px 'Be Vietnam Pro',sans-serif;background:rgba(26,18,64,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .2s}
+#ai-fab:hover{transform:translateY(-3px);box-shadow:0 16px 38px rgba(0,0,0,.5)}
+#ai-fab .ai-badge{position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--danger);border:2px solid #0f0c24;display:none}
+html.ai3-open #ai-fab{opacity:0;pointer-events:none;transform:scale(.9)}
+#ai-panel{position:fixed;bottom:18px;right:18px;z-index:9998;width:min(420px,calc(100vw - 20px));height:min(680px,calc(100vh - 36px));display:flex;flex-direction:column;overflow:hidden;border-radius:24px;
+  background:color-mix(in srgb,var(--bg2,#1a1240) 90%,transparent);backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3);border:1px solid var(--border);box-shadow:0 30px 80px rgba(0,0,0,.55);color:var(--text);
+  transform:translateY(18px) scale(.96);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.22,.8,.3,1),opacity .2s,width .28s}
+#ai-panel.open{transform:none;opacity:1;pointer-events:auto}
+#ai-panel.wide{width:min(760px,calc(100vw - 20px))}
+.ai3-hd{display:flex;align-items:center;gap:11px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--border)}
+.ai3-hd-t{flex:1;min-width:0}.ai3-hd-t b{display:block;font-size:14px}.ai3-hd-t small{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text3);margin-top:1px}
+.ai3-dot-on{width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block}.ai3-dot-on.busy{background:var(--warn);animation:ai3Pulse 1s infinite}
+@keyframes ai3Pulse{50%{opacity:.35}}
+.ai3-ib{width:30px;height:30px;border-radius:50%;border:0;background:var(--surface);color:var(--text2);cursor:pointer;font-size:14px;line-height:1;transition:background .15s,color .15s}.ai3-ib:hover{background:var(--surface2);color:var(--text)}
+.ai3-ctx{display:flex;align-items:center;gap:8px;margin:10px 14px 0;padding:7px 12px;border-radius:12px;background:color-mix(in srgb,var(--brand) 16%,transparent);border:1px solid color-mix(in srgb,var(--brand) 30%,transparent);font-size:11.5px;color:var(--text)}
+.ai3-ctx span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai3-ctx button{border:0;background:none;color:var(--text3);cursor:pointer}
+#ai-messages{flex:1;overflow-y:auto;padding:16px 16px 6px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+#ai-messages::-webkit-scrollbar{width:5px}#ai-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.ai3-welcome{text-align:center;padding:14px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ai3-welcome h3{font-size:19px;margin-top:12px;letter-spacing:-.2px}.ai3-welcome p{font-size:12.5px;color:var(--text2);max-width:300px;line-height:1.5}
+.ai3-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:14px}
+.ai3-chip{text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:500 12px/1.35 'Be Vietnam Pro',sans-serif;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .15s,border-color .15s}
+.ai3-chip:hover{background:var(--surface2);border-color:color-mix(in srgb,var(--brand) 60%,transparent);transform:translateY(-2px)}.ai3-chip i{display:block;font-style:normal;font-size:15px;margin-bottom:3px}
+.ai3-m{display:flex;flex-direction:column;gap:5px;max-width:100%;animation:ai3In .25s both}
+@keyframes ai3In{from{opacity:0;transform:translateY(6px)}}
+.ai3-m.user{align-items:flex-end}
+.ai3-m.user .ai3-b{background:linear-gradient(135deg,var(--brand),#8b5cf6);color:#fff;border-radius:18px 18px 4px 18px;max-width:86%;padding:9px 14px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.ai3-m.ai .ai3-b{font-size:13px;line-height:1.62;color:var(--text);word-break:break-word}
+.ai3-b p{margin:0 0 8px}.ai3-b p:last-child{margin:0}.ai3-b ul,.ai3-b ol{margin:4px 0 8px 18px}.ai3-b li{margin:2px 0}
+.ai3-b h4{font-size:13.5px;margin:10px 0 4px}.ai3-b strong{color:var(--text);font-weight:700}
+.ai3-b code{background:var(--surface2);padding:1px 6px;border-radius:6px;font:12px 'JetBrains Mono',monospace}
+.ai3-b pre{background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:12px;padding:10px 12px;overflow-x:auto;margin:6px 0}.ai3-b pre code{background:none;padding:0}
+.ai3-b a{color:var(--brand2)}
+.ai3-b table{border-collapse:collapse;width:100%;margin:6px 0;font-size:12px;display:block;overflow-x:auto}.ai3-b th,.ai3-b td{padding:6px 9px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}.ai3-b th{color:var(--text3);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+.ai3-tools{display:flex;flex-wrap:wrap;gap:5px}.ai3-tool{font-size:10px;padding:2px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--text3)}
+.ai3-acts{display:flex;gap:6px;opacity:0;transition:opacity .15s}.ai3-m:hover .ai3-acts,.ai3-m:last-child .ai3-acts{opacity:1}
+.ai3-act{border:0;background:none;color:var(--text3);font:600 11px 'Be Vietnam Pro',sans-serif;cursor:pointer;padding:2px 6px;border-radius:8px}.ai3-act:hover{background:var(--surface);color:var(--text)}
+.ai3-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.ai3-sug button{border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--text);border-radius:999px;padding:6px 12px;font:500 11.5px 'Be Vietnam Pro',sans-serif;cursor:pointer;transition:background .15s,transform .2s}.ai3-sug button:hover{background:color-mix(in srgb,var(--brand) 26%,transparent);transform:translateY(-1px)}
+.ai3-think{display:flex;align-items:center;gap:9px;color:var(--text2);font-size:12.5px}.ai3-think .d{display:flex;gap:4px}.ai3-think .d i{width:6px;height:6px;border-radius:50%;background:var(--brand2);animation:aiDotBounce 1.2s infinite}.ai3-think .d i:nth-child(2){animation-delay:.2s}.ai3-think .d i:nth-child(3){animation-delay:.4s}
+@keyframes aiDotBounce{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-5px);opacity:1}}
+.ai3-err{color:var(--danger)}
+.ai3-ft{padding:8px 14px 12px}
+.ai3-box{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 14px;border-radius:22px;background:var(--surface);border:1px solid var(--border);transition:border-color .15s,box-shadow .15s}
+.ai3-box:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+#ai-input{flex:1;background:none;border:0;outline:0;resize:none;color:var(--text);font:13px/1.45 'Be Vietnam Pro',sans-serif;max-height:110px;padding:7px 0}#ai-input::placeholder{color:var(--text3)}
+#ai-send{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--brand),#8b5cf6);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .15s,opacity .15s}#ai-send:hover{transform:scale(1.08)}#ai-send:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.ai3-note{font-size:9.5px;color:var(--text3);text-align:center;margin-top:7px}
+@media(max-width:560px){#ai-panel{right:6px;left:6px;bottom:6px;width:auto;height:calc(100vh - 12px);border-radius:20px}.ai3-chips{grid-template-columns:1fr}#ai-fab .ai3-fab-t{display:none}#ai-fab{padding:0 13px}}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -13188,495 +12951,175 @@ window.addEventListener('resize',function(){
 })();
 </script></div></div>
 
-<!-- ══ AI CHATBOX ══ -->
-<button id="ai-fab" onclick="toggleAIChat()" title="Trợ lý AI C-Silan">
-  <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="10" r="1" fill="#fff" stroke="none"/><circle cx="12" cy="10" r="1" fill="#fff" stroke="none"/><circle cx="15" cy="10" r="1" fill="#fff" stroke="none"/></svg>
-  <span class="ai-badge" id="ai-notif"></span>
-</button>
-
-<div id="ai-panel">
-  <div class="ai-header" id="ai-drag-handle" style="cursor:grab;user-select:none;touch-action:none">
-    <div class="ai-header-avatar">🤖</div>
-    <div class="ai-header-info">
-      <div class="ai-header-title">Trợ lý AI — C-Silan</div>
-      <div class="ai-header-sub" id="ai-status-text">Sẵn sàng hỗ trợ bạn</div>
+<!-- ══ SILAN AI v3 ══ -->
+<button id="ai-fab" onclick="toggleAIChat()" title="Silan AI (Ctrl+J)"><span class="ai3-orb"></span><span class="ai3-fab-t">Hỏi Silan</span><span class="ai-badge" id="ai-notif"></span></button>
+<div id="ai-panel" role="dialog" aria-label="Silan AI">
+  <div class="ai3-hd">
+    <span class="ai3-orb sm"></span>
+    <div class="ai3-hd-t"><b>Silan AI</b><small id="ai-status-text"><i class="ai3-dot-on"></i>Sẵn sàng · tra cứu dữ liệu CRM</small></div>
+    <button class="ai3-ib" onclick="aiNewChat()" title="Cuộc trò chuyện mới">＋</button>
+    <button class="ai3-ib" onclick="aiExpand()" id="ai3-exp" title="Phóng to / thu nhỏ">⤢</button>
+    <button class="ai3-ib" onclick="toggleAIChat()" title="Đóng (Esc)">✕</button>
+  </div>
+  <div class="ai3-ctx" id="ai-ctx-banner" style="display:none"><span id="ai-ctx-text"></span><button onclick="aiCtxOff()" title="Bỏ ngữ cảnh">✕</button></div>
+  <div id="ai-messages"></div>
+  <div class="ai3-ft">
+    <div class="ai3-box">
+      <textarea id="ai-input" placeholder="Hỏi về khách hàng, doanh số, follow-up, kịch bản gọi…" rows="1"></textarea>
+      <button id="ai-send" onclick="sendAIMessage()" title="Gửi (Enter)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
     </div>
-    <span class="ai-ctx-pill" id="ai-ctx-pill" style="display:none"></span>
-    <button class="ai-header-btn" onclick="clearAIChat()" title="Xoá lịch sử"><i class="ti ti-trash"></i></button>
-    <button class="ai-header-btn" onclick="toggleAIChat()" title="Đóng"><i class="ti ti-x"></i></button>
-  </div>
-  <div class="ai-ctx-banner" id="ai-ctx-banner" style="display:none">
-    <i class="ti ti-user-circle"></i>
-    <span id="ai-ctx-text">Đang xem: —</span>
-  </div>
-  <div id="ai-messages">
-    <div class="ai-msg ai">
-      <div class="ai-avatar-sm ai-av">AI</div>
-      <div class="ai-bubble">Xin chào! Tôi là trợ lý AI của C-Silan 👋<br>Bạn có thể hỏi tôi về:<br>• Thông tin khách hàng đang xem<br>• Kịch bản gọi điện, xử lý từ chối<br>• Kỹ năng bán hàng & CRM<br><br>Hãy mở chi tiết một khách hàng để tôi đọc lịch sử và tư vấn cụ thể hơn nhé!</div>
-    </div>
-  </div>
-  <div class="ai-footer">
-    <textarea id="ai-input" placeholder="Nhập câu hỏi... (Enter gửi, Shift+Enter xuống dòng)" rows="1"></textarea>
-    <button id="ai-send" onclick="sendAIMessage()" title="Gửi">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-    </button>
+    <div class="ai3-note">Trả lời từ dữ liệu thật theo phân quyền của bạn · AI có thể sai, hãy kiểm tra số quan trọng</div>
   </div>
 </div>
-<!-- ══ END AI CHATBOX ══ -->
+<!-- ══ END SILAN AI ══ -->
+
 <script>
-
-/* ════════════════════════════════════════════════════════════
-   AI CHATBOX — C-Silan Assistant
-   - Lịch sử chat: sessionStorage (không tốn DB)
-   - Context: tự động từ selId khi mở modal, hoặc detect tên KH
-   ════════════════════════════════════════════════════════════ */
+/* ═════════ SILAN AI v3 — giao diện chat, Markdown, gợi ý, ngữ cảnh khách hàng ═════════ */
 (function(){
-  const EDGE_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/crm-ai-assistant';
-  const MAX_HISTORY=10; // giữ tối đa 10 turns
+  const EDGE='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/crm-ai-assistant';
+  const $=id=>document.getElementById(id);
+  let open=false,busy=false,ctxOff=false,hist=[];
+  const KEY=()=>'csilan_ai3_'+((window.currentUser&&window.currentUser.id)||'x');
+  function load(){try{hist=JSON.parse(localStorage.getItem(KEY())||'[]');}catch(e){hist=[];}}
+  function save(){try{localStorage.setItem(KEY(),JSON.stringify(hist.slice(-30)));}catch(e){}}
 
-  // ── State ──
-  let aiOpen=false;
-  let aiTyping=false;
-  // Load history từ sessionStorage
-  let aiHistory=[];
-  try{
-    const saved=sessionStorage.getItem('csilan_ai_history');
-    if(saved)aiHistory=JSON.parse(saved);
-  }catch(e){void e;}
-
-  // ── Sync selId → currentCustomerId để chatbox nhận ngữ cảnh ──
-  window.currentCustomerId=null;
-  // Patch renderDetailModal để track customerId
-  const _origRender=window.renderDetailModal;
-  if(typeof _origRender==='function'){
-    window.renderDetailModal=async function(id){
-      window.currentCustomerId=id;
-      updateAIContext();
-      return _origRender.apply(this,arguments);
-    };
-  }
-  // Patch modal close
-  document.addEventListener('click',function(e){
-    if(e.target&&e.target.id==='detail-modal'){
-      window.currentCustomerId=null;
-      updateAIContext();
+  // ── Markdown gọn, an toàn (escape trước) ──
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  function inl(t){t=esc(t);
+    return t.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+      .replace(/(^|[^*\w])\*([^*\n]+)\*/g,'$1<em>$2</em>')
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');}
+  function md(src){
+    const L=String(src||'').replace(/\r/g,'').split('\n');let o='',i=0;
+    while(i<L.length){
+      let l=L[i];
+      if(/^```/.test(l)){let c=[];i++;while(i<L.length&&!/^```/.test(L[i]))c.push(L[i++]);i++;o+='<pre><code>'+esc(c.join('\n'))+'</code></pre>';continue;}
+      if(/^\s*\|.*\|\s*$/.test(l)&&i+1<L.length&&/^\s*\|?[\s:\-|]+\|?\s*$/.test(L[i+1])&&/-/.test(L[i+1])){
+        const row=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+        const h=row(l);i+=2;let b=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))b.push(row(L[i++]));
+        o+='<table><thead><tr>'+h.map(x=>'<th>'+inl(x)+'</th>').join('')+'</tr></thead><tbody>'+b.map(r=>'<tr>'+r.map(x=>'<td>'+inl(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';continue;}
+      if(/^\s*([-*•])\s+/.test(l)){let it=[];while(i<L.length&&/^\s*([-*•])\s+/.test(L[i]))it.push(L[i++].replace(/^\s*([-*•])\s+/,''));o+='<ul>'+it.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ul>';continue;}
+      if(/^\s*\d+[.)]\s+/.test(l)){let it=[];while(i<L.length&&/^\s*\d+[.)]\s+/.test(L[i]))it.push(L[i++].replace(/^\s*\d+[.)]\s+/,''));o+='<ol>'+it.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ol>';continue;}
+      if(/^#{1,4}\s+/.test(l)){o+='<h4>'+inl(l.replace(/^#{1,4}\s+/,''))+'</h4>';i++;continue;}
+      if(!l.trim()){i++;continue;}
+      let p=[];while(i<L.length&&L[i].trim()&&!/^(```|#{1,4}\s|\s*([-*•]|\d+[.)])\s|\s*\|.*\|)/.test(L[i]))p.push(L[i++]);
+      if(!p.length){p=[L[i++]];}
+      o+='<p>'+p.map(inl).join('<br>')+'</p>';
     }
-  });
+    return o;
+  }
 
-  // ── UI helpers ──
-  function el(id){return document.getElementById(id);}
+  // ── Ngữ cảnh khách đang xem ──
+  window.currentCustomerId=window.currentCustomerId||null;
+  const _rd=window.renderDetailModal;
+  if(typeof _rd==='function'){window.renderDetailModal=async function(id){window.currentCustomerId=id;ctxOff=false;ctx();return _rd.apply(this,arguments);};}
+  document.addEventListener('click',e=>{if(e.target&&e.target.id==='detail-modal'){window.currentCustomerId=null;ctx();}});
+  let _ls=null;setInterval(()=>{try{if(typeof selId!=='undefined'&&selId!==_ls){_ls=selId;window.currentCustomerId=selId;ctxOff=false;ctx();}}catch(e){}},500);
+  function curCust(){const id=window.currentCustomerId;if(!id||ctxOff)return null;const c=(window.CUSTOMERS||[]).find(x=>x.id===id);return c?{id:c.id,name:c.business_name||c.customer_name||('KH #'+c.id)}:null;}
+  function ctx(){const b=$('ai-ctx-banner');if(!b)return;const c=curCust();if(!c){b.style.display='none';return;}b.style.display='flex';$('ai-ctx-text').textContent='Đang xem khách: '+c.name;}
+  window.aiCtxOff=function(){ctxOff=true;ctx();};
 
-  function updateAIContext(){
-    const cid=window.currentCustomerId;
-    const pill=el('ai-ctx-pill');
-    const banner=el('ai-ctx-banner');
-    const ctxText=el('ai-ctx-text');
-    if(!cid){
-      if(pill)pill.style.display='none';
-      if(banner)banner.style.display='none';
-      return;
+  // ── Gợi ý mở đầu theo vai trò ──
+  function starters(){
+    const p=window.currentProfile||{},priv=['manager','admin','leader'].includes(p.role),c=curCust();
+    const base=priv?[
+      ['📞','Hôm nay từng sale gọi bao nhiêu cuộc?'],['💵','Doanh số tháng này so với target?'],
+      ['🧾','Invoice nào đang chờ duyệt?'],['🔔','Khách nào quá hạn cần follow up?'],
+      ['📈','Top tiểu bang, brand và lý do từ chối?'],['🎯','Gợi ý khách cho chương trình Headspa Bed']
+    ]:[
+      ['🔔','Hôm nay tôi cần follow up khách nào?'],['📊','Báo cáo hiệu suất của tôi hôm nay'],
+      ['💵','Doanh số tháng này của tôi so với target?'],['🧾','Invoice nào của tôi đang chờ duyệt?'],
+      ['✍️','Viết kịch bản gọi cho khách lâu chưa liên hệ'],['🛡️','Khách nói "giá cao" thì xử lý thế nào?']
+    ];
+    if(c)base.unshift(['👤','Tóm tắt lịch sử & gợi ý bước tiếp theo cho '+c.name],['💬','Soạn tin nhắn follow-up cho '+c.name]);
+    return base.slice(0,6);
+  }
+  function welcome(){
+    const nm=((window.currentProfile||{}).full_name||'').split(' ').pop();
+    const w=document.createElement('div');w.className='ai3-welcome';w.id='ai3-wel';
+    w.innerHTML='<span class="ai3-orb xl"></span><h3>Chào '+esc(nm||'bạn')+', mình là Silan AI</h3><p>Mình tra cứu dữ liệu CRM thật của bạn, tư vấn bán hàng và soạn tin nhắn / kịch bản gọi.</p><div class="ai3-chips"></div>';
+    const g=w.querySelector('.ai3-chips');
+    starters().forEach(s=>{const b=document.createElement('button');b.className='ai3-chip';b.innerHTML='<i>'+s[0]+'</i>'+esc(s[1]);b.onclick=()=>send(s[1]);g.appendChild(b);});
+    return w;
+  }
+
+  // ── Render ──
+  function msgEl(m,idx){
+    const d=document.createElement('div');d.className='ai3-m '+(m.role==='user'?'user':'ai');d.dataset.i=idx;
+    const b=document.createElement('div');b.className='ai3-b';
+    if(m.role==='user')b.textContent=m.content;else b.innerHTML=m.err?'<span class="ai3-err">'+esc(m.content)+'</span>':md(m.content);
+    d.appendChild(b);
+    if(m.role!=='user'){
+      if(m.tools&&m.tools.length){const t=document.createElement('div');t.className='ai3-tools';t.innerHTML=m.tools.map(x=>'<span class="ai3-tool">🔎 '+esc(TN[x]||x)+'</span>').join('');d.appendChild(t);}
+      const a=document.createElement('div');a.className='ai3-acts';
+      a.innerHTML='<button class="ai3-act" onclick="aiCopy('+idx+')">Sao chép</button><button class="ai3-act" onclick="aiRegen()">↻ Trả lời lại</button>';d.appendChild(a);
+      if(m.sug&&m.sug.length&&idx===hist.length-1){const s=document.createElement('div');s.className='ai3-sug';m.sug.forEach(q=>{const x=document.createElement('button');x.textContent=q;x.onclick=()=>send(q);s.appendChild(x);});d.appendChild(s);}
     }
-    const cust=window.CUSTOMERS&&window.CUSTOMERS.find(function(c){return c.id===cid;});
-    const name=cust?(cust.business_name||cust.customer_name||'KH #'+cid):'KH #'+cid;
-    if(pill){pill.textContent=name;pill.style.display='inline-block';}
-    if(banner){
-      banner.style.display='flex';
-      if(ctxText)ctxText.textContent='Đang xem: '+name+' — AI có thể đọc lịch sử cuộc gọi';
-    }
+    return d;
   }
-
-  window.toggleAIChat=function(){
-    aiOpen=!aiOpen;
-    const panel=el('ai-panel');
-    if(panel)panel.classList.toggle('open',aiOpen);
-    if(aiOpen){
-      updateAIContext();
-      // Render saved history
-      if(aiHistory.length>1)renderHistory();
-      setTimeout(function(){
-        const inp=el('ai-input');
-        if(inp)inp.focus();
-        scrollAI();
-      },250);
-    }
-  };
-
-  window.clearAIChat=function(){
-    aiHistory=[];
-    sessionStorage.removeItem('csilan_ai_history');
-    const msgs=el('ai-messages');
-    if(msgs){
-      msgs.innerHTML='<div class="ai-msg ai"><div class="ai-avatar-sm ai-av">AI<\/div>'
-        +'<div class="ai-bubble">Lịch sử đã được xóa. Tôi sẵn sàng hỗ trợ bạn! 🙌<\/div><\/div>';
-    }
-  };
-
-  (function(){
-    var panel=document.getElementById('ai-panel');
-    var handle=document.getElementById('ai-drag-handle');
-    if(!panel||!handle)return;
-    var startX,startY,startL,startT,dragging=false;
-    function onStart(e){
-      if(e.target.closest('button'))return;
-      dragging=true;
-      panel.classList.add('dragging');
-      // Convert current visual position to top/left absolute before dragging
-      var rect=panel.getBoundingClientRect();
-      panel.style.left=rect.left+'px';
-      panel.style.top=rect.top+'px';
-      panel.style.right='auto';
-      panel.style.bottom='auto';
-      var touch=e.touches?e.touches[0]:e;
-      startX=touch.clientX;startY=touch.clientY;
-      startL=rect.left;startT=rect.top;
-      panel.style.transition='none';
-      handle.style.cursor='grabbing';
-    }
-    function onMove(e){
-      if(!dragging)return;
-      e.preventDefault();
-      var touch=e.touches?e.touches[0]:e;
-      var dx=touch.clientX-startX,dy=touch.clientY-startY;
-      var newL=Math.max(0,Math.min(window.innerWidth-panel.offsetWidth,startL+dx));
-      var newT=Math.max(0,Math.min(window.innerHeight-40,startT+dy));
-      panel.style.left=newL+'px';panel.style.top=newT+'px';
-      panel.style.right='auto';panel.style.bottom='auto';
-    }
-    function onEnd(){dragging=false;panel.style.transition='';handle.style.cursor='grab';}
-    handle.addEventListener('touchstart',onStart,{passive:false});
-    handle.addEventListener('touchmove',onMove,{passive:false});
-    handle.addEventListener('touchend',onEnd);
-    handle.addEventListener('mousedown',onStart);
-    document.addEventListener('mousemove',function(e){if(dragging)onMove(e);});
-    document.addEventListener('mouseup',onEnd);
-  })();
-
-  function renderHistory(){
-    const msgs=el('ai-messages');
-    if(!msgs)return;
-    msgs.innerHTML='';
-    aiHistory.forEach(function(m){
-      appendBubble(m.role==='user'?'user':'ai', m.content, false);
-    });
-    scrollAI();
+  const TN={get_followup_today:'follow-up',get_pending_invoices:'invoice chờ duyệt',get_customer_info:'hồ sơ khách',get_revenue_summary:'doanh số',get_customers_by_brand:'khách theo brand',get_campaign_targets:'khách mục tiêu',get_top_stats:'thống kê',get_current_time:'giờ',get_sale_performance:'hiệu suất sale',search_customers:'tìm khách',get_team_today:'tổng quan team'};
+  function render(){
+    const box=$('ai-messages');if(!box)return;box.innerHTML='';
+    if(!hist.length)box.appendChild(welcome());else hist.forEach((m,i)=>box.appendChild(msgEl(m,i)));
+    scroll();
   }
+  function scroll(){const b=$('ai-messages');if(b)b.scrollTop=b.scrollHeight;}
+  function status(txt,b){const s=$('ai-status-text');if(s)s.innerHTML='<i class="ai3-dot-on'+(b?' busy':'')+'"></i>'+txt;}
+  function think(){const box=$('ai-messages');const d=document.createElement('div');d.className='ai3-m ai';d.id='ai3-think';
+    d.innerHTML='<div class="ai3-think"><span class="d"><i></i><i></i><i></i></span><span id="ai3-tt">Đang tra cứu dữ liệu…</span></div>';box.appendChild(d);scroll();
+    const steps=['Đang tra cứu dữ liệu…','Đang tổng hợp số liệu…','Đang soạn câu trả lời…'];let k=0;d._t=setInterval(()=>{k=Math.min(k+1,2);const t=$('ai3-tt');if(t)t.textContent=steps[k];},2600);return d;}
+  function unthink(){const d=$('ai3-think');if(d){clearInterval(d._t);d.remove();}}
 
-  // Lỗi hết credit của nhà cung cấp AI (OpenRouter 402) → thông báo gọn, dễ hiểu
-  function aiFix(t){
-    t=String(t==null?'':t);
-    if(/402/.test(t)&&/credit|openrouter/i.test(t))return 'Trợ lý AI tạm ngưng: tài khoản OpenRouter đã hết credit. Manager vui lòng nạp thêm tại openrouter.ai/settings/credits (hoặc đổi API key trong Edge Function crm-ai-assistant), sau đó thử lại.';
-    return t;
-  }
-  function appendBubble(role, text, animate){
-    const msgs=el('ai-messages');
-    if(!msgs)return null;
-    const wrap=document.createElement('div');
-    wrap.className='ai-msg '+role;
-    const av=document.createElement('div');
-    av.className='ai-avatar-sm '+(role==='ai'?'ai-av':'user-av');
-    av.textContent=role==='ai'?'AI':(window.currentProfile&&window.currentProfile.full_name
-      ?window.currentProfile.full_name.split(' ').pop().charAt(0).toUpperCase():'U');
-    const bubble=document.createElement('div');
-    bubble.className='ai-bubble';
-    if(!animate){bubble.textContent=text;}
-    wrap.appendChild(av);
-    wrap.appendChild(bubble);
-    msgs.appendChild(wrap);
-    scrollAI();
-    return bubble;
-  }
-
-  function showTyping(){
-    const msgs=el('ai-messages');
-    if(!msgs)return null;
-    const wrap=document.createElement('div');
-    wrap.className='ai-msg ai';wrap.id='ai-typing-wrap';
-    wrap.innerHTML='<div class="ai-avatar-sm ai-av">AI<\/div>'
-      +'<div class="ai-bubble" style="padding:10px 14px"><div class="ai-typing">'
-      +'<div class="ai-dot"><\/div><div class="ai-dot"><\/div><div class="ai-dot"><\/div><\/div><\/div>';
-    msgs.appendChild(wrap);
-    scrollAI();
-    return wrap;
-  }
-  function removeTyping(){
-    const t=el('ai-typing-wrap');
-    if(t)t.remove();
-  }
-
-  // Typewriter effect
-  function typeWrite(bubble, text, cb){
-    let i=0;
-    bubble.textContent='';
-    function tick(){
-      if(i<text.length){
-        bubble.textContent+=text.charAt(i);
-        i++;
-        scrollAI();
-        setTimeout(tick, i<50?18:8); // nhanh dần
-      } else {
-        if(cb)cb();
-      }
-    }
-    tick();
-  }
-
-  function scrollAI(){
-    const msgs=el('ai-messages');
-    if(msgs)msgs.scrollTop=msgs.scrollHeight;
-  }
-
-  function saveHistory(){
-    try{
-      const trimmed=aiHistory.slice(-MAX_HISTORY);
-      sessionStorage.setItem('csilan_ai_history',JSON.stringify(trimmed));
-    }catch(e){void e;}
-  }
-
-  // ── Build context gọn nhẹ ──
-  async function buildContext(customerId){
-    if(!customerId)return null;
-    const cust=window.CUSTOMERS&&window.CUSTOMERS.find(function(c){return c.id===customerId;});
-    if(!cust)return null;
-
-    // Fetch 10 call logs gần nhất
-    let logs=[];
-    try{
-      const {data}=await window.sb.from('call_logs')
-        .select('sub_status,note,created_at,sale_name')
-        .eq('customer_id',customerId)
-        .order('created_at',{ascending:false})
-        .limit(10);
-      logs=data||[];
-    }catch(e){console.warn('AI context fetch error:',e);}
-
-    return {
-      customer:{
-        id:cust.id,
-        business_name:cust.business_name||'',
-        customer_name:cust.customer_name||'',
-        status:cust.status||'',
-        sub_status:cust.sub_status||'',
-        lead_status:cust.lead_status||'',
-        potential:cust.potential||'',
-        phone:cust.cellphone||cust.business_phone||'',
-        description:cust.description||'',
-        city:cust.city||'',state:cust.state||''
-      },
-      call_logs:logs.map(function(l){
-        return '['+fmtDate(l.created_at)+'] '+l.sub_status+(l.note?' — '+l.note:'')+(l.sale_name?' ('+l.sale_name+')':'');
-      })
-    };
-  }
-
-  // ── Detect tên KH trong câu hỏi ──
-  function detectCustomerInText(text){
-    if(!window.CUSTOMERS)return null;
-    const lower=text.toLowerCase();
-    // Try exact match first (business name or customer name)
-    let found=window.CUSTOMERS.find(function(c){
-      const bn=(c.business_name||'').toLowerCase();
-      const cn=(c.customer_name||'').toLowerCase();
-      return (bn.length>2&&lower.includes(bn))||(cn.length>2&&lower.includes(cn));
-    });
-    // Try KH code match e.g. KH0001259
-    if(!found){
-      const khMatch=text.match(/KH\d+/i);
-      if(khMatch){
-        const code=khMatch[0].toUpperCase();
-        found=window.CUSTOMERS.find(function(c){return (c.customer_code||'').toUpperCase()===code;});
-      }
-    }
-    return found?found.id:null;
-  }
-
-  // ── Build sale summary for AI context ──
-  function buildSaleSummary(){
-    const custs=window.CUSTOMERS||[];
-    const isManager=window.currentProfile&&(window.currentProfile.role==='manager'||window.currentProfile.role==='leader');
-    const uid=window.currentUser&&window.currentUser.id;
-    const myCusts=isManager?custs:custs.filter(function(c){return c.assigned_to===uid||c.sale_id===uid;});
-
-    const total=myCusts.length;
-    const byStatus={};
-    const byPotential={};
-    const overdue=[];
-    const noContact=[];
-    const now=new Date();
-
-    myCusts.forEach(function(c){
-      // Status breakdown
-      const st=c.status||'Unknown';
-      byStatus[st]=(byStatus[st]||0)+1;
-      // Potential breakdown
-      if(c.potential){byPotential[c.potential]=(byPotential[c.potential]||0)+1;}
-      // Overdue deadline
-      if(c.assigned_deadline){
-        const d=new Date(c.assigned_deadline);
-        if(d<now)overdue.push((c.business_name||c.customer_name||'?')+' ('+c.assigned_deadline.slice(0,10)+')');
-      }
-    });
-
-    const statusStr=Object.entries(byStatus).map(function(e){return e[0]+':'+e[1];}).join(', ');
-    const potentialStr=Object.entries(byPotential).sort(function(a,b){return b[1]-a[1];}).slice(0,5).map(function(e){return e[0]+'('+e[1]+')';}).join(', ');
-    const overdueStr=overdue.slice(0,5).join('; ')||'Không có';
-
-    return {
-      total_customers: total,
-      status_breakdown: statusStr,
-      potential_breakdown: potentialStr,
-      overdue_customers: overdueStr,
-      is_manager: isManager
-    };
-  }
-
-  // ── Main send ──
-  window.sendAIMessage=async function(){
-    if(aiTyping)return;
-    const inp=el('ai-input');
-    const text=(inp?inp.value.trim():'');
-    if(!text)return;
-
-    // Clear input
-    if(inp){inp.value='';inp.style.height='auto';}
-    el('ai-send').disabled=true;
-    aiTyping=true;
-
-    // Render user bubble
-    appendBubble('user',text,false);
-    aiHistory.push({role:'user',content:text});
-
-    // Determine customerId for context banner only (AI tự fetch qua tools)
-    let cid=window.currentCustomerId||detectCustomerInText(text);
-    if(cid&&cid!==window.currentCustomerId){
-      const cust=window.CUSTOMERS&&window.CUSTOMERS.find(function(c){return c.id===cid;});
-      if(cust){
-        const banner=el('ai-ctx-banner');
-        const ctxText=el('ai-ctx-text');
-        if(banner)banner.style.display='flex';
-        if(ctxText)ctxText.textContent='Tìm thấy: '+(cust.business_name||cust.customer_name);
-      }
-    }
-
-    // Show typing
-    showTyping();
-    const historyToSend=aiHistory.slice(-MAX_HISTORY).filter(function(m){return m.role!=='system';});
-
+  // ── Gửi ──
+  async function send(text,regen){
+    if(busy)return;text=(text||'').trim();if(!text)return;
+    const inp=$('ai-input');if(inp){inp.value='';inp.style.height='auto';}
+    if(!regen)hist.push({role:'user',content:text});
+    busy=true;$('ai-send').disabled=true;status('Đang xử lý…',1);render();think();
+    const c=curCust();
     try{
       const {data:{session}}=await window.sb.auth.getSession();
-      const token=session?session.access_token:'';
+      const payload=hist.filter(m=>!m.err).slice(-12).map(m=>({role:m.role,content:m.content}));
+      const r=await fetch(EDGE,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?session.access_token:'')},
+        body:JSON.stringify({messages:payload,query_text:text,context:c?{customer_id:c.id,customer_name:c.name}:null})});
+      if(!r.ok)throw new Error('Máy chủ trả lỗi '+r.status+' — '+(await r.text()).slice(0,120));
+      const j=await r.json();
+      unthink();
+      const reply=fix(j.reply||j.content||'Xin lỗi, tôi chưa thể trả lời lúc này.');
+      hist.push({role:'assistant',content:reply,sug:j.suggestions||[],tools:j.tools_used||[],err:/^(Lỗi hệ thống|Không xác định)/.test(reply)});
+      save();render();
+    }catch(e){
+      unthink();hist.push({role:'assistant',content:'Không kết nối được trợ lý: '+e.message,err:true});render();
+    }finally{busy=false;$('ai-send').disabled=false;status('Sẵn sàng · tra cứu dữ liệu CRM');setTimeout(()=>{const i=$('ai-input');if(i)i.focus();},60);}
+  }
+  function fix(t){t=String(t);if(/402/.test(t)&&/credit|openrouter/i.test(t))return 'Trợ lý tạm ngưng: tài khoản OpenRouter đã hết credit. Manager nạp thêm tại openrouter.ai/settings/credits hoặc đặt ANTHROPIC_API_KEY cho function crm-ai-assistant.';return t;}
 
-      const resp=await fetch(EDGE_URL,{
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json',
-          'Authorization':'Bearer '+token
-        },
-        body:JSON.stringify({
-          messages:historyToSend,
-          query_text:text,
-          stream:true
-        })
-      });
-
-      if(!resp.ok){
-        const err=await resp.text();
-        throw new Error('Edge error '+resp.status+': '+err);
-      }
-
-      removeTyping();
-      const bubble=appendBubble('ai','',false);
-      let aiText='';
-
-      // Thử streaming trước, fallback về JSON nếu không support
-      const contentType=resp.headers.get('content-type')||'';
-      if(contentType.includes('text/event-stream')||contentType.includes('text/plain')){
-        // ── Streaming mode ──
-        const reader=resp.body.getReader();
-        const decoder=new TextDecoder();
-        let buffer='';
-        while(true){
-          const {done,value}=await reader.read();
-          if(done)break;
-          buffer+=decoder.decode(value,{stream:true});
-          // Parse SSE lines
-          const lines=buffer.split('\n');
-          buffer=lines.pop()||'';
-          for(var li=0;li<lines.length;li++){
-            var line=lines[li].trim();
-            if(!line||line==='data: [DONE]')continue;
-            if(line.startsWith('data: ')){
-              try{
-                var chunk=JSON.parse(line.slice(6));
-                var delta=chunk.choices&&chunk.choices[0]&&chunk.choices[0].delta&&chunk.choices[0].delta.content;
-                if(delta){aiText+=delta;bubble.textContent=aiFix(aiText);scrollAI();}
-              }catch(pe){
-                // Plain text chunk
-                var plain=line.slice(6);
-                if(plain){aiText+=plain;bubble.textContent=aiFix(aiText);scrollAI();}
-              }
-            }
-          }
-        }
-        // Flush buffer còn lại
-        if(buffer&&buffer.startsWith('data: ')&&buffer!=='data: [DONE]'){
-          try{var last=JSON.parse(buffer.slice(6));var d=last.choices&&last.choices[0]&&last.choices[0].delta&&last.choices[0].delta.content;if(d){aiText+=d;bubble.textContent=aiFix(aiText);}}catch(e){void e;}
-        }
-        if(!aiText)aiText='Xin lỗi, tôi chưa thể trả lời lúc này.';
-        bubble.textContent=aiFix(aiText);
-        scrollAI();
-      } else {
-        // ── Fallback JSON mode (Edge Function chưa support stream) ──
-        const result=await resp.json();
-        aiText=result.reply||result.content||'Xin lỗi, tôi chưa thể trả lời lúc này.';
-        // Typewriter effect cho JSON mode
-        await new Promise(function(resolve){typeWrite(bubble,aiText,resolve);});
-      }
-
-      aiHistory.push({role:'assistant',content:aiText});
-      saveHistory();
-
-    }catch(err){
-      removeTyping();
-      const errMsg='⚠️ Lỗi kết nối: '+err.message+'. Vui lòng thử lại sau.';
-      appendBubble('ai',errMsg,false);
-      console.error('AI Chat error:',err);
-    }finally{
-      aiTyping=false;
-      el('ai-send').disabled=false;
-      setTimeout(function(){if(inp)inp.focus();},100);
-    }
+  // ── API công khai ──
+  window.sendAIMessage=function(){const i=$('ai-input');send(i?i.value:'');};
+  window.toggleAIChat=function(){
+    open=!open;$('ai-panel').classList.toggle('open',open);document.documentElement.classList.toggle('ai3-open',open);
+    if(open){load();ctx();render();setTimeout(()=>{const i=$('ai-input');if(i)i.focus();},250);}
   };
+  window.aiNewChat=function(){if(busy)return;hist=[];save();render();};
+  window.clearAIChat=window.aiNewChat;
+  window.aiExpand=function(){const p=$('ai-panel');p.classList.toggle('wide');$('ai3-exp').textContent=p.classList.contains('wide')?'⤡':'⤢';};
+  window.aiCopy=function(i){const m=hist[i];if(!m)return;try{navigator.clipboard.writeText(m.content);}catch(e){}
+    const b=document.querySelector('.ai3-m[data-i="'+i+'"] .ai3-act');if(b){const t=b.textContent;b.textContent='✓ Đã chép';setTimeout(()=>b.textContent=t,1400);}};
+  window.aiRegen=function(){if(busy)return;while(hist.length&&hist[hist.length-1].role==='assistant')hist.pop();const l=hist[hist.length-1];if(l)send(l.content,true);};
 
-  // ── Enter to send ──
-  document.addEventListener('DOMContentLoaded',function(){
-    const inp=el('ai-input');
-    if(inp){
-      inp.addEventListener('keydown',function(e){
-        if(e.key==='Enter'&&!e.shiftKey){
-          e.preventDefault();
-          window.sendAIMessage();
-        }
-      });
-      // Auto-resize textarea
-      inp.addEventListener('input',function(){
-        this.style.height='auto';
-        this.style.height=Math.min(this.scrollHeight,100)+'px';
-      });
-    }
+  document.addEventListener('DOMContentLoaded',()=>{
+    const i=$('ai-input');if(!i)return;
+    i.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();window.sendAIMessage();}});
+    i.addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px';});
   });
-
-  // ── Sync selId watcher (fallback nếu patch renderDetailModal không catch được) ──
-  let _lastSelId=null;
-  setInterval(function(){
-    if(typeof window.selId!=='undefined'&&window.selId!==_lastSelId){
-      _lastSelId=window.selId;
-      window.currentCustomerId=window.selId;
-      if(aiOpen)updateAIContext();
-    }
-  },400);
-
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='j'){e.preventDefault();window.toggleAIChat();}
+    else if(e.key==='Escape'&&open&&document.activeElement&&document.activeElement.id==='ai-input')window.toggleAIChat();
+  });
 })();
 </script>
+
+
 
 <script>
 /* ═══════════════════════════════════════════════════
@@ -15055,21 +14498,6 @@ html[data-mode='dark'] .rm-gtitle,html[data-mode='dark'] .rm-tile{color:#e8ecf8}
 html:not([data-mode]) .rm-gtitle,html:not([data-mode]) .rm-tile{color:#e8ecf8}
 @media(max-width:520px){.rm-lbl{width:80px;margin:-28px 0 0 -40px}}
 
-/* AI assistant: light mode */
-html[data-mode='light'] #ai-panel,html[data-theme='light'] #ai-panel{background:#fff !important;border-color:rgba(15,23,42,.12) !important;box-shadow:0 20px 50px rgba(15,23,42,.22) !important}
-html[data-mode='light'] .ai-header,html[data-theme='light'] .ai-header{background:#f1f3fb !important;border-bottom-color:rgba(15,23,42,.08) !important}
-html[data-mode='light'] .ai-header-title,html[data-theme='light'] .ai-header-title{color:#1a2238 !important}
-html[data-mode='light'] .ai-header-sub,html[data-theme='light'] .ai-header-sub{color:#6b7789 !important}
-html[data-mode='light'] .ai-header-btn,html[data-theme='light'] .ai-header-btn{color:#6b7789 !important}
-html[data-mode='light'] .ai-header-btn:hover,html[data-theme='light'] .ai-header-btn:hover{color:#1a2238 !important;background:rgba(15,23,42,.07) !important}
-html[data-mode='light'] #ai-messages,html[data-theme='light'] #ai-messages{background:#fff}
-html[data-mode='light'] .ai-msg.ai .ai-bubble,html[data-theme='light'] .ai-msg.ai .ai-bubble{background:#f1f3fb !important;border-color:rgba(15,23,42,.08) !important;color:#1a2238 !important}
-html[data-mode='light'] .ai-avatar-sm.user-av,html[data-theme='light'] .ai-avatar-sm.user-av{background:rgba(15,23,42,.08) !important;color:#475069 !important}
-html[data-mode='light'] .ai-ctx-banner,html[data-theme='light'] .ai-ctx-banner{background:#eef0ff !important;border-color:rgba(108,92,231,.2) !important}
-html[data-mode='light'] .ai-ctx-pill,html[data-theme='light'] .ai-ctx-pill{background:#eef0ff !important;color:#4b3fc4 !important}
-html[data-mode='light'] .ai-footer,html[data-theme='light'] .ai-footer{border-top-color:rgba(15,23,42,.08) !important;background:#fff}
-html[data-mode='light'] #ai-input,html[data-theme='light'] #ai-input{background:#f6f7fc !important;border-color:rgba(15,23,42,.15) !important;color:#1a2238 !important}
-html[data-mode='light'] #ai-input::placeholder,html[data-theme='light'] #ai-input::placeholder{color:#8a94a8 !important}
 
 .rm-hub{overflow:hidden;padding:0 !important}
 .rm-cap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;padding:8px}
