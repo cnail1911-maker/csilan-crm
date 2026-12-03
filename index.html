@@ -12157,7 +12157,7 @@ window.addEventListener('resize',function(){
   <div class="g-card" onclick="gShow('s10',this)"><div class="g-card-icon">💬</div><div class="g-card-label">FAQ</div><div class="g-card-sub">Câu hỏi thường gặp</div></div>
   <div class="g-card" onclick="gShow('s11',this)"><div class="g-card-icon">📞</div><div class="g-card-label">Kết quả gọi</div><div class="g-card-sub">Call result</div></div>
   <div class="g-card" onclick="gShow('s12',this)"><div class="g-card-icon">📄</div><div class="g-card-label">Invoice</div><div class="g-card-sub">Tạo & duyệt đơn</div></div>
-  <div class="g-card" onclick="gShow('s13',this)"><div class="g-card-icon">🤖</div><div class="g-card-label">Silan AI</div><div class="g-card-sub">Trợ lý AI</div></div>
+  <div class="g-card" onclick="gShow('s13',this)"><div class="g-card-icon">🤖</div><div class="g-card-label">Slian AI</div><div class="g-card-sub">Trợ lý AI</div></div>
   <div class="g-card" onclick="gShow('s14',this)"><div class="g-card-icon">💰</div><div class="g-card-label">Lương & Chính sách</div><div class="g-card-sub">Thu nhập & KPI</div></div>
   <div class="g-card" onclick="gShow('s15',this)"><div class="g-card-icon">🧮</div><div class="g-card-label">Tính thử lương</div><div class="g-card-sub">Ước tính thu nhập</div></div>
   <div class="g-card" id="mgr-card" style="display:none" onclick="gShow('smgr',this)"><div class="g-card-icon">👑</div><div class="g-card-label">Quản lý</div><div class="g-card-sub">Dành cho Manager</div></div>
@@ -12433,9 +12433,9 @@ window.addEventListener('resize',function(){
 
 <!-- ── SECTION 13: SILAN AI ── -->
 <div class="g-section" id="g-s13">
-  <div class="g-title"><div class="g-title-icon" style="background:rgba(108,92,231,0.2)">🤖</div>Trợ lý AI Silan — Hướng dẫn sử dụng</div>
+  <div class="g-title"><div class="g-title-icon" style="background:rgba(108,92,231,0.2)">🤖</div>Trợ lý AI Slian — Hướng dẫn sử dụng</div>
   <div style="background:rgba(108,92,231,0.08);border:1px solid rgba(108,92,231,0.2);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text2);line-height:1.7">
-    Bấm nút <strong style="color:var(--brand2)">🤖 AI</strong> góc dưới phải màn hình để mở Silan AI. Trợ lý AI có thể trả lời các câu hỏi liên quan đến dữ liệu hệ thống theo <strong>phân quyền tài khoản</strong> — Sale chỉ xem được dữ liệu của mình, Manager xem được toàn bộ.
+    Bấm nút <strong style="color:var(--brand2)">🤖 AI</strong> góc dưới phải màn hình để mở Slian AI. Trợ lý AI có thể trả lời các câu hỏi liên quan đến dữ liệu hệ thống theo <strong>phân quyền tài khoản</strong> — Sale chỉ xem được dữ liệu của mình, Manager xem được toàn bộ.
   </div>
   <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px">Ví dụ câu hỏi</div>
   <div class="rules">
@@ -12968,7 +12968,7 @@ window.addEventListener('resize',function(){
       <div class="rules">
         <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Tab Báo cáo KPI</div><div class="rule-desc">Xem hiệu suất từng Sale: data được giao, Follow Up, Closedeal, tỉ lệ chuyển đổi. Stat cards đầu trang click được để lọc nhanh.</div></div></div>
         <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Tab Daily</div><div class="rule-desc">Báo cáo chi tiết từng ngày: số cuộc gọi, invoice/quotation, potential mới. Lọc theo sale và khoảng thời gian.</div></div></div>
-        <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Silan AI (Manager mode)</div><div class="rule-desc">Hỏi AI về hiệu suất sale cụ thể: "Hiệu suất C03 ngày 25/5?" → AI trả về đầy đủ cuộc gọi, tỉ lệ kết nối, potential, so sánh trung bình, target tháng.</div></div></div>
+        <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Slian AI (Manager mode)</div><div class="rule-desc">Hỏi AI về hiệu suất sale cụ thể: "Hiệu suất C03 ngày 25/5?" → AI trả về đầy đủ cuộc gọi, tỉ lệ kết nối, potential, so sánh trung bình, target tháng.</div></div></div>
       </div>
     </div>
     <!-- M7 -->
@@ -13069,11 +13069,11 @@ window.addEventListener('resize',function(){
 </script></div></div>
 
 <!-- ══ SILAN AI v3 ══ -->
-<button id="ai-fab" onclick="toggleAIChat()" title="Silan AI (Ctrl+J)"><span class="ai3-orb"></span><span class="ai3-fab-t">Hỏi Silan</span><span class="ai-badge" id="ai-notif"></span></button>
-<div id="ai-panel" role="dialog" aria-label="Silan AI">
+<button id="ai-fab" onclick="toggleAIChat()" title="Slian AI (Ctrl+J)"><span class="ai3-orb"></span><span class="ai3-fab-t">Hỏi Slian</span><span class="ai-badge" id="ai-notif"></span></button>
+<div id="ai-panel" role="dialog" aria-label="Slian AI">
   <div class="ai3-hd">
     <span class="ai3-orb sm"></span>
-    <div class="ai3-hd-t"><b>Silan AI</b><small id="ai-status-text"><i class="ai3-dot-on"></i>Sẵn sàng · tra cứu dữ liệu CRM</small></div>
+    <div class="ai3-hd-t"><b>Slian AI</b><small id="ai-status-text"><i class="ai3-dot-on"></i>Sẵn sàng · tra cứu dữ liệu CRM</small></div>
     <button class="ai3-ib" onclick="aiNewChat()" title="Cuộc trò chuyện mới">＋</button>
     <button class="ai3-ib" onclick="aiExpand()" id="ai3-exp" title="Phóng to / thu nhỏ">⤢</button>
     <button class="ai3-ib" onclick="toggleAIChat()" title="Đóng (Esc)">✕</button>
@@ -13154,7 +13154,7 @@ window.addEventListener('resize',function(){
   function welcome(){
     const nm=((window.currentProfile||{}).full_name||'').split(' ').pop();
     const w=document.createElement('div');w.className='ai3-welcome';w.id='ai3-wel';
-    w.innerHTML='<span class="ai3-orb xl"></span><h3>Chào '+esc(nm||'bạn')+', mình là Silan AI</h3><p>Mình tra cứu dữ liệu CRM thật của bạn, tư vấn bán hàng và soạn tin nhắn / kịch bản gọi.</p><div class="ai3-chips"></div>';
+    w.innerHTML='<span class="ai3-orb xl"></span><h3>Chào '+esc(nm||'bạn')+', mình là Slian AI</h3><p>Mình tra cứu dữ liệu CRM thật của bạn, tư vấn bán hàng và soạn tin nhắn / kịch bản gọi.</p><div class="ai3-chips"></div>';
     const g=w.querySelector('.ai3-chips');
     starters().forEach(s=>{const b=document.createElement('button');b.className='ai3-chip';b.innerHTML='<i>'+s[0]+'</i>'+esc(s[1]);b.onclick=()=>send(s[1]);g.appendChild(b);});
     return w;
