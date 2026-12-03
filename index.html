@@ -1489,7 +1489,7 @@ html.ai3-open #ai-fab{opacity:0;pointer-events:none;transform:scale(.9)}
 html[data-skin=glass]{--mv-blur:18px;--mv-dim:.34;--mv-accent:#f5a65b;color-scheme:dark;
   --brand:var(--mv-accent);--brand2:color-mix(in srgb,var(--mv-accent) 70%,#fff);--brand-dark:color-mix(in srgb,var(--mv-accent) 70%,#000);--accent:#4dd4d4;--accent2:#5fe0a8;
   --warn:#ffc266;--danger:#ff8a80;--success:#5fe0a8;
-  --main:transparent;--bg2:rgba(46,32,23,.94);--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.12);
+  --main:transparent;--bg2:#2c2017;--gl-solid:#2c2017;--gl-head:#3a2a1e;--sk-pill-on:var(--mv-accent);--sk-pill-on-fg:#2a1a0c;--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.12);
   --text:#f5efe8;--text2:rgba(245,239,232,.74);--text3:rgba(245,239,232,.5);--border:rgba(255,255,255,.14);
   --sidebar-from:transparent;--sidebar-mid:transparent;--sidebar-to:transparent;--nav-active-bg:rgba(255,255,255,.94);--nav-active-bar:transparent;
   --chat-bg:transparent;--chat-surface:rgba(255,255,255,.06);--chat-border:rgba(255,255,255,.12);--chat-hover:rgba(255,255,255,.08)}
@@ -1521,6 +1521,23 @@ html[data-skin=glass] #auth-screen{background:transparent;position:relative;z-in
 html[data-skin=glass] #auth-screen::before{display:none}
 html[data-skin=glass] .auth-card{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));backdrop-filter:blur(var(--mv-blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--mv-blur)) saturate(1.35);border:1px solid rgba(255,255,255,.16);border-radius:28px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
 html[data-skin=glass] .auth-btn{background:linear-gradient(135deg,var(--mv-accent),color-mix(in srgb,var(--mv-accent) 70%,#fff));color:#2a1a0c;font-weight:700;border-radius:999px}
+/* sticky/header phải đặc để dữ liệu cuộn bên dưới không lộ xuyên qua */
+html[data-skin=glass] .stats-row,html[data-skin=glass] .panel-header,html[data-skin=glass] [style*="position:sticky"],html[data-skin=glass] [style*="position: sticky"]{background:var(--gl-solid)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-skin=glass] thead th,html[data-skin=glass] thead tr,html[data-skin=glass] #camp-detail-cust-table thead th{background:var(--gl-head)!important;color:rgba(245,239,232,.78)}
+html[data-skin=glass] [style*="background:#1a1240"],html[data-skin=glass] [style*="background:#0f0c24"],html[data-skin=glass] [style*="background:#0c1a2e"],html[data-skin=glass] [style*="background:#0a121f"],html[data-skin=glass] [style*="background: #1a1240"]{background:var(--gl-solid)!important}
+/* thẻ khách trong Campaign (tele) — đúng tông kính ấm, bỏ navy */
+html[data-skin=glass] .tele-card{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(var(--mv-blur));-webkit-backdrop-filter:blur(var(--mv-blur));border-radius:22px}
+html[data-skin=glass] .tele-sub,html[data-skin=glass] .tele-facts>div>span:first-child{color:var(--text3)}
+html[data-skin=glass] .tele-chip{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);color:color-mix(in srgb,var(--mv-accent) 55%,#fff)}
+html[data-skin=glass] .tele-call{background:linear-gradient(135deg,var(--mv-accent),color-mix(in srgb,var(--mv-accent) 70%,#fff));color:#2a1a0c!important;box-shadow:0 8px 22px color-mix(in srgb,var(--mv-accent) 38%,transparent)}
+html[data-skin=glass] .tele-call.sm{background:rgba(255,255,255,.14);color:#fff!important;box-shadow:none}
+html[data-skin=glass] .tele-phone2 b{color:var(--text2)}
+html[data-skin=glass] .cw-steps i{background:rgba(255,255,255,.18)}
+html[data-skin=glass] .cw-steps i.done{background:#5fe0a8}html[data-skin=glass] .cw-steps i.cur{background:var(--mv-accent)}html[data-skin=glass] .cw-steps-lbl{color:var(--text3)}
+html[data-skin=glass] .tele-row:hover,html[data-skin=glass] .tele-row.on{background:rgba(255,255,255,.1)}
+html[data-skin=glass] .tele-kpi,html[data-skin=glass] .tele-pill:not(.on){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);border-radius:18px}
+html[data-skin=glass] .tele-pill{border-radius:999px}
+html[data-skin=glass] .tele-av{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);color:color-mix(in srgb,var(--mv-accent) 60%,#fff)}
 /* sidebar kính nổi: ẩn, rê chuột mép trái để hiện; nội dung co giãn */
 #gl-hot{display:none}
 @media (hover:hover) and (min-width:769px){
