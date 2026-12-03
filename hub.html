@@ -182,10 +182,6 @@
       <span>CRM</span>
     </div>
 
-    <div class="nav-item" data-target="finance" data-src="https://albuspham66-lab.github.io/cslian-ops/cslian-finance.html">
-      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 14.5h4"/></svg></span>
-      <span>Finance</span>
-    </div>
 
     <div class="nav-item" data-target="ops" data-src="https://albuspham66-lab.github.io/cslian-ops/">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 .07-1l1.9-1.5-1.9-3.3-2.3.6a7.7 7.7 0 0 0-1.7-1l-.4-2.3h-3.8l-.4 2.3a7.7 7.7 0 0 0-1.7 1l-2.3-.6-1.9 3.3 1.9 1.5a7.6 7.6 0 0 0 0 2l-1.9 1.5 1.9 3.3 2.3-.6a7.7 7.7 0 0 0 1.7 1l.4 2.3h3.8l.4-2.3a7.7 7.7 0 0 0 1.7-1l2.3.6 1.9-3.3-1.9-1.5c.03-.3.05-.66.07-1Z"/></svg></span>
@@ -231,11 +227,6 @@
         <h3>CRM</h3>
         <p>Quản lý khách hàng, đội sales C01–C09, lịch gọi.</p>
       </div>
-      <div class="card" data-target="finance" data-src="https://albuspham66-lab.github.io/cslian-ops/cslian-finance.html">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 14.5h4"/></svg></div>
-        <h3>Finance</h3>
-        <p>Hoá đơn, lương, tạm ứng, báo cáo tài chính.</p>
-      </div>
       <div class="card" data-target="ops" data-src="https://albuspham66-lab.github.io/cslian-ops/">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 .07-1l1.9-1.5-1.9-3.3-2.3.6a7.7 7.7 0 0 0-1.7-1l-.4-2.3h-3.8l-.4 2.3a7.7 7.7 0 0 0-1.7 1l-2.3-.6-1.9 3.3 1.9 1.5a7.6 7.6 0 0 0 0 2l-1.9 1.5 1.9 3.3 2.3-.6a7.7 7.7 0 0 0 1.7 1l.4 2.3h3.8l.4-2.3a7.7 7.7 0 0 0 1.7-1l2.3.6 1.9-3.3-1.9-1.5c.03-.3.05-.66.07-1Z"/></svg></div>
         <h3>OPS</h3>
@@ -279,7 +270,7 @@
   const reloadBtn = document.getElementById('reloadBtn');
   const newTabBtn = document.getElementById('newTabBtn');
 
-  const labels = { home:'Trang chủ', crm:'CRM', finance:'Finance', ops:'OPS', invoice:'Invoice', order:'Order', game:'Game' };
+  const labels = { home:'Trang chủ', crm:'CRM', ops:'OPS', invoice:'Invoice', order:'Order', game:'Game' };
   let currentSrc = '';
 
   function setActive(target){
@@ -337,7 +328,6 @@
     if(last && labels[last] && last !== 'home'){
       const srcMap = {
         crm:'https://cnail1911-maker.github.io/csilan-crm/index.html?v=39',
-        finance:'https://albuspham66-lab.github.io/cslian-ops/cslian-finance.html',
         ops:'https://albuspham66-lab.github.io/cslian-ops/',
         invoice:'https://cnail1911-maker.github.io/csilan-crm/invoice.html',
         order:'https://albuspham66-lab.github.io/cslian-ops/maison-vendor.html',
