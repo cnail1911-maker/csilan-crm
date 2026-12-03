@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const SUPABASE_URL  = 'https://ajsakaddylbpppxlidfe.supabase.co';
-  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqc2FrYWRkeWxicHBweGxpZGZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2OTA1MDUsImV4cCI6MjA5NDI2NjUwNX0.B_8YwhOD4MXMKFOc3T0lpuujAnhUnpSLGjo12hWsLdc';
+  const SUPABASE_ANON = 'sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f';
 </script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1962,7 +1962,7 @@ function setPage(p){if(p==='tele'||p==='schedule'){if(p==='schedule'){_cw.asMgr=
 // gian lận qua DevTools vì CRM và Finance là 2 Supabase project khác
 // nhau, auth.uid() của CRM không map được sang RLS bên Finance.
 const GAME_FINANCE_URL='https://jggfmpihfisbusnbzyoi.supabase.co';
-const GAME_FINANCE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZ2ZtcGloZmlzYnVzbmJ6eW9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NTkxMzcsImV4cCI6MjA5NDQzNTEzN30.r4OAbgoMdJXyBpIZJaBstn_a1YRg9cR4SPDVvSrXV6M';
+const GAME_FINANCE_ANON='sb_publishable_oj8Qjggq2Nw2olpSBzNqqQ_5qEFpYMj';
 const GAME_ACTION_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/game-action';
 async function gameFinRead(pathAndQuery){
   try{
@@ -2660,7 +2660,7 @@ async function initApp(user){
   (async function(){
     try{
       const FINANCE_URL='https://jggfmpihfisbusnbzyoi.supabase.co';
-      const FINANCE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZ2ZtcGloZmlzYnVzbmJ6eW9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NTkxMzcsImV4cCI6MjA5NDQzNTEzN30.r4OAbgoMdJXyBpIZJaBstn_a1YRg9cR4SPDVvSrXV6M';
+      const FINANCE_ANON='sb_publishable_oj8Qjggq2Nw2olpSBzNqqQ_5qEFpYMj';
       const res=await fetch(FINANCE_URL+'/rest/v1/products?select=sku,name,note,best_price&limit=1000',{
         headers:{'apikey':FINANCE_ANON,'Authorization':'Bearer '+FINANCE_ANON}
       });
@@ -2874,7 +2874,7 @@ async function initApp(user){
       try{
         if(!window.chatSb)window.chatSb=window.supabase.createClient(
           'https://ajsakaddylbpppxlidfe.supabase.co',
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqc2FrYWRkeWxicHBweGxpZGZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2OTA1MDUsImV4cCI6MjA5NDI2NjUwNX0.B_8YwhOD4MXMKFOc3T0lpuujAnhUnpSLGjo12hWsLdc',
+          'sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f',
           {auth:{storageKey:'csilan-chat-auth',persistSession:false}}
         );
         // Dùng exposed functions từ chat IIFE
@@ -11114,31 +11114,19 @@ async function renderSystemRefresh(){
   var el=document.getElementById('sys-usage');
   if(!el)return;
   el.innerHTML='<div style="color:var(--text3);font-size:13px"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i> Loading...<\/div>';
-  var projects=[
-    {name:'CRM',url:'https://ajsakaddylbpppxlidfe.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqc2FrYWRkeWxicHBweGxpZGZlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODY5MDUwNSwiZXhwIjoyMDk0MjY2NTA1fQ.ZMp-v08yIWB-CM3oz-A9K_dCuBjayC0C7Wv4X4mNGKM'},
-    {name:'Finance',url:'https://jggfmpihfisbusnbzyoi.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZ2ZtcGloZmlzYnVzbmJ6eW9pIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODg1OTEzNywiZXhwIjoyMDk0NDM1MTM3fQ.I0ng3oY6Y-bT3vMbpu2V980eIR9733faEBLw5zyXUnM'}
-  ];
   var DB_LIMIT=500*1024*1024,ST_LIMIT=1024*1024*1024;
   function fmt(b){if(!b||b<0)return '0 B';if(b<1024*1024)return (b/1024).toFixed(1)+' KB';if(b<1024*1024*1024)return (b/1024/1024).toFixed(1)+' MB';return (b/1024/1024/1024).toFixed(2)+' GB';}
   function barColor(p){return p>=90?'var(--danger)':p>=70?'var(--warn)':'var(--accent2)';}
   var html='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">';
-  var results=await Promise.all(projects.map(async function(proj){
-    try{
-      var h={'apikey':proj.key,'Authorization':'Bearer '+proj.key,'Content-Type':'application/json'};
-      var dbSQL='SELECT pg_database_size(current_database()) AS size';
-      var stSQL="SELECT COALESCE(SUM((metadata->>'size')::bigint),0) AS size FROM storage.objects";
-      var topSQL="SELECT tablename, pg_total_relation_size('public.'||tablename) AS bytes FROM pg_tables WHERE schemaname='public' ORDER BY 2 DESC LIMIT 5";
-      var [dbR,stR,topR]=await Promise.all([
-        fetch(proj.url+'/rest/v1/rpc/exec_sql',{method:'POST',headers:h,body:JSON.stringify({sql:dbSQL})}),
-        fetch(proj.url+'/rest/v1/rpc/exec_sql',{method:'POST',headers:h,body:JSON.stringify({sql:stSQL})}),
-        fetch(proj.url+'/rest/v1/rpc/exec_sql',{method:'POST',headers:h,body:JSON.stringify({sql:topSQL})})
-      ]);
-      var dbBytes=dbR.ok?(await dbR.json())[0]?.size||0:0;
-      var stBytes=stR.ok?(await stR.json())[0]?.size||0:0;
-      var topTables=topR.ok?await topR.json():[];
-      return {ok:true,name:proj.name,dbBytes,stBytes,topTables};
-    }catch(e){return {ok:false,name:proj.name,err:e.message};}
-  }));
+  var results=[];
+  try{
+    var _ses=await window.sb.auth.getSession();
+    var _tk=_ses.data.session?_ses.data.session.access_token:'';
+    var _r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/system-usage',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tk},body:'{}'});
+    var _j=await _r.json();
+    if(!_r.ok)throw new Error(_j.error||('HTTP '+_r.status));
+    results=_j.results||[];
+  }catch(e){results=[{ok:false,name:'System',err:e.message}];}
   results.forEach(function(r){
     if(!r.ok){
       html+='<div class="panel"><div class="panel-header"><h2>'+r.name+'<\/h2><\/div><div style="padding:12px;color:var(--danger);font-size:12px">'+r.err+'<\/div><\/div>';
@@ -13888,7 +13876,7 @@ const EDGE='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/team-chat';
 const GEN_ROOM='bf042f74-2339-4d01-afd0-1bfae9c1033f';
 const POLL_MS=4000, BG_POLL_MS=30000, PAGE_SIZE=50;
 const CHAT_URL='https://jggfmpihfisbusnbzyoi.supabase.co';
-const CHAT_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZ2ZtcGloZmlzYnVzbmJ6eW9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NTkxMzcsImV4cCI6MjA5NDQzNTEzN30.r4OAbgoMdJXyBpIZJaBstn_a1YRg9cR4SPDVvSrXV6M';
+const CHAT_ANON='sb_publishable_oj8Qjggq2Nw2olpSBzNqqQ_5qEFpYMj';
 var chatSb=null; // timekeeping supabase client for realtime
 var realtimeChannel=null;
 
@@ -14287,9 +14275,8 @@ window._ctoggleReaction=async function(mid,emoji){
   else{rxs[emoji].push(me);}
   if(!rxs[emoji].length)delete rxs[emoji];
   // Update dùng service role key để bypass RLS
-  var _svcSb=window.supabase.createClient(CHAT_URL,'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZ2ZtcGloZmlzYnVzbmJ6eW9pIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODg1OTEzNywiZXhwIjoyMDk0NDM1MTM3fQ.I0ng3oY6Y-bT3vMbpu2V980eIR9733faEBLw5zyXUnM');
-  var upd=await _svcSb.from('messages').update({reactions:rxs}).eq('id',mid);
-  if(upd.error){showNotif('Lỗi reaction: '+upd.error.message,true);return;}
+  var upd=await api({action:'react',message_id:mid,reactions:rxs});
+  if(upd&&upd.error){showNotif('Lỗi reaction: '+upd.error,true);return;}
   // Update local cache
   var list=msgs[curRoom]||[];
   var msg=list.find(function(x){return x.id===mid;});
@@ -14878,7 +14865,7 @@ window._cUpload=async function(input){
   if(inp)inp.placeholder='Đang upload...';
   try{
     // Init chat supabase client if needed
-    if(!chatSb)chatSb=window.supabase.createClient('https://jggfmpihfisbusnbzyoi.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnZ2ZtcGloZmlzYnVzbmJ6eW9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NTkxMzcsImV4cCI6MjA5NDQzNTEzN30.r4OAbgoMdJXyBpIZJaBstn_a1YRg9cR4SPDVvSrXV6M');
+    if(!chatSb)chatSb=window.supabase.createClient('https://jggfmpihfisbusnbzyoi.supabase.co','sb_publishable_oj8Qjggq2Nw2olpSBzNqqQ_5qEFpYMj');
     var ext=file.name.split('.').pop()||'jpg';
     var fname='chat/'+Date.now()+'_'+uid().slice(0,8)+'.'+ext;
     var uploadRes=await chatSb.storage.from('chat-images').upload(fname,file,{upsert:false,contentType:file.type});
