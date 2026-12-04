@@ -1725,6 +1725,20 @@ html[data-skin=glass] .topbar,html[data-skin=glass] .panel-header{overflow:visib
 .nav-grp{font-size:8.5px!important;padding:8px 16px 2px!important;letter-spacing:.14em!important;opacity:.6!important}
 .nav-grp:first-child{padding-top:2px!important}
 @media (min-width:769px){.chat-mobile-overlay,.chat-mobile-overlay.show{display:none!important}}
+.fp-up .fp-panel{top:auto;bottom:calc(100% + 8px)}
+#detail-log-container>div{padding:8px 0!important}
+/* Modal campaign: chỉ nút chính nổi bật */
+#cdh-btns .btn{border-color:var(--border)!important;color:var(--text2)!important;background:transparent!important;box-shadow:none!important}
+#cdh-btns .btn:hover{border-color:var(--brand2)!important;color:var(--text)!important}
+#cdh-btns .btn[onclick*="_campAssignOpen"]{background:var(--brand2)!important;border-color:var(--brand2)!important;color:#1b1209!important;font-weight:700}
+#cdh-btns .btn[onclick*="_campRecallOpen"]{color:var(--danger)!important}
+#camp-stat-cards .stat-card{min-width:0}
+#camp-stat-cards .stat-val{font-size:18px!important;white-space:nowrap}
+.prod-tbl .fp-panel{min-width:150px;right:0}
+.prod-tbl .fp-wrap{display:inline-block}
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text3)}
+.empty-state i{font-size:34px;opacity:.5}
+html[data-skin=glass] #camp-stat-cards .stat-card{min-height:0;padding:8px 12px;border-radius:14px}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -3412,12 +3426,10 @@ function renderClosedeal(){
       +'<td style="font-size:10px;font-family:monospace;color:var(--accent2);font-weight:600">'+(inv.invoice_no||'—')+'<\/td>'
       +'<td>'+(inv.business_name||'—')+'<\/td>'
       +'<td style="color:var(--text)">'+(inv.customer_name||'—')+'<\/td>'
-      +'<td style="text-align:center;font-size:11px">'+(inv.billing_month?parseInt(inv.billing_month.split('-')[1]):(invDate.getMonth()+1))+'<\/td>'
-      +'<td style="text-align:center;font-size:11px">'+invDate.getFullYear()+'<\/td>'
+      +'<td style="text-align:center;font-size:11px;white-space:nowrap">'+(inv.billing_month?parseInt(inv.billing_month.split('-')[1]):(invDate.getMonth()+1))+'/'+invDate.getFullYear()+'<\/td>'
       +'<td style="color:var(--accent2);font-weight:700">$'+(inv.total||0).toLocaleString('en-US')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--success)">$'+(inv.deposit||0).toLocaleString('en-US')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--accent2)">$'+(inv.deposit2||0).toLocaleString('en-US')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--warn)">$'+(inv.balance_due!=null?inv.balance_due:Math.max(0,(inv.total||0)-(inv.deposit||0)-(inv.deposit2||0))).toLocaleString('en-US')+'<\/td>'
+      +'<td style="font-size:11px;color:var(--success)" title="Deposit 1: $'+(inv.deposit||0).toLocaleString('en-US')+' · Deposit 2: $'+(inv.deposit2||0).toLocaleString('en-US')+'">$'+((inv.deposit||0)+(inv.deposit2||0)).toLocaleString('en-US')+'<\/td>'
+      +'<td style="font-size:12px;font-weight:700;color:var(--warn)">$'+(inv.balance_due!=null?inv.balance_due:Math.max(0,(inv.total||0)-(inv.deposit||0)-(inv.deposit2||0))).toLocaleString('en-US')+'<\/td>'
       +'<td>'+(inv.payment_status?'<span class="badge '+(payBadge[inv.payment_status]||'b-new')+'">'+inv.payment_status+'<\/span>':'—')+'<\/td>'
       +'<td>'+(inv.order_status?'<span class="badge '+(ordBadge[inv.order_status]||'b-new')+'">'+inv.order_status+'<\/span>':'—')+'<\/td>'
       +'<td style="font-size:11px;color:var(--text3)">'+(inv.tracking_number||'—')+'<\/td>'
@@ -3468,8 +3480,8 @@ function renderClosedeal(){
   // Main table
   html+='<div class="content"><div class="panel"><div class="panel-header"><h2>Đơn hàng đã duyệt <span style="color:var(--accent2)">'+enriched.length+'<\/span><\/h2><\/div>'
     +(enriched.length===0?'<div class="empty-state"><i class="ti ti-trophy"></i>Chưa có đơn hàng nào được duyệt<\/div>'
-      :'<div class="table-scroll-always"><table style="width:100%;min-width:max-content"><colgroup><col width="95"><col width="110"><col width="95"><col width="50"><col width="55"><col width="75"><col width="65"><col width="60"><col width="80"><col width="90"><col width="85"><col width="65"><col width="65"><col width="60"><col width="115"></colgroup>'
-      +'<thead><tr style="white-space:nowrap"><th>Mã đơn<\/th><th>Business Name<\/th><th>Customer<\/th><th>Month<\/th><th>Year<\/th><th>Revenue<\/th><th>Deposit<\/th><th>Deposit 2<\/th><th>Balance Due<\/th><th>Payment<\/th><th>Order<\/th><th>Tracking<\/th><th>Sale<\/th><th>Ghi chú<\/th><th><\/th><\/tr></thead>'
+      :'<div class="table-scroll-always"><table style="width:100%;min-width:max-content"><colgroup><col width="95"><col width="110"><col width="95"><col width="50"><col width="75"><col width="65"><col width="80"><col width="90"><col width="85"><col width="65"><col width="65"><col width="60"><col width="115"></colgroup>'
+      +'<thead><tr style="white-space:nowrap"><th>Mã đơn<\/th><th>Business Name<\/th><th>Customer<\/th><th>Kỳ<\/th><th>Revenue<\/th><th>Đã cọc<\/th><th>Balance Due<\/th><th>Payment<\/th><th>Order<\/th><th>Tracking<\/th><th>Sale<\/th><th>Ghi chú<\/th><th><\/th><\/tr></thead>'
       +'<tbody>'+rows+'</tbody><\/table><\/div>'
       +pgBar(enriched.length,cdPage,PAGE_SIZE,'setCdPage'))
     +'<\/div><\/div>';
@@ -4423,12 +4435,12 @@ function renderPending(){
       +'<td style="color:var(--text)">'+(cust.customer_name||inv.customer_name||'—')+'<\/td>'
       +'<td style="color:var(--accent2);font-weight:700">$'+(inv.total||0).toLocaleString('en-US')+'<\/td>'
       +'<td style="font-size:11px;color:var(--text2)">'+saleName+'<\/td>'
-      +'<td style="font-size:10px;color:var(--text3)">'+fmtDate(inv.created_at)+'<\/td>'
+      +(function(){var d=Math.floor((Date.now()-new Date(inv.created_at).getTime())/864e5);var col=d>=7?'var(--danger)':d>=3?'var(--warn)':'var(--text3)';return '<td style="font-size:10px;color:'+col+'" title="'+d+' ngày chờ duyệt">'+fmtDate(inv.created_at)+(d>=3?' <b>· '+d+'d<\/b>':'')+'<\/td>';})()
       +'<td><div style="display:flex;gap:4px">'
       +(isManager?'<button class="btn btn-primary" style="padding:3px 8px;font-size:11px" onclick="openApproveReviewModal('+inv.id+')">✓ Duyệt<\/button>':'')
-      +(isManager?'<button class="btn btn-danger" style="padding:3px 8px;font-size:11px" onclick="approveInvoice('+inv.id+',\'rejected\')">✗ Từ chối<\/button>':'')
+      +(isManager?'<button class="btn btn-danger" style="padding:3px 8px;font-size:11px" title="Từ chối" onclick="approveInvoice('+inv.id+',\'rejected\')">✗<\/button>':'')
       // Manager xem và sửa tất cả invoice, sale chỉ sửa của mình
-      +(isManager||isMine?'<button class="btn" style="padding:3px 8px;font-size:11px;border-color:rgba(162,155,254,0.4);color:var(--brand2)" onclick="editInvoicePage(\''+inv.invoice_no+'\')"><i class="ti ti-edit"></i> Sửa<\/button>':'')
+      +(isManager||isMine?'<button class="btn" style="padding:3px 8px;font-size:11px;border-color:rgba(162,155,254,0.4);color:var(--brand2)" onclick="editInvoicePage(\''+inv.invoice_no+'\')" title="Sửa"><i class="ti ti-edit"></i><\/button>':'')
       +'<\/div><\/td>'
       +'<\/tr>';
   });
@@ -6588,7 +6600,7 @@ window._campShowDetail=function(campName){
     +'<div id="cdh-btns" style="display:flex;gap:8px">'+((isPool||decoded==='Invalid')?'':'<button class="btn" onclick="window._campRecallOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(255,118,117,0.5);color:var(--danger)"><i class="ti ti-arrow-back-up"><\/i> Recall<\/button><button class="btn" onclick="window._campUnassignRun(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(253,203,110,0.6);color:#e6a700"><i class="ti ti-user-off"><\/i> Unassign sale<\/button><button class="btn" onclick="window._campExtendOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(108,92,231,0.5);color:var(--brand2)"><i class="ti ti-calendar-plus"><\/i> Extend deadline<\/button><button class="btn btn-primary" onclick="window._campAddData(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px"><i class="ti ti-database-plus"><\/i> Add data<\/button>'+(_un?'<button class="btn btn-primary" onclick="window._campAssignOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;background:var(--danger);border-color:var(--danger)"><i class="ti ti-user-plus"><\/i> Assign sale ('+_un+')<\/button>':''))+'<button class="btn" onclick="window._campExportExcel(encodeURIComponent(\''+campName+'\'))" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"></i> Export Excel<\/button>'
     +'<button onclick="document.getElementById(\'camp-detail-modal\').style.display=\'none\'" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;padding:5px 10px">×<\/button><\/div><\/div>'
     // Stat cards — clickable as filters
-    +'<div id="camp-stat-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;padding:12px;flex-shrink:0">'
+    +'<div id="camp-stat-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;padding:12px;flex-shrink:0">'
     +_campDetailStatCard('Data',total,'all','var(--brand2)')
     +_campDetailStatCard('Contact',called,'called','var(--accent)')
     +_campDetailStatCard('Potential',potential,'potential','var(--accent)')
@@ -6600,8 +6612,8 @@ window._campShowDetail=function(campName){
     // Per-sale table — collapsible, màu nền đồng bộ thead KH
     +'<div style="padding:0 12px 6px;flex-shrink:0">'
     +'<div onclick="var b=document.getElementById(\'camp-sale-body\');var ic=document.getElementById(\'camp-sale-ic\');var open=b.style.display!==\'none\';b.style.display=open?\'none\':\'block\';ic.style.transform=open?\'rotate(-90deg)\':\'\';" style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none">'
-    +'<i id="camp-sale-ic" class="ti ti-chevron-down" style="font-size:10px;transition:transform 0.2s"><\/i>Hiệu suất theo Sale<\/div>'
-    +'<div id="camp-sale-body">'
+    +'<i id="camp-sale-ic" class="ti ti-chevron-down" style="font-size:10px;transition:transform 0.2s;transform:rotate(-90deg)"><\/i>Hiệu suất theo Sale ('+Object.keys(bySale).length+')<\/div>'
+    +'<div id="camp-sale-body" style="display:none">'
     +'<div style="overflow-x:clip"><table style="min-width:460px;width:100%">'
     +'<thead><tr style="font-size:10px;background:#1a1240"><th>Sale<\/th><th>Data<\/th>'
     +'<th>Called<\/th><th style="color:var(--accent)">Pot.<\/th>'
@@ -7437,7 +7449,7 @@ function renderProducts(){
       +(infoText&&!isManagerProd?'<div style="font-size:10px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px">'+infoText+'<\/div>':'')
       +'<\/div><\/div><\/td>'
       +'<td><span style="background:rgba(108,92,231,0.12);color:'+vendorColor+';border:1px solid '+vendorColor+';padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600">'+(p.brand||'—')+'<\/span><\/td>'
-      +'<td style="color:var(--accent2);font-weight:700;font-size:14px">$'+Number(p.price||0).toLocaleString('en-US')+'<\/td>'
+      +(Number(p.price||0)<=1?'<td style="color:var(--text3);font-size:12px" title="Giá $'+Number(p.price||0)+' — có thể chưa nhập giá">'+(p.price?'$'+p.price+' <i class="ti ti-alert-triangle" style="color:var(--warn);font-size:11px"></i>':'—')+'<\/td>':'<td style="color:var(--accent2);font-weight:700;font-size:14px">$'+Number(p.price||0).toLocaleString('en-US')+'<\/td>')
       +'<td>'+bestPriceHtml+'<\/td>'
       +'<td>'+(p.in_stock?'<span class="badge b-won">In Stock<\/span>':'<span class="badge b-lost">Out<\/span>')+'<\/td>'
       +(isManagerProd
@@ -7445,8 +7457,7 @@ function renderProducts(){
           +'<td style="font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px" title="'+(p._note||'')+'">'+(p._note||'—')+'<\/td>'
           +'<td onclick="event.stopPropagation()"><div style="display:flex;gap:4px">'
           +'<button class="btn" style="padding:3px 8px;font-size:10px" onclick="openProdForm('+p.id+')"><i class="ti ti-edit"></i> Sửa<\/button>'
-          +'<button class="btn" style="padding:3px 8px;font-size:10px" onclick="toggleStock('+p.id+','+(p.in_stock?'false':'true')+')">'+(p.in_stock?'Ẩn':'Hiện')+'<\/button>'
-          +'<button class="btn" style="padding:3px 8px;font-size:10px;border-color:rgba(162,155,254,0.4);color:var(--brand2)" onclick="toggleActive('+p.id+','+(isActive?'false':'true')+')">'+(isActive?'Deactive':'Active')+'<\/button>'
+          +_fpWrap('pr'+p.id,'<button class="btn" style="justify-content:flex-start" onclick="toggleStock('+p.id+','+(p.in_stock?'false':'true')+')">'+(p.in_stock?'Ẩn khỏi kho':'Hiện trong kho')+'<\/button><button class="btn" style="justify-content:flex-start" onclick="toggleActive('+p.id+','+(isActive?'false':'true')+')">'+(isActive?'Deactive':'Active')+'<\/button>',[],'','dots')
           +'<\/div><\/td>'
         :'<td style="font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px" title="'+(p.description||'')+'">'+(p.description||'—')+'<\/td>'
           +'<td style="font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px" title="'+(p._note||p.note||'')+'">'+(p._note||p.note||'—')+'<\/td>'
@@ -7457,6 +7468,10 @@ function renderProducts(){
     +'<option value="all"'+(fVendor==='all'?' selected':'')+'>Tất cả Vendor</option>'
     +VENDOR_OPTS.map(function(v){return '<option value="'+v+'"'+(fVendor===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select>';
   var totalCols=isManagerProd?9:7;
+  var _hid='';
+  if(!filtered.some(function(p){return p.best_price&&p.best_price>0;}))_hid+='.prod-tbl th:nth-child(5),.prod-tbl td:nth-child(5),.prod-tbl col:nth-child(5){display:none}';
+  if(!filtered.some(function(p){return p.description;}))_hid+='.prod-tbl th:nth-child(7),.prod-tbl td:nth-child(7),.prod-tbl col:nth-child(7){display:none}';
+  if(!filtered.some(function(p){return p._note||p.note;}))_hid+='.prod-tbl th:nth-child(8),.prod-tbl td:nth-child(8),.prod-tbl col:nth-child(8){display:none}';
   return '<div class="topbar"><div class="topbar-title">'+(isManagerProd?'Quản lý sản phẩm':'Sản phẩm')+'<\/div>'
     +'<div class="search-wrap"><i class="ti ti-search"></i><input id="prod-mg-search" placeholder="Tìm SKU, tên sản phẩm..." oninput="clearTimeout(_searchTimer);_searchTimer=setTimeout(function(){prodMgFilter(document.getElementById(&quot;prod-mg-search&quot;).value);},120)" value="'+prodSearch+'"><\/div>'
     +vendorFilter
@@ -7471,6 +7486,7 @@ function renderProducts(){
     +(fSku!=='all'?' <span style="font-size:11px;color:var(--text3);font-family:monospace">· '+fSku+'<\/span>':'')
     +(fVendor!=='all'?' <span style="font-size:11px;color:var(--text3)">· '+fVendor+'<\/span>':'')
     +'<\/h2><\/div>'
+    +(_hid?'<style>'+_hid+'<\/style>':'')
     +(filtered.length===0?'<div class="empty-state"><i class="ti ti-package"></i>Không tìm thấy sản phẩm<\/div>'
       :prodView==='gallery'?window._prodGalleryHtml(filtered)
       :'<div class="prod-scroll" style="overflow-x:clip"><table class="prod-tbl" style="min-width:'+(isManagerProd?'1060px':'960px')+';width:100%"><colgroup>'
@@ -9072,6 +9088,7 @@ async function staffReactivate(id,name){
     showNotif(name+' đã được reactivate');
   }catch(e){showNotif('Lỗi: '+e.message,true);}
 }
+function _dsec(t){return '<div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand2);margin:6px 0 8px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.07)">'+t+'<\/div>';}
 async function renderDetailModal(customerId,navCtx){
   let c=CUSTOMERS.find(function(x){return x.id===customerId;});
   if(!c){
@@ -9158,8 +9175,8 @@ function _renderDetailShell(modal,c,isManager,logs){
   // Phone block helper
   function pb(phone,field){
     var p2=phone||'';
-    var btn1=p2?('<button type="button" onclick="makeOpenPhoneCall(this.dataset.p)" data-p="'+p2+'" style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(0,184,148,0.15);color:#00b894;border:none;cursor:pointer"><i class="ti ti-phone" style="font-size:11px"></i><\/button>'):'';
-    var btn2='<button type="button" onclick="editPhone(this.dataset.c,this.dataset.f,this.dataset.p)" data-c="'+c.id+'" data-f="'+field+'" data-p="'+p2+'" style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(108,92,231,0.15);color:var(--brand2);border:none;cursor:pointer"><i class="ti ti-pencil" style="font-size:11px"></i><\/button>';
+    var btn1=p2?('<button type="button" onclick="makeOpenPhoneCall(this.dataset.p)" data-p="'+p2+'" style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(0,184,148,0.15);color:#00b894;border:none;cursor:pointer"><i class="ti ti-phone" style="font-size:11px"></i><\/button>'):'';
+    var btn2='<button type="button" onclick="editPhone(this.dataset.c,this.dataset.f,this.dataset.p)" data-c="'+c.id+'" data-f="'+field+'" data-p="'+p2+'" style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(108,92,231,0.15);color:var(--brand2);border:none;cursor:pointer"><i class="ti ti-pencil" style="font-size:11px"></i><\/button>';
     return '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:34px"><span style="font-size:12px;font-family:monospace;color:var(--text)">'+(p2||'—')+'<\/span>'+btn1+btn2+'<\/div>';
   }
 
@@ -9196,11 +9213,12 @@ function _renderDetailShell(modal,c,isManager,logs){
   html+='<\/div>';
 
   // BODY — 2-column layout: main (left) + sidebar history (right)
-  html+='<div style="display:grid;grid-template-columns:1fr 300px;gap:0;flex:1;min-height:0;overflow:hidden">';
+  html+='<div style="display:grid;grid-template-columns:1fr 340px;gap:0;flex:1;min-height:0;overflow:hidden">';
 
   // ── LEFT MAIN ──
   html+='<div id="detail-left-pane" style="padding:16px 20px;border-right:1px solid rgba(255,255,255,0.07);overflow-y:auto;flex:1;min-height:0">';
 
+  html+=_dsec('Thông tin liên hệ');
   // ROW 1: Biz Name (2fr) | Address (2fr) | City | State | Zip
   html+=row('2fr 2fr 1fr 1fr 1fr',
     fd('Business Name',inp('d-biz',c.business_name))+
@@ -9222,6 +9240,7 @@ function _renderDetailShell(modal,c,isManager,logs){
   // ROW 3: Description full width
   html+='<div style="margin-bottom:10px">'+lbl('Description')+ta('d-desc',c.description,'Mô tả khách hàng...',72)+'<\/div>';
 
+  html+=_dsec('Ghi nhận cuộc gọi');
   // ROW 4: Kết quả cuộc gọi | Ghi chú (2fr)
   var resultSel='<select id="d-result" style="height:34px"><option value="">-- Chọn --</option>'+['Bắt máy','Không bắt máy','Tắt máy ngang','Hẹn gọi lại'].map(function(r){return '<option>'+r+'</option>';}).join('')+'</select>';
   html+=row('1fr 2fr',
@@ -9229,6 +9248,7 @@ function _renderDetailShell(modal,c,isManager,logs){
     fd('Ghi chú',ta('d-note','','Nội dung cuộc gọi...',68))
   );
 
+  html+=_dsec('Phân loại & deadline');
   // ROW 5: Status | Sub-Status | Lead Status | Potential
   var subSel='<select id="d-substatus" style="height:34px" onchange="var r=document.getElementById(\'d-timeline-req\');if(r)r.style.display=this.value===\'Appointment Set\'?\'inline\':\'none\';">'+selOpts(SUBSTATUS_OPTS,c.sub_status)+'</select>';
   html+=row('repeat(4,1fr)',
@@ -9283,8 +9303,8 @@ function _renderDetailShell(modal,c,isManager,logs){
   html+='<button type="button" id="detail-nav-next" onclick="window._detailNavTo(1)" style="background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;padding:6px 12px;font-size:14px" title="Khách tiếp">▶<\/button>';
   html+='<\/div>';
   html+='<button type="button" class="btn" onclick="document.getElementById(\'detail-modal\').remove();selId=null;window._campNavKey=null;var _cdm=document.getElementById(\'camp-detail-modal\');if(_cdm&&window._detailNavSource===\'camp-detail\')_cdm.style.display=\'block\'">Đóng<\/button>';
-  if(isManager) html+='<button type="button" class="btn btn-danger" onclick="deleteCustomer('+c.id+')"><i class="ti ti-trash"></i> Xóa<\/button>';
-  html+='<button type="button" class="btn" style="border-color:rgba(108,92,231,0.4);color:var(--brand2)" onclick="window._openSupportModal('+c.id+')"><i class="ti ti-headset"></i> Nhờ hỗ trợ<\/button>';
+  html+='<span class="fp-up">'+_fpWrap('dtl','<button type="button" class="btn" style="justify-content:flex-start;color:var(--brand2)" onclick="window._openSupportModal('+c.id+')"><i class="ti ti-headset"></i> Nhờ hỗ trợ<\/button>'
+    +(isManager?'<button type="button" class="btn btn-danger" style="justify-content:flex-start" onclick="deleteCustomer('+c.id+')"><i class="ti ti-trash"></i> Xóa khách<\/button>':''),[],'More','dots')+'<\/span>';
   html+='<button type="button" class="btn" style="border-color:rgba(253,203,110,0.5);color:var(--warn)" onclick="openInvoice('+c.id+')"><i class="ti ti-file-invoice"></i> Tạo Invoice<\/button>';
   html+='<button type="button" class="btn btn-primary" onclick="saveDetail('+c.id+')"><i class="ti ti-device-floppy"></i> Lưu<\/button>';
   html+='<\/div>';
@@ -11056,7 +11076,7 @@ async function renderSystemRefresh(){
 window._fpOpen=window._fpOpen||{};
 function _fpWrap(id,html,vals,label,icon){
   var n=(vals||[]).filter(function(v){return v!==undefined&&v!==null&&v!==''&&v!=='all';}).length;
-  return '<div class="fp-wrap'+(window._fpOpen[id]?' open':'')+'" id="fp-'+id+'"><button class="btn fp-btn" onclick="_fpToggle(\''+id+'\',event)"><i class="ti ti-'+(icon||'adjustments-horizontal')+'"></i> '+(label||'Filters')+(n?' <b>'+n+'</b>':'')+'</button><div class="fp-panel" onclick="event.stopPropagation()">'+html+'</div></div>';
+  return '<div class="fp-wrap'+(window._fpOpen[id]?' open':'')+'" id="fp-'+id+'"><button class="btn fp-btn" onclick="_fpToggle(\''+id+'\',event)"><i class="ti ti-'+(icon||'adjustments-horizontal')+'"></i> '+(label===undefined?'Filters':label)+(n?' <b>'+n+'</b>':'')+'</button><div class="fp-panel" onclick="event.stopPropagation()">'+html+'</div></div>';
 }
 function _fpToggle(id,e){if(e)e.stopPropagation();var o=!window._fpOpen[id];window._fpOpen={};window._fpOpen[id]=o;var el=document.getElementById('fp-'+id);document.querySelectorAll('.fp-wrap').forEach(function(w){w.classList.remove('open');});if(el&&o)el.classList.add('open');}
 document.addEventListener('click',function(e){
