@@ -2593,11 +2593,11 @@ function gmPrizesHtml(e){
   var t=e.game.type;
   var th='<th>Tên giải</th><th>Nội dung / mô tả</th>'+(t==='wheel'?'<th>Trọng số</th><th>Còn lại</th>':'')+(t==='auction'?'<th>Điểm khởi điểm</th>':'')+'<th>Ảnh (URL)</th><th></th>';
   var rows=e.prizes.map(function(p){
-    var extra=t==='wheel'?'<td><input class="gm-in sm" type="number" step="0.1" min="0" data-f="weight" value="'+p.weight+'"></td><td><input class="gm-in sm" type="number" min="0" data-f="stock" placeholder="∞" value="'+(p.stock==null?'':p.stock)+'"></td>'
-      :t==='auction'?'<td><input class="gm-in sm" type="number" min="1" data-f="starting_points" value="'+(p.starting_points==null?'':p.starting_points)+'"></td>':'';
+    var extra=t==='wheel'?'<td><input class="gm-in sm" type="number" step="0.1" min="0" onchange="gmAutoSave(this)" data-f="weight" value="'+p.weight+'"></td><td><input class="gm-in sm" type="number" min="0" onchange="gmAutoSave(this)" data-f="stock" placeholder="∞" value="'+(p.stock==null?'':p.stock)+'"></td>'
+      :t==='auction'?'<td><input class="gm-in sm" type="number" min="1" onchange="gmAutoSave(this)" data-f="starting_points" value="'+(p.starting_points==null?'':p.starting_points)+'"></td>':'';
     var state=t==='box'?(p.is_drawn?'<div class="gm-sub">Đã mở bởi <b>'+gmEsc(p.drawn_by_name||'?')+'</b></div>':''):t==='auction'?(p.item_status==='closed'?'<div class="gm-sub">Đã chốt: '+gmEsc(p.winner_name||'không ai')+(p.final_points?' · '+p.final_points+'đ':'')+'</div>':(p.top_bid!=null?'<div class="gm-sub">Giá cao nhất: '+p.top_bid+'</div>':'')):'';
     var close=t==='auction'&&p.item_status==='open'?'<button class="btn" title="Chốt phiên" onclick="gmCloseItem('+p.id+')"><i class="ti ti-gavel"></i></button>':'';
-    return '<tr data-id="'+p.id+'"><td><input class="gm-in" data-f="label" value="'+gmEsc(p.label)+'">'+state+'</td><td><input class="gm-in" data-f="content" value="'+gmEsc(p.content||'')+'"></td>'+extra+'<td><input class="gm-in" data-f="image_url" value="'+gmEsc(p.image_url||'')+'"></td>'
+    return '<tr data-id="'+p.id+'"><td><input class="gm-in" onchange="gmAutoSave(this)" data-f="label" value="'+gmEsc(p.label)+'">'+state+'</td><td><input class="gm-in" onchange="gmAutoSave(this)" data-f="content" value="'+gmEsc(p.content||'')+'"></td>'+extra+'<td><input class="gm-in" onchange="gmAutoSave(this)" data-f="image_url" value="'+gmEsc(p.image_url||'')+'"></td>'
       +'<td style="white-space:nowrap"><button class="btn" title="Lưu" onclick="gmSavePrize('+p.id+',this)"><i class="ti ti-device-floppy"></i></button>'+close+'<button class="btn btn-danger" title="Xoá" onclick="gmDelPrize('+p.id+')"><i class="ti ti-trash"></i></button></td></tr>';
   }).join('');
   var note=t==='wheel'?'Trọng số càng lớn càng dễ trúng. “Còn lại” để trống = không giới hạn số lần trúng.':t==='box'?'Mỗi giải là 1 hộp. Sale bốc ngẫu nhiên, không biết trước nội dung.':'Mỗi giải là 1 phiên đấu giá. Bấm biểu tượng búa để chốt người thắng (trừ điểm người thắng).';
@@ -2606,7 +2606,16 @@ function gmPrizesHtml(e){
 }
 window.gmAddPrize=async function(){
   var r=await ghCall('save_prize',{game_id:_gm.edit.game.id,label:'Giải thưởng mới',content:'',sort_order:_gm.edit.prizes.length});
-  if(!r.ok){gmToast(r.error||'Lỗi',true);return;}gmReloadEdit();
+  if(!r.ok){gmToast(r.error||'Lỗi',true);return;}await gmReloadEdit();
+  var rows=document.querySelectorAll('#gm-e-body tr[data-id] [data-f=label]');var last=rows[rows.length-1];if(last){last.focus();last.select();}
+};
+window.gmAutoSave=async function(inp){
+  var tr=inp.closest('tr'),id=parseInt(tr.dataset.id,10),d={game_id:_gm.edit.game.id,id:id};
+  tr.querySelectorAll('[data-f]').forEach(function(i){d[i.dataset.f]=i.value;});
+  var r=await ghCall('save_prize',d);
+  if(!r.ok){gmToast(r.error||'Lỗi lưu',true);return;}
+  var p=_gm.edit.prizes.filter(function(x){return x.id===id;})[0];if(p)Object.assign(p,d);
+  gmToast('Đã lưu');
 };
 window.gmSavePrize=async function(id,btn){
   var tr=btn.closest('tr'),d={game_id:_gm.edit.game.id,id:id};
@@ -2622,10 +2631,11 @@ function gmPlayersHtml(e){
   var avail=(_gm.sales||[]).filter(function(s){return !have[s.id];});
   var rows=e.players.map(function(p){
     return '<tr data-uid="'+p.user_id+'"><td><b>'+gmEsc(p.name||'—')+'</b></td><td>'+p.credits+'</td><td>'+p.used+'</td><td><b>'+(p.credits-p.used)+'</b></td>'
-      +'<td style="white-space:nowrap"><input class="gm-in sm" type="number" placeholder="±'+T.unit+'" style="width:90px"> <button class="btn" onclick="gmGrant(\''+p.user_id+'\',this)">Cấp</button> <button class="btn btn-danger" title="Bỏ khỏi game" onclick="gmRemovePlayer(\''+p.user_id+'\')"><i class="ti ti-user-minus"></i></button></td></tr>';
+      +'<td style="white-space:nowrap"><input class="gm-in sm" type="number" placeholder="±'+T.unit+'" style="width:90px" onkeydown="if(event.key===\'Enter\')gmGrant(\''+p.user_id+'\',this)"> <button class="btn" onclick="gmGrant(\''+p.user_id+'\',this)">Cấp</button> <button class="btn btn-danger" title="Bỏ khỏi game" onclick="gmRemovePlayer(\''+p.user_id+'\')"><i class="ti ti-user-minus"></i></button></td></tr>';
   }).join('');
   var picker=avail.length?'<div class="gm-picker"><div class="gm-sub" style="margin-bottom:6px">Thêm sale vào game</div><div class="gm-chips">'+avail.map(function(s){return '<label class="gm-pick"><input type="checkbox" value="'+s.id+'"> '+gmEsc(s.nickname||s.full_name)+'</label>';}).join('')+'</div><button class="btn gm-cta" style="margin-top:8px" onclick="gmAddPlayers()">Thêm đã chọn</button></div>':'<div class="gm-sub">Tất cả sale đã có trong game.</div>';
-  return '<div class="gm-sub" style="margin-bottom:8px">Cấp (số dương) hoặc thu hồi (số âm) '+T.unit+' trực tiếp cho từng sale. Mỗi lần cấp đều ghi vào lịch sử.</div>'
+  var bulk=e.players.length?'<div class="gm-note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Cấp cho TẤT CẢ người chơi:</b><input class="gm-in sm" type="number" id="gm-all-n" placeholder="±'+T.unit+'" style="width:110px"><button class="btn gm-cta" onclick="gmGrantAll()">Cấp cho tất cả</button></div>':'';
+  return bulk+'<div class="gm-sub" style="margin-bottom:8px">Cấp (số dương) hoặc thu hồi (số âm) '+T.unit+' trực tiếp cho từng sale. Mỗi lần cấp đều ghi vào lịch sử.</div>'
     +(rows?'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Sale</th><th>Đã cấp</th><th>Đã dùng</th><th>Còn</th><th>Cấp thêm '+T.unit+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="gm-empty" style="padding:14px">Chưa có sale nào trong game.</div>')+picker;
 }
 window.gmAddPlayers=async function(){
@@ -2634,8 +2644,14 @@ window.gmAddPlayers=async function(){
   var r=await ghCall('add_players',{game_id:_gm.edit.game.id,user_ids:ids});if(!r.ok){gmToast(r.error||'Lỗi',true);return;}gmReloadEdit();
 };
 window.gmGrant=async function(uid,btn){
-  var inp=btn.parentNode.querySelector('input'),n=parseInt(inp.value,10);if(!n){gmToast('Nhập số khác 0',true);return;}
+  var inp=btn.tagName==='INPUT'?btn:btn.parentNode.querySelector('input'),n=parseInt(inp.value,10);if(!n){gmToast('Nhập số khác 0',true);return;}
   var r=await ghCall('grant',{game_id:_gm.edit.game.id,user_id:uid,amount:n});if(!r.ok){gmToast(r.error||'Lỗi',true);return;}gmToast('Đã cập nhật');gmReloadEdit();
+};
+window.gmGrantAll=async function(){
+  var n=parseInt(document.getElementById('gm-all-n').value,10);if(!n){gmToast('Nhập số khác 0',true);return;}
+  if(!confirm('Cấp '+n+' cho '+_gm.edit.players.length+' người chơi?'))return;
+  var ok=0;for(var i=0;i<_gm.edit.players.length;i++){var r=await ghCall('grant',{game_id:_gm.edit.game.id,user_id:_gm.edit.players[i].user_id,amount:n});if(r.ok)ok++;}
+  gmToast('Đã cấp cho '+ok+' người');gmReloadEdit();
 };
 window.gmRemovePlayer=async function(uid){if(!confirm('Bỏ sale này khỏi game?'))return;var r=await ghCall('remove_player',{game_id:_gm.edit.game.id,user_id:uid});if(!r.ok){gmToast(r.error||'Lỗi',true);return;}gmReloadEdit();};
 
