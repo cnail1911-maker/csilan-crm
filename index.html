@@ -1805,6 +1805,19 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .gm-chips{display:flex;flex-wrap:wrap;gap:6px}.gm-pick{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer}
 .gm-note{padding:10px 12px;border-radius:12px;background:rgba(245,166,91,.1);border:1px solid rgba(245,166,91,.3);font-size:12px;margin-bottom:12px}
 .gm-chip.draft{background:rgba(236,206,148,.16);color:#ecce94}
+.gm-full{background:radial-gradient(circle at 50% 22%,#5a2a9a 0,#2a1054 55%,#150626 100%)!important}
+.gm-full::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,225,140,.55) 1.2px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.35) 1px,transparent 2px);background-size:90px 90px,140px 140px;background-position:10px 20px,60px 70px;opacity:.5}
+.gm-full>*{position:relative}
+.gm-full-title{color:#ffd77a!important}
+.gm-wheel.big{width:min(72vh,92vw,620px)}.gm-wheel.big svg:not(.gm-ptr){border-radius:50%;box-shadow:0 14px 50px rgba(120,60,200,.55),0 0 0 4px rgba(255,255,255,.08)}
+.gm-ptr{position:absolute;top:-22px;left:50%;width:38px;height:48px;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.gm-wheel.mini{width:150px;margin:0 auto 8px}.gm-wheel.mini .gm-ptr{width:18px;height:22px;top:-8px}.gm-wheel.mini svg:not(.gm-ptr){box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.gm-art{display:flex;justify-content:center;margin-bottom:6px}.gm-art .gm-cube{width:110px;height:114px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.gm-bigbox{background:transparent!important;border:0!important;padding:0!important}
+.gm-bigbox .gm-cube{width:100%;height:100%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transition:transform .2s}
+.gm-bigbox:hover:not([disabled]) .gm-cube{transform:translateY(-6px) scale(1.06)}
+.gm-bigbox{aspect-ratio:1/1.05}
+.gm-wheel svg.gm-ptr{width:38px;height:48px;border-radius:0;box-shadow:none;display:block}.gm-wheel.mini svg.gm-ptr{width:18px;height:22px}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -2469,13 +2482,14 @@ function gmMineHtml(){
 function gmCardHtml(g){
   var T=GM_TYPES[g.type]||{ico:'ti-trophy',name:g.type,unit:''};
   var live=g.status==='active';
+  var art=g.type==='box'?'<div class="gm-art">'+gmBoxSvg(g.id,'c')+'</div>':g.type==='wheel'?'<div class="gm-art">'+gmWheelSvg((g.prizes||[]).slice(0,6),0).replace('gm-wheel big','gm-wheel mini').replace(/id="(gw\w+|gm-wheel-svg)"/g,function(m,x){return 'id="'+x+'c'+g.id+'"';}).replace(/url\(#(gw\w+)\)/g,function(m,x){return 'url(#'+x+'c'+g.id+')';})+'</div>':'';
   var head='<div class="gm-head"><div class="gm-ico"><i class="ti '+T.ico+'"></i></div><div style="min-width:0"><div class="gm-title">'+gmEsc(g.title)+'</div><div class="gm-sub">'+T.name+(g.description?' · '+gmEsc(g.description):'')+'</div></div>'
     +'<div class="gm-credit'+(g.remaining>0?' has':'')+'"><b>'+g.remaining+'</b> '+T.unit+'</div></div>';
   var body='';
   if(g.type==='wheel'||g.type==='box'){
     var left=g.type==='wheel'?(g.prizes||[]).length:(g.boxes||[]).length;
     var can=live&&g.remaining>0&&left>0;
-    body='<div class="gm-play"><div class="gm-sub" style="margin-bottom:10px">'+(g.type==='wheel'?'Còn <b>'+left+'</b> giải trên vòng quay':'Còn <b>'+left+'</b> hộp chưa mở')+'</div>'
+    body='<div class="gm-play">'+art+'<div class="gm-sub" style="margin-bottom:10px">'+(g.type==='wheel'?'Còn <b>'+left+'</b> giải trên vòng quay':'Còn <b>'+left+'</b> hộp chưa mở')+'</div>'
       +'<button class="btn gm-cta gm-big" '+(can?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> '+(g.type==='wheel'?'Vào quay':'Vào bốc hộp')+'</button>'
       +(left===0?'<div class="gm-sub" style="margin-top:8px">Đã hết phần thưởng</div>':'')+'</div>';
   }else if(g.type==='auction'){
@@ -2494,17 +2508,39 @@ function gmCardHtml(g){
 // ───────── Chơi toàn màn hình ─────────
 var GM_COLORS=['#f5a65b','#93d5ab','#f0907f','#ecce94','#d9a8bd','#8fb8e8','#c6a2e0','#e8b87a'];
 var _gp=null; // trạng thái đang chơi {g, rot, busy}
+var GM_BOX_PAL=[['#ffd95e','#f7b731','#e08a14','#ff9f2e'],['#d4b0ff','#9b6bf0','#6d3fc4','#8a55e0'],['#ffc2e0','#ff7ab8','#d9468f','#ff5fa8'],['#9ff3e4','#3fd1bd','#1f9e92','#2bc0ac'],['#a9d6ff','#5aa6ff','#2f6fd0','#4a8ff0'],['#c4f59a','#7fd44f','#4a9e2c','#6cc040'],['#ffa8a8','#ff5a5a','#c92e2e','#ff4040']];
+// Hộp bí mật 3D (SVG), mỗi hộp một màu theo id
+function gmBoxSvg(k,q){
+  var c=GM_BOX_PAL[((k||0)%GM_BOX_PAL.length+GM_BOX_PAL.length)%GM_BOX_PAL.length],u='gb'+k+'_'+(q||'');
+  var mark='?';
+  return '<svg viewBox="0 0 100 104" class="gm-cube"><defs><linearGradient id="'+u+'t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs>'
+   +'<ellipse cx="50" cy="98" rx="34" ry="5" fill="rgba(0,0,0,.35)"/>'
+   +'<polygon points="10,32 50,54 50,96 10,74" fill="'+c[1]+'"/><polygon points="90,32 50,54 50,96 90,74" fill="'+c[2]+'"/><polygon points="50,10 90,32 50,54 10,32" fill="url(#'+u+'t)"/>'
+   +'<polygon points="50,10 90,32 50,54 10,32" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>'
+   +'<polygon points="50,22 66,31 50,40 34,31" fill="'+c[3]+'" stroke="rgba(0,0,0,.18)" stroke-width="1"/>'
+   +'<polygon points="10,32 22,38.6 22,52 10,45" fill="'+c[3]+'"/><polygon points="90,32 78,38.6 78,52 90,45" fill="'+c[3]+'"/><polygon points="50,54 50,66 41,61 41,49" fill="'+c[3]+'" opacity=".0"/>'
+   +'<polygon points="10,74 22,80.6 22,67 10,60" fill="'+c[3]+'"/><polygon points="90,74 78,80.6 78,67 90,60" fill="'+c[3]+'"/><polygon points="50,96 50,84 41,79 41,91" fill="'+c[3]+'" opacity="0"/>'
+   +'<text transform="translate(30,66) skewY(28.5)" fill="#fff" font-size="32" font-weight="900" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="2">'+mark+'</text>'
+   +'<text transform="translate(70,66) skewY(-28.5)" fill="#fff" font-size="32" font-weight="900" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="2">'+mark+'</text>'
+   +'<polygon points="50,10 90,32 70,43 30,21" fill="rgba(255,255,255,.22)"/></svg>';
+}
+var GM_WH=[['#5b2a86','#fff'],['#fdeaff','#4a1d6e'],['#ff6fb1','#fff'],['#8a3fd1','#fff'],['#ffd9ec','#6b1d4f'],['#b36bff','#fff']];
 function gmWheelSvg(ps,rot){
   if(!ps.length)return '<div class="gm-empty">Đã hết phần thưởng</div>';
-  var n=ps.length,seg=360/n,cx=150,cy=150,r=146,sl='';
+  var n=ps.length,seg=360/n,cx=150,cy=150,r=116,sl='',studs='';
   for(var i=0;i<n;i++){
     var a1=(-90+i*seg)*Math.PI/180,a2=(-90+(i+1)*seg)*Math.PI/180,mid=-90+i*seg+seg/2;
-    sl+='<path d="M'+cx+','+cy+' L'+(cx+r*Math.cos(a1))+','+(cy+r*Math.sin(a1))+' A'+r+','+r+' 0 '+(seg>180?1:0)+',1 '+(cx+r*Math.cos(a2))+','+(cy+r*Math.sin(a2))+' Z" fill="'+GM_COLORS[i%GM_COLORS.length]+'" stroke="#2c2017" stroke-width="2"/>';
+    var col=GM_WH[(n%2===1&&i===n-1?2:i)%GM_WH.length];
+    sl+='<path d="M'+cx+','+cy+' L'+(cx+r*Math.cos(a1))+','+(cy+r*Math.sin(a1))+' A'+r+','+r+' 0 '+(seg>180?1:0)+',1 '+(cx+r*Math.cos(a2))+','+(cy+r*Math.sin(a2))+' Z" fill="'+col[0]+'" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>';
     var lr=r*.62,lx=cx+lr*Math.cos(mid*Math.PI/180),ly=cy+lr*Math.sin(mid*Math.PI/180),rt=mid+90;if(mid>0&&mid<180)rt+=180;
-    var lb=ps[i].label.length>13?ps[i].label.slice(0,12)+'…':ps[i].label;
-    sl+='<text x="'+lx+'" y="'+ly+'" fill="#2a1a0c" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rt+' '+lx+' '+ly+')">'+gmEsc(lb)+'</text>';
+    var lb=ps[i].label.length>12?ps[i].label.slice(0,11)+'…':ps[i].label;
+    sl+='<text x="'+lx+'" y="'+ly+'" fill="'+col[1]+'" font-size="13" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rt+' '+lx+' '+ly+')">'+gmEsc(lb)+'</text>';
   }
-  return '<div class="gm-wheel big"><div class="gm-pointer">▼</div><svg id="gm-wheel-svg" viewBox="0 0 300 300" style="transform:rotate('+(rot||0)+'deg)">'+sl+'<circle cx="150" cy="150" r="16" fill="#2c2017" stroke="#f5a65b" stroke-width="3"/></svg></div>';
+  for(var k=0;k<20;k++){var an=(k*18)*Math.PI/180;studs+='<circle cx="'+(cx+133*Math.cos(an))+'" cy="'+(cy+133*Math.sin(an))+'" r="3.2" fill="url(#gwStud)"/>';}
+  return '<div class="gm-wheel big"><svg class="gm-ptr" viewBox="0 0 40 50"><defs><linearGradient id="gwP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#f0a92a"/></linearGradient></defs><path d="M20 48 C8 30 4 22 4 15 A16 16 0 1 1 36 15 C36 22 32 30 20 48Z" fill="url(#gwP)" stroke="#9a6410" stroke-width="2"/><circle cx="20" cy="15" r="5" fill="#fff" opacity=".6"/></svg>'
+   +'<svg id="gm-wheel-svg" viewBox="0 0 300 300" style="transform:rotate('+(rot||0)+'deg)"><defs><linearGradient id="gwRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c79bff"/><stop offset=".5" stop-color="#7b3fc9"/><stop offset="1" stop-color="#4a1d8c"/></linearGradient><radialGradient id="gwStud"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#e0a21f"/></radialGradient><radialGradient id="gwHub" cx=".35" cy=".3"><stop offset="0" stop-color="#f0d0ff"/><stop offset="1" stop-color="#6d2fb5"/></radialGradient><radialGradient id="gwGl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+   +'<circle cx="150" cy="150" r="148" fill="url(#gwRim)"/><circle cx="150" cy="150" r="122" fill="#2a0f4d"/>'+studs+sl
+   +'<circle cx="150" cy="150" r="116" fill="url(#gwGl)"/><circle cx="150" cy="150" r="20" fill="url(#gwHub)" stroke="#e0a21f" stroke-width="3"/><circle cx="144" cy="144" r="5" fill="#fff" opacity=".7"/></svg></div>';
 }
 window.gmPlay=function(id){
   var g=(_gm.games||[]).filter(function(x){return x.id===id;})[0];if(!g)return;
@@ -2523,7 +2559,7 @@ function gmDrawPlay(){
   if(g.type==='wheel'){
     stage=gmWheelSvg(g.prizes,_gp.rot)+'<div style="text-align:center;margin-top:22px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSpin()"><i class="ti ti-player-play"></i> '+(g.remaining>0?'QUAY':'HẾT LƯỢT')+'</button></div>';
   }else{
-    stage='<div class="gm-boxgrid">'+g.boxes.map(function(b,i){return '<button class="gm-bigbox" '+(can?'':'disabled')+' onclick="gmDraw('+i+',this)"><i class="ti ti-gift"></i><span>?</span></button>';}).join('')+'</div>'
+    stage='<div class="gm-boxgrid">'+g.boxes.map(function(b,i){return '<button class="gm-bigbox" '+(can?'':'disabled')+' onclick="gmDraw('+i+',this)">'+gmBoxSvg(b.id,'f')+'</button>';}).join('')+'</div>'
       +(left===0?'<div class="gm-empty">Đã hết hộp</div>':'');
   }
   o.innerHTML='<div class="gm-full-top"><div><div class="gm-full-title"><i class="ti '+T.ico+'"></i> '+gmEsc(g.title)+'</div><div class="gm-sub">'+(g.type==='wheel'?'Còn '+left+' giải':'Còn '+left+' hộp')+'</div></div>'
