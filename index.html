@@ -2516,7 +2516,8 @@ function gmCardHtml(g){
   }else if(g.type==='slot'){
     var sl=g.slot||{},pct=sl.target?Math.min(100,Math.round((g.score||0)/sl.target*100)):0;
     body='<div class="gm-play"><div class="gm-art">'+gmSlotMini()+'</div><div class="gm-prog"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="margin:6px 0 10px"><b>'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target+' điểm':' điểm')+(g.reached?' <span class="gm-chip ok">Đã đạt thưởng 🎉</span>':'')+'</div>'
-      +'<button class="btn gm-cta gm-big" '+(live&&g.remaining>0?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> Vào quay Jackpot</button></div>';
+      +(g.status==='closed'&&g.winner?'<div class="gm-sub" style="margin-bottom:8px">🏆 <b>'+gmEsc(g.winner.name)+'</b> đã đạt Jackpot — game kết thúc</div>':'')
+      +'<button class="btn gm-cta gm-big" '+((live&&g.remaining>0)||g.status==='closed'?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> '+(g.status==='closed'?'Xem kết quả':'Vào quay Jackpot')+'</button></div>';
   }else if(g.type==='auction'){
     body='<div class="gm-items">'+(g.items||[]).map(function(it){
       var closed=it.status==='closed';
@@ -2535,18 +2536,19 @@ var GM_COLORS=['#f5a65b','#93d5ab','#f0907f','#ecce94','#d9a8bd','#8fb8e8','#c6a
 var _gp=null; // trạng thái đang chơi {g, rot, busy}
 
 function gmSlotMini(){return '<svg viewBox="0 0 100 110" class="gm-cube"><ellipse cx="46" cy="104" rx="30" ry="4" fill="rgba(0,0,0,.35)"/><rect x="14" y="8" width="64" height="94" rx="16" fill="#c2255c"/><rect x="14" y="8" width="64" height="94" rx="16" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/><rect x="22" y="22" width="48" height="30" rx="5" fill="#16090f"/><rect x="25" y="25" width="13" height="24" rx="2" fill="#fbeedd"/><rect x="40" y="25" width="13" height="24" rx="2" fill="#fbeedd"/><rect x="55" y="25" width="13" height="24" rx="2" fill="#fbeedd"/><text x="31.5" y="42" font-size="11" font-weight="900" fill="#c2255c" text-anchor="middle">7</text><text x="46.5" y="42" font-size="11" font-weight="900" fill="#c2255c" text-anchor="middle">7</text><text x="61.5" y="42" font-size="11" font-weight="900" fill="#c2255c" text-anchor="middle">7</text><rect x="24" y="60" width="9" height="6" rx="1" fill="#c9ccd3"/><rect x="36" y="60" width="9" height="6" rx="1" fill="#c9ccd3"/><circle cx="60" cy="63" r="5" fill="#c9ccd3"/><rect x="26" y="76" width="40" height="20" rx="4" fill="#a01a49"/><rect x="34" y="84" width="24" height="5" rx="1" fill="#16090f"/><rect x="82" y="22" width="4" height="40" rx="2" fill="#c9ccd3"/><circle cx="84" cy="20" r="7" fill="#e8346f"/></svg>';}
-function gmSlotStage(g,can){
+function gmSlotStage(g,can0){
+  var can=can0&&g.status==='active';
   var n=Math.max(3,String(g.slot.max).length),last=(_gp&&_gp.last)||'',reels='';
   for(var i=0;i<n;i++){reels+='<div class="gm-reel"><span>'+(last?last.charAt(i):'0')+'</span></div>';}
   var sl=g.slot,pct=sl.target?Math.min(100,Math.round((g.score||0)/sl.target*100)):0;
-  var board=(g.board||[]).length?'<div class="gm-board"><div class="gm-sub" style="margin-bottom:6px;color:#ffd77a">🏆 Bảng điểm</div>'+g.board.map(function(b,i){return '<div class="gm-brow'+(b.me?' me':'')+'"><span>'+(i+1)+'. '+gmEsc(b.name)+'</span><b>'+b.score+'</b></div>';}).join('')+'</div>':'';
+  var board=(g.board||[]).length?'<div class="gm-board"><div class="gm-sub" style="margin-bottom:6px;color:#ffd77a">🏆 Bảng điểm</div>'+g.board.map(function(b,i){return '<div class="gm-brow'+(b.me?' me':'')+'"><span style="display:flex;align-items:center;gap:8px">'+(i+1)+'. '+(window._userAvatarHtml?window._userAvatarHtml({nickname:b.name,avatar_url:b.avatar_url},24):'')+gmEsc(b.name)+'</span><b>'+b.score+'</b></div>';}).join('')+'</div>':'';
   return '<div class="gm-slotwrap"><div class="gm-slot"><div class="gm-slot-top">JACKPOT</div><div class="gm-slot-win"><div class="gm-reels" id="gm-reels">'+reels+'</div></div>'
     +'<div class="gm-slot-btns"><i></i><i></i><i></i><i></i><b></b></div>'
     +'<div class="gm-slot-res" id="gm-slot-res">'+(_gp&&_gp.lastPts!=null?'+'+_gp.lastPts+' điểm':'Kéo cần hoặc bấm QUAY')+'</div>'
     +'<div class="gm-slot-slot"></div></div>'
     +'<button class="gm-lever'+(can?'':' dis')+'" id="gm-lever" onclick="gmSlotSpin()" title="Kéo cần"><span class="gm-lever-rod"></span><span class="gm-lever-ball"></span></button></div>'
-    +'<div class="gm-slot-prog"><div class="gm-prog big"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="color:#e9d8ff;margin-top:6px;text-align:center">Điểm của bạn: <b style="font-size:18px;color:#ffd77a">'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target:'')+(g.reached?' · <b style="color:#93d5ab">Đã đạt thưởng 🎉</b>':'')+(sl.reward?'<br>Phần thưởng: <b>'+gmEsc(sl.reward)+'</b>':'')+'</div></div>'
-    +'<div style="text-align:center;margin-top:16px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSlotSpin()"><i class="ti ti-player-play"></i> '+(g.remaining>0?'QUAY':'HẾT LƯỢT')+'</button></div>'+board;
+    +'<div class="gm-slot-prog"><div class="gm-prog big"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="color:#e9d8ff;margin-top:6px;text-align:center">Điểm của bạn: <b style="font-size:18px;color:#ffd77a">'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target:'')+(g.reached?' · <b style="color:#93d5ab">Đã đạt thưởng 🎉</b>':'')+(sl.reward&&sl.reward.label?'<br>Phần thưởng: <b>'+gmEsc(sl.reward.label)+'</b>':'')+(sl.reward&&sl.reward.image_url?'<br><img class="gm-prize-img" style="max-height:90px" src="'+gmEsc(sl.reward.image_url)+'">':'')+(g.status==='closed'?'<br><b style="color:#f0907f">Game đã kết thúc'+(g.winner?' — '+gmEsc(g.winner.name)+' thắng':'')+'</b>':'')+'</div></div>'
+    +'<div style="text-align:center;margin-top:16px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSlotSpin()"><i class="ti ti-player-play"></i> '+(g.status==='closed'?'ĐÃ KẾT THÚC':g.remaining>0?'QUAY':'HẾT LƯỢT')+'</button></div>'+board;
 }
 window.gmSlotSpin=async function(){
   if(!_gp||_gp.busy||_gp.g.type!=='slot')return;var g=_gp.g;if(g.remaining<=0)return;_gp.busy=true;
@@ -2555,14 +2557,14 @@ window.gmSlotSpin=async function(){
   var reels=[].slice.call(document.querySelectorAll('#gm-reels .gm-reel span')),n=reels.length,timers=reels.map(function(sp){sp.parentNode.classList.add('spinning');return setInterval(function(){sp.textContent=Math.floor(Math.random()*10);},55);});
   var stopAll=function(){timers.forEach(clearInterval);reels.forEach(function(sp){sp.parentNode.classList.remove('spinning');});};
   var r=await ghCall('slot_spin',{game_id:g.id});
-  if(!r.ok){stopAll();_gp.busy=false;gmToast(r.error||'Lỗi',true);gmDrawPlay();return;}
+  if(!r.ok){stopAll();_gp.busy=false;if(r.finished){g.status='closed';g.winner=r.winner;gmDrawPlay();gmEndModal(g);return;}gmToast(r.error||'Lỗi',true);gmDrawPlay();return;}
   var digits=String(r.points).padStart(n,'0');
   for(var i=0;i<n;i++){(function(i){setTimeout(function(){clearInterval(timers[i]);if(reels[i]){reels[i].textContent=digits.charAt(i);reels[i].parentNode.classList.remove('spinning');reels[i].parentNode.classList.add('landed');}},700+i*450);})(i);}
   setTimeout(function(){
     if(!_gp)return;
     g.remaining=r.remaining;g.score=r.score;g.reached=r.reached;_gp.last=digits;_gp.lastPts=r.points;
     var finish=function(){if(!_gp)return;_gp.busy=false;gmDrawPlay();};
-    if(r.newly){gmDrawPlay();gmReveal({label:r.reward||'Jackpot!',content:'Tổng '+r.score+' điểm (mục tiêu '+r.target+')'},'🎰 JACKPOT! Bạn đã đạt mục tiêu',finish);}
+    if(r.newly){gmDrawPlay();g.status='closed';gmReveal({label:(r.reward&&r.reward.label)||'Jackpot!',content:'Tổng '+r.score+' điểm (mục tiêu '+r.target+')',image_url:r.reward&&r.reward.image_url},'🎰 JACKPOT! Bạn đã đạt mục tiêu',finish);}
     else finish();
   },700+n*450+500);
 };
@@ -2607,8 +2609,33 @@ window.gmPlay=function(id){
   o=document.createElement('div');o.id='gm-full';o.className='gm-full';document.body.appendChild(o);
   document.body.style.overflow='hidden';
   gmDrawPlay();
+  if(g.type==='slot'){
+    if(g.status==='closed')gmEndModal(g);
+    _gp.poll=setInterval(gmSlotPoll,3000);
+  }
 };
-window.gmClosePlay=function(){var o=document.getElementById('gm-full');if(o)o.remove();document.body.style.overflow='';_gp=null;var b=document.getElementById('gm-body');if(b&&_gm.tab==='mine')b.innerHTML=gmMineHtml();};
+function gmMoney(){return '';}
+function gmEndModal(g){
+  if(_gp&&_gp.endShown)return;if(_gp)_gp.endShown=true;
+  var w=g.winner||{},rw=(g.slot&&g.slot.reward)||{};
+  var av=window._userAvatarHtml?window._userAvatarHtml({nickname:w.name,avatar_url:w.avatar_url},64):'';
+  var m=document.createElement('div');m.className='gm-modal gm-top';
+  m.innerHTML='<div class="gm-panel gm-reveal"><div style="font-size:42px">🏁</div><div style="font-size:20px;font-weight:800;color:var(--gm-acc);margin:6px 0">Game đã kết thúc</div>'
+    +(w.name?'<div style="display:flex;justify-content:center;margin:10px 0">'+av+'</div><div><b>'+gmEsc(w.name)+'</b> đã đạt Jackpot'+(w.score?' ('+w.score+' điểm)':'')+'</div>':'<div>Đã có người đạt Jackpot.</div>')
+    +(rw.label?'<div style="margin-top:10px;color:var(--text2)">Phần thưởng: <b>'+gmEsc(rw.label)+'</b></div>':'')+(rw.image_url?'<img class="gm-prize-img" src="'+gmEsc(rw.image_url)+'">':'')
+    +'<button class="btn gm-cta" style="margin-top:16px" id="gm-end-ok">Đã hiểu</button></div>';
+  document.body.appendChild(m);m.querySelector('#gm-end-ok').onclick=function(){m.remove();};
+}
+async function gmSlotPoll(){
+  if(!_gp||_gp.g.type!=='slot'||_gp.busy||_gp.polling)return;
+  _gp.polling=true;var g=_gp.g;var r=await ghCall('slot_board',{game_id:g.id});
+  if(!_gp){return;}_gp.polling=false;if(!r.ok||_gp.busy)return;
+  var before=JSON.stringify([g.board,g.score,g.status,g.remaining,g.winner]);
+  g.board=r.board;g.score=r.score;g.status=r.status;g.remaining=r.remaining;g.winner=r.winner;g.reached=r.reached;g.slot=r.slot;
+  if(before!==JSON.stringify([g.board,g.score,g.status,g.remaining,g.winner]))gmDrawPlay();
+  if(g.status==='closed')gmEndModal(g);
+}
+window.gmClosePlay=function(){if(_gp&&_gp.poll)clearInterval(_gp.poll);var o=document.getElementById('gm-full');if(o)o.remove();document.body.style.overflow='';_gp=null;var b=document.getElementById('gm-body');if(b&&_gm.tab==='mine')b.innerHTML=gmMineHtml();};
 function gmDrawPlay(){
   var o=document.getElementById('gm-full');if(!o||!_gp)return;var g=_gp.g,T=GM_TYPES[g.type];
   var left=g.type==='wheel'?g.prizes.length:g.type==='box'?g.boxes.length:1;
@@ -2698,7 +2725,7 @@ function gmHistHtml(rows,showUser){
 }
 function gmFilterHist(){var q=(_gm.mfilter||'').toLowerCase();return (_gm.mhist||[]).filter(function(h){return !q||((h.user_name||'')+' '+(h.game_title||'')+' '+(h.prize_label||'')).toLowerCase().indexOf(q)>=0;});}
 function gmMHistHtml(){
-  return '<div style="margin-bottom:10px"><input class="gm-in" placeholder="Lọc theo sale / game / giải thưởng…" value="'+gmEsc(_gm.mfilter||'')+'" oninput="_gm.mfilter=this.value;document.getElementById(\'gm-mh\').innerHTML=gmHistHtml(gmFilterHist(),true)"></div><div id="gm-mh">'+gmHistHtml(gmFilterHist(),true)+'</div>';
+  return '<div style="margin-bottom:10px;display:flex;gap:8px"><input class="gm-in" placeholder="Lọc theo sale / game / giải thưởng…" value="'+gmEsc(_gm.mfilter||'')+'" oninput="_gm.mfilter=this.value;document.getElementById(\'gm-mh\').innerHTML=gmHistHtml(gmFilterHist(),true)"><button class="btn btn-danger" style="white-space:nowrap" onclick="gmResetHistory(0)"><i class="ti ti-trash"></i> Reset lịch sử</button></div><div id="gm-mh">'+gmHistHtml(gmFilterHist(),true)+'</div>';
 }
 
 // ───────── Manager: quản lý game ─────────
@@ -2750,18 +2777,38 @@ function gmDrawEdit(){
     +'<select class="gm-in" id="gm-e-status" style="width:130px" onchange="gmSaveGame()">'+Object.keys(GM_STATUS).map(function(k){return '<option value="'+k+'"'+(g.status===k?' selected':'')+'>'+GM_STATUS[k]+'</option>';}).join('')+'</select>'
     +'<button class="btn" onclick="gmCloseEdit()"><i class="ti ti-x"></i></button></div>'
     +(g.type==='auction'?'<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap"><span class="gm-sub">Hạn đấu giá</span><input class="gm-in" type="datetime-local" id="gm-e-ends" style="width:220px" value="'+(g.ends_at?new Date(new Date(g.ends_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'')+'" onchange="gmSaveGame()"><span class="gm-sub">Bước giá tối thiểu</span><input class="gm-in" type="number" min="1" id="gm-e-step" style="width:80px" value="'+((g.config&&g.config.min_step)||1)+'" onchange="gmSaveGame()"></div>':'')
-    +(g.type==='slot'?'<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Điểm tối đa mỗi lượt</span><input class="gm-in sm" type="number" min="1" id="gm-e-max" style="width:90px" value="'+((g.config&&g.config.max_points)||100)+'" onchange="gmSaveGame()"><span>Mục tiêu nhận thưởng</span><input class="gm-in sm" type="number" min="1" id="gm-e-target" style="width:100px" value="'+((g.config&&g.config.target)||'')+'" placeholder="VD: 300" onchange="gmSaveGame()"><span>Phần thưởng</span><input class="gm-in sm" id="gm-e-reward" style="width:200px" value="'+gmEsc((g.config&&g.config.reward)||'')+'" placeholder="VD: Thưởng $50" onchange="gmSaveGame()"></div>':'')
+    +(g.type==='slot'?gmSlotCfgHtml(g):'')
     +(g.type==='wheel'?'<label class="gm-pick" style="margin-bottom:10px"><input type="checkbox" id="gm-e-once"'+(once?' checked':'')+' onchange="gmSaveGame()"> Mỗi giải chỉ trúng 1 lần (giải đã trúng biến khỏi vòng quay)</label>':'')
     +(g.status==='draft'?'<div class="gm-note">Game đang ở trạng thái <b>Nháp</b> — sale chưa thấy. Thêm giải thưởng, thêm sale, cấp lượt xong thì đổi sang <b>Đang chạy</b> (ô góc phải).</div>':'')
     +'<div class="gm-tabs" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="gm-tab'+(_gm.etab===t[0]?' on':'')+'" onclick="gmEtab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
-  var body=_gm.etab==='prizes'?gmPrizesHtml(e):_gm.etab==='players'?gmPlayersHtml(e):gmHistHtml(e.hist,true);
+  var body=_gm.etab==='prizes'?gmPrizesHtml(e):_gm.etab==='players'?gmPlayersHtml(e):'<div style="margin-bottom:10px;text-align:right"><button class="btn btn-danger" onclick="gmResetHistory('+g.id+')"><i class="ti ti-trash"></i> Reset lịch sử game này</button></div>'+gmHistHtml(e.hist,true);
   m.innerHTML='<div class="gm-panel gm-wide">'+head+'<div id="gm-e-body">'+body+'</div><div style="margin-top:16px;text-align:right"><button class="btn btn-danger" onclick="gmDeleteGame()"><i class="ti ti-trash"></i> Xoá game</button></div></div>';
 }
+function gmSlotCfgHtml(g){
+  var c=g.config||{},rt=c.reward_type||'item';
+  var img=c.reward_image_url?'<img class="gm-thumb" style="width:44px;height:44px" src="'+gmEsc(c.reward_image_url)+'"><button class="btn" onclick="gmRemoveRewardImg()" title="Xoá ảnh"><i class="ti ti-photo-off"></i></button>':'<label class="btn" style="cursor:pointer"><i class="ti ti-photo-up"></i> Ảnh<input type="file" accept="image/*" hidden onchange="gmUploadRewardImg(this)"></label>';
+  return '<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Điểm tối đa mỗi lượt</span><input class="gm-in sm" type="number" min="1" id="gm-e-max" style="width:90px" value="'+(c.max_points||100)+'" onchange="gmSaveGame()"><span>Mục tiêu</span><input class="gm-in sm" type="number" min="1" id="gm-e-target" style="width:100px" value="'+(c.target||'')+'" placeholder="VD: 300" onchange="gmSaveGame()"></div>'
+   +'<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Phần thưởng</span><select class="gm-in sm" id="gm-e-rtype" style="width:130px" onchange="gmSaveGame()"><option value="usd"'+(rt==='usd'?' selected':'')+'>Tiền ($)</option><option value="vnd"'+(rt==='vnd'?' selected':'')+'>Tiền (đ)</option><option value="item"'+(rt==='item'?' selected':'')+'>Hiện vật</option></select>'
+   +(rt==='item'?'<input class="gm-in sm" id="gm-e-rname" style="width:220px" placeholder="Tên hiện vật" value="'+gmEsc(c.reward_name||c.reward||'')+'" onchange="gmSaveGame()">'+img
+     :'<input class="gm-in sm" type="number" min="0" id="gm-e-ramt" style="width:150px" placeholder="'+(rt==='usd'?'1000':'1000000')+'" value="'+(c.reward_amount||'')+'" onchange="gmSaveGame()"><b>'+(c.reward_amount?(rt==='usd'?'$'+Number(c.reward_amount).toLocaleString('en-US'):Number(c.reward_amount).toLocaleString('en-US')+' đ'):'')+'</b>')+'</div>';
+}
+window.gmUploadRewardImg=async function(inp){
+  var f=inp.files&&inp.files[0];if(!f)return;
+  try{gmToast('Đang tải ảnh…');var url=await gmResizeImage(f,800);
+    var r=await ghCall('upload_reward_image',{game_id:_gm.edit.game.id,mime:'image/jpeg',data:url.split(',')[1]});
+    if(!r.ok)throw new Error(r.error||'Lỗi upload');
+    _gm.edit.game.config=Object.assign({},_gm.edit.game.config,{reward_image_url:r.image_url});gmToast('Đã tải ảnh');gmDrawEdit();
+  }catch(e){gmToast(e.message,true);}
+};
+window.gmRemoveRewardImg=async function(){
+  var r=await ghCall('remove_reward_image',{game_id:_gm.edit.game.id});if(!r.ok){gmToast(r.error||'Lỗi',true);return;}
+  var c=Object.assign({},_gm.edit.game.config);delete c.reward_image_url;_gm.edit.game.config=c;gmToast('Đã xoá ảnh');gmDrawEdit();
+};
 window.gmSaveGame=async function(){
   var g=_gm.edit.game,cfg=Object.assign({},g.config||{});
   var st=document.getElementById('gm-e-step');if(st)cfg.min_step=parseInt(st.value,10)||1;
   var on=document.getElementById('gm-e-once');if(on)cfg.once=on.checked;
-  var mx=document.getElementById('gm-e-max');if(mx){cfg.max_points=Math.max(1,parseInt(mx.value,10)||100);cfg.target=parseInt(document.getElementById('gm-e-target').value,10)||0;cfg.reward=document.getElementById('gm-e-reward').value.trim();}
+  var mx=document.getElementById('gm-e-max');if(mx){cfg.max_points=Math.max(1,parseInt(mx.value,10)||100);cfg.target=parseInt(document.getElementById('gm-e-target').value,10)||0;var rt=document.getElementById('gm-e-rtype');cfg.reward_type=rt.value;var ra=document.getElementById('gm-e-ramt'),rn=document.getElementById('gm-e-rname');if(ra)cfg.reward_amount=parseInt(ra.value,10)||0;if(rn)cfg.reward_name=rn.value.trim();}
   var en=document.getElementById('gm-e-ends');
   var d={id:g.id,type:g.type,title:document.getElementById('gm-e-title').value.trim(),description:g.description,status:document.getElementById('gm-e-status').value,ends_at:en&&en.value?new Date(en.value).toISOString():null,config:cfg};
   var r=await ghCall('save_game',d);
@@ -2842,7 +2889,7 @@ function gmPlayersHtml(e){
   var avail=(_gm.sales||[]).filter(function(s){return !have[s.id];});
   var rows=e.players.map(function(p){
     return '<tr data-uid="'+p.user_id+'"><td><b>'+gmEsc(p.name||'—')+'</b></td><td>'+p.credits+'</td><td>'+p.used+'</td><td><b>'+(p.credits-p.used)+'</b></td>'+(e.game.type==='slot'?'<td><b>'+(p.score||0)+'</b>'+(p.reached_at?' <span class="gm-chip ok">Đạt</span>':'')+'</td>':'')
-      +'<td style="white-space:nowrap"><input class="gm-in sm" type="number" placeholder="±'+T.unit+'" style="width:90px" onkeydown="if(event.key===\'Enter\')gmGrant(\''+p.user_id+'\',this)"> <button class="btn" onclick="gmGrant(\''+p.user_id+'\',this)">Cấp</button> <button class="btn btn-danger" title="Bỏ khỏi game" onclick="gmRemovePlayer(\''+p.user_id+'\')"><i class="ti ti-user-minus"></i></button></td></tr>';
+      +'<td style="white-space:nowrap"><input class="gm-in sm" type="number" placeholder="±'+T.unit+'" style="width:90px" onkeydown="if(event.key===\'Enter\')gmGrant(\''+p.user_id+'\',this)"> <button class="btn" onclick="gmGrant(\''+p.user_id+'\',this)">Cấp</button> <button class="btn btn-danger" title="Bỏ khỏi game" onclick="gmRemovePlayer(\''+p.user_id+'\')"><i class="ti ti-user-minus"></i> Xóa</button></td></tr>';
   }).join('');
   var resetAll=e.game.type==='slot'&&e.players.length?'<div style="margin-bottom:10px"><button class="btn" onclick="gmResetScore()"><i class="ti ti-refresh"></i> Đặt lại điểm tất cả</button></div>':'';
   var bulk=resetAll+(e.players.length?'<div class="gm-note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Cấp cho TẤT CẢ người chơi:</b><input class="gm-in sm" type="number" id="gm-all-n" placeholder="±'+T.unit+'" style="width:110px" onkeydown="if(event.key===\'Enter\')gmGrantAll()"><button class="btn gm-cta" onclick="gmGrantAll()">Cấp cho tất cả</button></div>':'');
@@ -2864,6 +2911,12 @@ window.gmGrant=async function(uid,btn){
   gmToast('Đã cấp '+(n>0?'+':'')+n);gmDrawEdit();
 };
 window.gmResetScore=async function(){if(!confirm('Đặt lại điểm (và trạng thái đạt thưởng) của tất cả người chơi về 0?'))return;var r=await ghCall('reset_score',{game_id:_gm.edit.game.id});if(!r.ok){gmToast(r.error||'Lỗi',true);return;}_gm.edit.players.forEach(function(p){p.score=0;p.reached_at=null;});gmToast('Đã đặt lại điểm');gmDrawEdit();};
+window.gmResetHistory=async function(gid){
+  if(!confirm(gid?'Xoá toàn bộ lịch sử quay của game này? Không thể hoàn tác.':'Xoá TOÀN BỘ lịch sử quay của mọi game? Không thể hoàn tác.'))return;
+  var r=await ghCall('reset_history',gid?{game_id:gid}:{});if(!r.ok){gmToast(r.error||'Lỗi',true);return;}
+  if(gid){if(_gm.edit)_gm.edit.hist=[];gmDrawEdit();}else{_gm.mhist=[];var b=document.getElementById('gm-body');if(b)b.innerHTML=gmMHistHtml();}
+  _gm.hist=null;gmToast('Đã xoá lịch sử');
+};
 window.gmGrantAll=async function(){
   var n=parseInt(document.getElementById('gm-all-n').value,10);if(!n){gmToast('Nhập số khác 0',true);return;}
   if(!confirm('Cấp '+n+' cho '+_gm.edit.players.length+' người chơi?'))return;
