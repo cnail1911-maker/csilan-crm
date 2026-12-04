@@ -1758,6 +1758,20 @@ html[data-skin=glass] .tele-call.sm:hover{background:color-mix(in srgb,var(--mv-
 .cw-menu-btn{display:inline-flex;align-items:center;gap:6px;border-radius:99px}
 html[data-skin=glass] .cw-rail{background:rgba(40,29,21,.96);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.14)}
 @media(max-width:768px){.cw-rail{left:0;right:0;width:auto}}
+
+/* Detail modal: compact fields */
+#detail-modal input:not([type=checkbox]):not([type=radio]),#detail-modal select{height:28px!important;min-height:28px!important;padding:3px 8px!important;font-size:12px!important;border-radius:6px!important}
+#detail-modal textarea{font-size:12px!important;padding:6px 8px!important;min-height:52px!important}
+#detail-modal .detail-row{gap:6px!important;margin-bottom:7px!important}
+#detail-modal .detail-row>div{gap:2px!important}
+#detail-modal .detail-row label{font-size:9.5px!important;margin-bottom:2px!important;letter-spacing:.4px!important}
+#detail-modal .detail-row>div>div[style*="min-height:34px"]{min-height:28px!important}
+
+/* Dropdown panels: solid background in every skin (was translucent → content bled through) */
+.fp-panel,.cw-rail,.chat-sb.open{background:var(--bg2)!important;backdrop-filter:none!important}
+.cw-rail{z-index:90!important}
+.fp-panel{z-index:95!important}
+html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=glass] .chat-sb.open{background:#2c2017!important}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -3723,6 +3737,19 @@ async function confirmApproveAfterReview(){
   }
 }
 
+// Xoá đơn khỏi Maison Vendor Portal (bảng vendor_orders) — idempotent. Dùng cả
+// khi revert lẫn để dọn tay các đơn đã revert trước đây: _vendorUnapprove(null,'INV...').
+window._vendorUnapprove=async function(id,invNo){
+  const r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-vendor',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
+    body:JSON.stringify({op:'unapprove',record:{id:id,invoice_no:invNo}})
+  });
+  const j=await r.json().catch(function(){return {};});
+  if(!r.ok||j.error)throw new Error('Vendor: '+(j.error||('HTTP '+r.status)));
+  return j;
+};
+
 // Hoàn duyệt đơn đã approved → pending. Dọn Finance/OPS TRƯỚC; nếu dọn lỗi thì
 // dừng, không đổi trạng thái (tránh CRM pending nhưng OPS vẫn còn đơn).
 window.revertInvoice=async function(id){
@@ -3741,6 +3768,7 @@ window.revertInvoice=async function(id){
       const j=await r.json().catch(function(){return {};});
       if(!r.ok||j.error||j.ok!==true)throw new Error(j.error||('HTTP '+r.status));
     }
+    await window._vendorUnapprove(inv.id,inv.invoice_no); // Maison Vendor Portal (vendor_orders)
     const {error}=await sb.from('invoices').update({approval_status:'pending'}).eq('id',id);
     if(error)throw error;
     inv.approval_status='pending';
@@ -3933,6 +3961,7 @@ async function approveInvoice(id,status){
         });
         const delResult=await delR.json();
         console.log('[Sync Finance] cleanup on unapprove:',invNoToClean,delResult);
+        try{await window._vendorUnapprove(id,invNoToClean);}catch(eV){console.warn('[Vendor] cleanup on unapprove error:',eV.message);}
       }catch(eUnapprove){
         console.warn('[Sync Finance] cleanup on unapprove error (non-blocking):',eUnapprove.message);
       }
@@ -7941,7 +7970,9 @@ function _kpiCompute(invs,saleId){
     var pending=arr.filter(function(i){return i.approval_status==='pending';});
     approved.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
     pending.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
-    if(approved.length)latestApproved.push(approved[0]);
+    // Đếm MỌI invoice đã duyệt (khớp tab Order) — trước đây chỉ lấy 1 đơn/khách nên
+    // khách có 2+ đơn bị đếm thiếu (Dashboard 42 vs tab Order 44).
+    approved.forEach(function(x){latestApproved.push(x);});
     if(pending.length)latestPending.push(pending[0]);
   });
   var orders=latestApproved.length;
@@ -8912,7 +8943,7 @@ window._kpiShowList=async function(type,saleId){
     Object.entries(byC).forEach(function(e){
       var arr=e[1];
       arr.sort(function(a,b){return new Date(b.created_at||'2000')-new Date(a.created_at||'2000');});
-      if(type==='orders'||type==='rev'){var ap=arr.filter(function(i){return i.approval_status==='approved';});if(ap.length)custIds.push({cid:parseInt(e[0].split('_')[1]),inv:ap[0]});}
+      if(type==='orders'||type==='rev'){var ap=arr.filter(function(i){return i.approval_status==='approved';});ap.forEach(function(x){custIds.push({cid:parseInt(e[0].split('_')[1]),inv:x});});}
       else{var pe=arr.filter(function(i){return i.approval_status==='pending';});if(pe.length)custIds.push({cid:parseInt(e[0].split('_')[1]),inv:pe[0]});}
     });
     // Map to CUSTOMERS
@@ -15054,7 +15085,6 @@ body.st-full-on{overflow:hidden}
   var HUB='https://albuspham66-lab.github.io/cslian-ops/';
   var MGR_APPS=[
     {k:'crm',t:'CRM',i:'ti-address-book',c:'#00a8a8',sub:'Customers',page:'customers'},
-    {k:'finance',t:'Finance',i:'ti-wallet',c:'#00b894',sub:'Cashflow & budget',url:HUB+'cslian-finance.html'},
     {k:'ops',t:'OPS',i:'ti-users-group',c:'#6c5ce7',sub:'Payroll & KPI',url:HUB},
     {k:'invoice',t:'Invoice',i:'ti-file-invoice',c:'#e6a817',sub:'Create invoices',url:'https://cnail1911-maker.github.io/csilan-crm/invoice.html'},
     {k:'order',t:'Vendor Report',i:'ti-report-analytics',c:'#0984e3',sub:'Vendor orders',url:HUB+'maison-vendor.html'},
