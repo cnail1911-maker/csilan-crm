@@ -3764,7 +3764,11 @@ window._kpiDiag=async function(){
   var saleIds={};PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).forEach(function(p){saleIds[p.id]=1;});
   var yms=ML.map(function(x){return x.y+'-'+String(x.m).padStart(2,'0');});
   var notCancel=all.filter(function(i){return i.order_status!=='Cancelled';});
-  var miss=notCancel.filter(function(i){return !inDash[i.id]||!saleIds[i.sale_id];}).map(function(i){
+  var miss=notCancel.filter(function(i){
+    var ym0=i.billing_month?String(i.billing_month).slice(0,7):(i.date?String(i.date).slice(0,7):null);
+    var inPeriod=ym0&&yms.indexOf(ym0)>=0;
+    return (inPeriod&&!inDash[i.id])||!saleIds[i.sale_id]||!ym0;
+  }).map(function(i){
     var ym=i.billing_month?String(i.billing_month).slice(0,7):(i.date?String(i.date).slice(0,7):null);
     return {invoice_no:i.invoice_no,total:i.total,sale_id:i.sale_id,billing_month:i.billing_month,date:i.date,
       reason:!saleIds[i.sale_id]?'sale_id không thuộc danh sách Dashboard':(!ym?'thiếu billing_month & date':(yms.indexOf(ym)<0?'ngoài kỳ đang xem ('+ym+')':'không rõ'))};
@@ -3796,6 +3800,19 @@ window._vendorSweep=async function(dry){
   return found;
 };
 
+// Dọn tay 1 mã đơn đã revert/từ chối còn sót ở Maison/OPS. Chỉ chạy nếu invoice đó trong CRM KHÔNG còn approved.
+window._cleanOrphan=async function(invNo){
+  invNo=String(invNo||'').trim();if(!invNo)throw new Error('Thiếu mã đơn');
+  var r=await sb.from('invoices').select('id,approval_status').eq('invoice_no',invNo).limit(1);
+  if(r.error)throw r.error;
+  if(!r.data||!r.data.length)throw new Error('Không thấy '+invNo+' trong CRM');
+  if(r.data[0].approval_status==='approved')throw new Error(invNo+' đang approved — dùng nút Revert ở tab Order');
+  await window._vendorUnapprove(r.data[0].id,invNo);
+  var f=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},body:JSON.stringify({op:'delete',invoice_no:invNo})});
+  if(!f.ok)throw new Error('Finance/OPS: HTTP '+f.status);
+  return true;
+};
+
 // Modal "Đối soát": gom _kpiDiag + _vendorSweep vào giao diện (không cần console)
 window._reconcileOpen=async function(){
   var old=document.getElementById('recon-modal');if(old)old.remove();
@@ -3815,8 +3832,11 @@ window._reconcileOpen=async function(){
     var nSw=sw.vendor.length+sw.ops.length;
     h+='<div style="margin-bottom:4px"><b>Đơn đã revert nhưng còn sót:</b> Maison '+sw.vendor.length+' · OPS '+sw.ops.length+'</div>';
     if(nSw)h+='<div style="margin-bottom:8px;font-family:monospace;font-size:11px">'+esc(sw.vendor.concat(sw.ops).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', '))+'</div><button class="btn btn-danger" id="recon-clean">Dọn '+nSw+' đơn sót</button>';
-    else h+='<div style="color:var(--accent2)">✓ Không có đơn sót (nếu Maison vẫn thấy đơn, báo lại mã đơn).</div>';
+    else h+='<div style="color:var(--text3);margin-bottom:6px">CRM không đọc được Maison/OPS nên danh sách tự động có thể trống. Nếu Maison vẫn còn đơn đã revert, nhập mã đơn để dọn:</div>';
+    h+='<div style="display:flex;gap:6px;margin-top:8px"><input id="recon-no" placeholder="VD: INVC03261204-01" style="flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text)"><button class="btn btn-danger" id="recon-one">Dọn đơn này</button></div><div id="recon-msg" style="margin-top:6px"></div>';
     body.innerHTML=h;
+    var ob=document.getElementById('recon-one');
+    if(ob)ob.onclick=async function(){var no=document.getElementById('recon-no').value,msg=document.getElementById('recon-msg');if(!confirm('Xoá '+no+' khỏi Maison và OPS?'))return;ob.disabled=true;try{await window._cleanOrphan(no);msg.style.color='var(--accent2)';msg.textContent='✓ Đã dọn '+no;}catch(e){msg.style.color='var(--danger)';msg.textContent='Lỗi: '+e.message;}ob.disabled=false;};
     var cb=document.getElementById('recon-clean');
     if(cb)cb.onclick=async function(){cb.disabled=true;cb.textContent='Đang dọn…';try{await window._vendorSweep(false);cb.textContent='Đã dọn xong';}catch(e){cb.textContent='Lỗi: '+e.message;}};
   }catch(e){body.textContent='Lỗi: '+e.message;}
@@ -8014,6 +8034,17 @@ async function _kpiFetchInvoices(fromDate,toDate){
       var ym=i.billing_month?i.billing_month.slice(0,7):i.date?i.date.slice(0,7):null;
       return ym&&ym>=kpiYM&&ym<=kpiYMto;
     });
+    // Invoice thiếu sale_id (dữ liệu cũ) → gán theo sale phụ trách khách, nếu không Dashboard
+    // bỏ sót đơn (VD INVC02260708-01, INVC03260807-01 làm lệch 44 vs 42).
+    var _noSale=result.filter(function(i){return !i.sale_id&&i.customer_id;});
+    if(_noSale.length){
+      var _need=[];_noSale.forEach(function(i){if(_need.indexOf(i.customer_id)<0)_need.push(i.customer_id);});
+      var _asg={};
+      (window.CUSTOMERS||CUSTOMERS||[]).forEach(function(c){if(_need.indexOf(c.id)>=0&&c.assigned_to)_asg[c.id]=c.assigned_to;});
+      var _rest=_need.filter(function(id){return !_asg[id];});
+      if(_rest.length){var cr=await sb.from('customers').select('id,assigned_to').in('id',_rest);(cr.data||[]).forEach(function(c){if(c.assigned_to)_asg[c.id]=c.assigned_to;});}
+      _noSale.forEach(function(i){if(_asg[i.customer_id])i.sale_id=_asg[i.customer_id];});
+    }
     console.log('[KPI fetch] '+kpiYM+': '+result.length+'/'+all.length+' invoices');
   }catch(err){
     console.error('[KPI fetch error]',err);
