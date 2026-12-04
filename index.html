@@ -1695,6 +1695,33 @@ html[data-skin=glass] [style*="background:var(--accent);height:22px"]{background
 html[data-skin=glass] [style*="background:var(--warn);height:22px"]{background:#ecce94!important;color:#2a1c0a!important}
 html[data-skin=glass] [style*="background:var(--accent2);height:22px"]{background:#93d5ab!important;color:#10291a!important}
 html[data-skin=glass] [style*="background:var(--brand2);height:22px"]{color:#1b1209!important}
+/* ===== Chat: danh sách phòng dạng menu thả (desktop) ===== */
+.chat-rooms-lbl,.chat-rooms-car{display:none}
+@media (min-width:769px){
+  .chat-wrap{position:relative}
+  .chat-mobile-tog{display:inline-flex!important;width:auto;height:32px;padding:0 12px;gap:6px;border:1px solid var(--chat-border,var(--border));border-radius:99px;background:rgba(255,255,255,.05);color:var(--text2);font:inherit;font-size:12px;font-weight:600;margin-right:8px}
+  .chat-mobile-tog:hover{border-color:var(--brand2);color:var(--text)}
+  .chat-rooms-lbl{display:inline}.chat-rooms-car{display:inline;font-size:12px}
+  .chat-sb{position:absolute;left:12px;top:56px;bottom:auto;width:300px;min-width:300px;max-height:calc(100% - 72px);z-index:60;display:none;flex-direction:column;border:1px solid var(--chat-border,var(--border));border-radius:16px;box-shadow:0 22px 50px rgba(0,0,0,.5);background:var(--chat-surface,#1e1a2e);overflow:hidden;transform:none!important}
+  .chat-sb.open{display:flex}
+  .chat-sb-list{max-height:60vh}
+  .chat-mobile-overlay{background:transparent;z-index:50;position:fixed}
+  .chat-mobile-overlay.show{display:block}
+}
+html[data-skin=glass] .chat-sb{background:rgba(40,29,21,.96);backdrop-filter:blur(20px)}
+html[data-skin=glass] .chat-mobile-tog{background:rgba(255,255,255,.07)}
+/* ===== Layout pass: stat strip gọn + dashboard ===== */
+html[data-skin=glass] #main-area .stats-row .stat-card{min-height:64px;padding:10px 16px;border-radius:16px}
+html[data-skin=glass] #main-area .stats-row .stat-card .stat-val{font-size:20px!important}
+html[data-skin=glass] #main-area .stats-row .stat-sub,html[data-skin=glass] #main-area .stats-row .stat-card [style*="font-size:9px"]{font-size:10px;opacity:.75}
+html[data-skin=glass] .kpi-charts-row .kd-area{height:170px!important}
+html[data-skin=glass] .kpi-charts-row .panel{min-height:0}
+.fp-panel .btn{width:100%}
+.empty-state{padding:44px 16px}
+html[data-skin=glass] .topbar{position:relative;z-index:45}
+html[data-skin=glass] .panel-header{z-index:40}
+html[data-skin=glass] .topbar,html[data-skin=glass] .panel-header{overflow:visible!important}
+@media(max-width:768px){.fp-panel{position:fixed;left:12px;right:12px;top:auto;min-width:0;margin-top:8px}.fp-wrap{position:static}}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -3229,9 +3256,9 @@ function renderCustomers(){
 
   return '<div class="topbar"><div class="topbar-title">Khách hàng<\/div>'
     +'<div class="search-wrap"><i class="ti ti-search"></i><input placeholder="Tìm tên, SĐT, mã KH, công ty..." id="main-search" oninput="doSearch(this.value)" value="'+(window._searchRaw||search)+'"><\/div>'
-    +(isManager?'<button class="btn" onclick="doRecall()" style="border-color:rgba(255,118,117,0.4);color:var(--danger)"><i class="ti ti-rotate-clockwise"></i> Thu hồi hết hạn<\/button>':'')
     +'<button class="btn btn-primary" onclick="addOpen=true;render()"><i class="ti ti-plus"></i> Thêm khách<\/button>'
-    +(_isMgrAdm()?'<button class="btn" onclick="exportCustomers()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button><button class="btn" onclick="_dxOpen()" style="border-color:rgba(253,203,110,0.5);color:var(--warn)"><i class="ti ti-filter-search"><\/i> Lọc trùng<\/button>':'')
+    +(isManager?_fpWrap('custmore','<button class="btn" onclick="doRecall()" style="border-color:rgba(255,118,117,0.4);color:var(--danger);justify-content:flex-start"><i class="ti ti-rotate-clockwise"></i> Thu hồi hết hạn<\/button>'
+      +(_isMgrAdm()?'<button class="btn" onclick="exportCustomers()" style="justify-content:flex-start"><i class="ti ti-table-export"><\/i> Excel<\/button><button class="btn" onclick="_dxOpen()" style="justify-content:flex-start"><i class="ti ti-filter-search"><\/i> Lọc trùng<\/button>':''),[],'More','dots'):'')
     +'<\/div>'
     +'<div class="stats-row" style="grid-template-columns:repeat('+(2+potBreakdown.length)+',1fr)">'
     +'<div class="stat-card sc0" style="cursor:pointer;border:'+(fPotential==='all'&&fStatus==='all'&&fLead==='all'?'2px solid var(--brand2)':'1px solid var(--border)')+'" onclick="fPotential=\'all\';fStatus=\'all\';fLead=\'all\';curPage=1;render()"><div class="stat-label">Tổng data<\/div><div class="stat-val" style="color:var(--brand2)">'+data.length+'<\/div><div class="stat-sub">được giao<\/div><\/div>'
@@ -8049,7 +8076,13 @@ async function renderKPIAsync(){
     +'<\/div>';
 
   // ── BÁO CÁO THEO TIỂU BANG (thay Trend chart cũ) ──
-  var trendHtml=await _renderStateReport();
+  // Không chặn Dashboard: hiện khung chờ, báo cáo tiểu bang đổ vào sau khi tải xong
+  var trendHtml='<div class="panel" id="st-slot" style="padding:34px;text-align:center;color:var(--text3);font-size:12px;margin-bottom:14px">Đang tải State Report…<\/div>';
+  _renderStateReport().then(function(h){
+    if(myVersion!==_kpiRenderVersion||page!=='kpi')return;
+    var el=document.getElementById('st-slot');
+    if(el)el.outerHTML=h;
+  }).catch(function(e){console.warn('[state report]',e);var el=document.getElementById('st-slot');if(el)el.remove();});
 
   // ── PER-SALE CARDS ──
   var saleGrid='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px">'
@@ -8110,10 +8143,11 @@ async function renderKPIAsync(){
 
   // ── STAFF VIEW TOGGLE (Grid / Carousel) ──
   var kpiView=sessionStorage.getItem('kpiView')==='carousel'?'carousel':'grid';
-  var saleCards='<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><div style="display:flex">'
+  var _viewTog=(salesToShow.length<2)?'':'<div style="display:flex">'
     +'<button class="btn" style="font-size:11px;padding:4px 10px;border-radius:8px 0 0 8px;'+(kpiView==='grid'?'background:var(--brand2);color:#fff':'')+'" onclick="sessionStorage.setItem(\'kpiView\',\'grid\');render()"><i class="ti ti-layout-grid"><\/i> Grid<\/button>'
     +'<button class="btn" style="font-size:11px;padding:4px 10px;border-radius:0 8px 8px 0;'+(kpiView==='carousel'?'background:var(--brand2);color:#fff':'')+'" onclick="sessionStorage.setItem(\'kpiView\',\'carousel\');render()"><i class="ti ti-carousel-horizontal"><\/i> Carousel<\/button>'
-    +'<\/div><\/div>';
+    +'<\/div>';
+  var saleCards='';
   if(kpiView==='grid'||salesToShow.length<2){saleCards+=saleGrid;}
   else{
     var _rk=salesToShow.slice().sort(function(a,b){var x=saleStats[a.id].cur,y=saleStats[b.id].cur;return (y.rev-x.rev)||(y.orders-x.orders);});
@@ -8210,7 +8244,7 @@ async function renderKPIAsync(){
     +'<\/tr>';
 
   var detailTable='<div class="panel">'
-    +'<div class="panel-header"><h2>Sale Details<\/h2><button class="btn" style="padding:3px 10px;font-size:11px" onclick="this.closest(\'.panel\').querySelector(\'table\').style.display=this.closest(\'.panel\').querySelector(\'table\').style.display===\'none\'?\'table\':\'none\'">Ẩn/Hiện<\/button><\/div>'
+    +'<div class="panel-header"><h2>Sale Details<\/h2><div style="display:flex;gap:8px;align-items:center">'+_viewTog+'<button class="btn" style="padding:3px 10px;font-size:11px" onclick="this.closest(\'.panel\').querySelector(\'table\').style.display=this.closest(\'.panel\').querySelector(\'table\').style.display===\'none\'?\'table\':\'none\'">Ẩn/Hiện<\/button><\/div><\/div>'
     +'<div style="overflow-x:clip"><table style="min-width:700px;width:100%">'
     +'<thead><tr style="font-size:10px">'
     +'<th style="white-space:nowrap">Sale<\/th><th>Data<\/th><th>New<\/th><th>Follow<\/th><th>Comp.<\/th>'
@@ -11017,9 +11051,9 @@ async function renderSystemRefresh(){
 
 // Filter popover: gom các ô lọc phụ vào nút "Filters"
 window._fpOpen=window._fpOpen||{};
-function _fpWrap(id,html,vals){
+function _fpWrap(id,html,vals,label,icon){
   var n=(vals||[]).filter(function(v){return v!==undefined&&v!==null&&v!==''&&v!=='all';}).length;
-  return '<div class="fp-wrap'+(window._fpOpen[id]?' open':'')+'" id="fp-'+id+'"><button class="btn fp-btn" onclick="_fpToggle(\''+id+'\',event)"><i class="ti ti-adjustments-horizontal"></i> Filters'+(n?' <b>'+n+'</b>':'')+'</button><div class="fp-panel" onclick="event.stopPropagation()">'+html+'</div></div>';
+  return '<div class="fp-wrap'+(window._fpOpen[id]?' open':'')+'" id="fp-'+id+'"><button class="btn fp-btn" onclick="_fpToggle(\''+id+'\',event)"><i class="ti ti-'+(icon||'adjustments-horizontal')+'"></i> '+(label||'Filters')+(n?' <b>'+n+'</b>':'')+'</button><div class="fp-panel" onclick="event.stopPropagation()">'+html+'</div></div>';
 }
 function _fpToggle(id,e){if(e)e.stopPropagation();var o=!window._fpOpen[id];window._fpOpen={};window._fpOpen[id]=o;var el=document.getElementById('fp-'+id);document.querySelectorAll('.fp-wrap').forEach(function(w){w.classList.remove('open');});if(el&&o)el.classList.add('open');}
 document.addEventListener('click',function(e){
@@ -12213,12 +12247,7 @@ function render(){
       +'<input type="date" id="daily-from" value="'+fFromD+'" onchange="window._dailyFrom=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none">'
       +'<div style="font-size:11px;color:var(--text3)">đến<\/div>'
       +'<input type="date" id="daily-to" value="'+fToD+'" onchange="window._dailyTo=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none">'
-      +'<span style="font-size:12px;color:var(--text3)">Giờ Mỹ<\/span>'
-      +'<input type="time" id="daily-tfrom" value="'+(window._dailyTimeFrom||'')+'" onchange="window._dailyTimeFrom=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none">'
-      +'<span style="font-size:12px;color:var(--text3)">→<\/span>'
-      +'<input type="time" id="daily-tto" value="'+(window._dailyTimeTo||'')+'" onchange="window._dailyTimeTo=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none">'
-      +'<button class="btn" style="font-size:11px;padding:6px 10px" onclick="window._dailyTimeFrom=\'\';window._dailyTimeTo=\'\';document.getElementById(\'daily-tfrom\').value=\'\';document.getElementById(\'daily-tto\').value=\'\';renderDailyData()">Cả ngày<\/button>'
-      +(isManagerD?'<select id="daily-sale" onchange="window._dailySale=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none" class="fsel"><option value="all">Tất cả sale</option>'+PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).map(function(p){return '<option value="'+p.id+'"'+(fSaleD===p.id?' selected':'')+'>'+p.full_name+'</option>';}).join('')+'</select>':'')
+      +_fpWrap('daily',''+'<span style="font-size:12px;color:var(--text3)">Giờ Mỹ<\/span>'+'<input type="time" id="daily-tfrom" value="'+(window._dailyTimeFrom||'')+'" onchange="window._dailyTimeFrom=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none">'+'<span style="font-size:12px;color:var(--text3)">→<\/span>'+'<input type="time" id="daily-tto" value="'+(window._dailyTimeTo||'')+'" onchange="window._dailyTimeTo=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none">'+'<button class="btn" style="font-size:11px;padding:6px 10px" onclick="window._dailyTimeFrom=\'\';window._dailyTimeTo=\'\';document.getElementById(\'daily-tfrom\').value=\'\';document.getElementById(\'daily-tto\').value=\'\';renderDailyData()">Cả ngày<\/button>'+(isManagerD?'<select id="daily-sale" onchange="window._dailySale=this.value" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);outline:none" class="fsel"><option value="all">Tất cả sale</option>'+PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).map(function(p){return '<option value="'+p.id+'"'+(fSaleD===p.id?' selected':'')+'>'+p.full_name+'</option>';}).join('')+'</select>':''),[window._dailyTimeFrom,window._dailyTimeTo,window._dailySale])
       +'<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="window._dailyFrom=document.getElementById(&quot;daily-from&quot;).value;window._dailyTo=document.getElementById(&quot;daily-to&quot;).value;window._dailyTimeFrom=document.getElementById(&quot;daily-tfrom&quot;).value;window._dailyTimeTo=document.getElementById(&quot;daily-tto&quot;).value;var ds=document.getElementById(&quot;daily-sale&quot;);window._dailySale=ds?ds.value:&quot;all&quot;;renderDailyData()"><i class="ti ti-search"></i> Lọc<\/button>'
       +'<\/div><div id="daily-content" style="color:var(--text2);font-size:13px;padding:20px 0"><div style="display:flex;align-items:center;gap:10px"><div style="width:20px;height:20px;border:2px solid var(--brand2);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite"><\/div> Đang tải dữ liệu...<\/div><\/div><\/div>';
     renderDailyData();
@@ -14231,7 +14260,7 @@ function renderHead(){
   } else {
     headAvHtml=initials(nm);
   }
-  el.innerHTML='<button class="chat-mobile-tog" id="chat-mob-tog" onclick="window._ctog()"><i class="ti ti-menu-2"></i><\/button>'
+  el.innerHTML='<button class="chat-mobile-tog" id="chat-mob-tog" onclick="window._ctog()"><i class="ti ti-menu-2"></i><span class="chat-rooms-lbl">Rooms<\/span><i class="ti ti-chevron-down chat-rooms-car"></i><\/button>'
     +'<div class="chat-head-icon'+(r.is_direct?' dm':'')+'" style="background:'+avColor(nm)+';color:#fff;overflow:hidden">'+headAvHtml+'<\/div>'
     +'<div class="chat-head-info"><div class="chat-head-name">'+esc(nm)+'<\/div>'
     +(mc>0?'<div class="chat-head-sub">'+mc+' thành viên<\/div>':'')+'<\/div>'
@@ -14391,7 +14420,7 @@ function renderMain(){
         +'<div id="cpinbanner"><\/div>'
         +'<div id="csearchbar"><\/div>'
         +'<div class="chat-head" id="chead">'
-          +'<button class="chat-mobile-tog" id="chat-mob-tog" onclick="window._ctog()"><i class="ti ti-menu-2"></i><\/button>'
+          +'<button class="chat-mobile-tog" id="chat-mob-tog" onclick="window._ctog()"><i class="ti ti-menu-2"></i><span class="chat-rooms-lbl">Rooms<\/span><i class="ti ti-chevron-down chat-rooms-car"></i><\/button>'
           +(curRoom?'':'<div class="chat-head-name" style="color:var(--text3)">Chọn phòng để bắt đầu<\/div>')
         +'<\/div>'
         +'<div class="chat-msgs" id="cmsgs">'
