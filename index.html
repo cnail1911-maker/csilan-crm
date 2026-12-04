@@ -3750,6 +3750,52 @@ window._vendorUnapprove=async function(id,invNo){
   return j;
 };
 
+// ── Công cụ đối chiếu (chạy ở console, chỉ ĐỌC) ──
+// _kpiDiag(): so Dashboard với tab Order, liệt kê đơn approved bị Dashboard bỏ sót + lý do.
+window._kpiDiag=async function(){
+  var all=[],pg=0;
+  while(pg<20){
+    var r=await sb.from('invoices').select('id,invoice_no,customer_id,sale_id,total,approval_status,type,created_at,date,billing_month,order_status').eq('type','invoice').eq('approval_status','approved').order('id',{ascending:true}).range(pg*1000,pg*1000+999);
+    if(r.error){console.warn(r.error.message);break;}
+    all=all.concat(r.data||[]);if(!r.data||r.data.length<1000)break;pg++;
+  }
+  var ML=_kpiMonthList();_kpiInvCache={};
+  var arrs=await _kpiFetchMonths(ML),inDash={};arrs.forEach(function(a){a.forEach(function(i){inDash[i.id]=1;});});
+  var saleIds={};PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).forEach(function(p){saleIds[p.id]=1;});
+  var yms=ML.map(function(x){return x.y+'-'+String(x.m).padStart(2,'0');});
+  var notCancel=all.filter(function(i){return i.order_status!=='Cancelled';});
+  var miss=notCancel.filter(function(i){return !inDash[i.id]||!saleIds[i.sale_id];}).map(function(i){
+    var ym=i.billing_month?String(i.billing_month).slice(0,7):(i.date?String(i.date).slice(0,7):null);
+    return {invoice_no:i.invoice_no,total:i.total,sale_id:i.sale_id,billing_month:i.billing_month,date:i.date,
+      reason:!saleIds[i.sale_id]?'sale_id không thuộc danh sách Dashboard':(!ym?'thiếu billing_month & date':(yms.indexOf(ym)<0?'ngoài kỳ đang xem ('+ym+')':'không rõ'))};
+  });
+  console.table(miss);
+  return {approved_all:all.length,not_cancelled:notCancel.length,dashboard_period:yms[0]+'→'+yms[yms.length-1],missing:miss};
+};
+// _vendorSweep(true|false): tìm đơn đã revert/từ chối trong CRM nhưng còn sót ở Maison (vendor_orders) / OPS (orders).
+// Mặc định chạy thử (dry=true, chỉ liệt kê). Truyền false để xoá thật. Chỉ đụng invoice_no thuộc invoice CRM KHÔNG còn approved.
+window._vendorSweep=async function(dry){
+  if(dry===undefined)dry=true;
+  var r=await sb.from('invoices').select('invoice_no,approval_status').eq('type','invoice').neq('approval_status','approved').not('invoice_no','is',null).limit(5000);
+  if(r.error)throw r.error;
+  var nos=(r.data||[]).map(function(x){return x.invoice_no;}).filter(Boolean);
+  var found={vendor:[],ops:[]};
+  for(var i=0;i<nos.length;i+=50){
+    var chunk=nos.slice(i,i+50),inList='in.('+chunk.map(function(n){return '"'+n+'"';}).join(',')+')';
+    var v=await gameFinRead('vendor_orders?invoice_no='+encodeURIComponent(inList)+'&select=invoice_no');
+    (v||[]).forEach(function(x){found.vendor.push(x.invoice_no);});
+    var o=await gameFinRead('orders?invoice_no='+encodeURIComponent(inList)+'&select=invoice_no');
+    (o||[]).forEach(function(x){found.ops.push(x.invoice_no);});
+  }
+  console.log('[sweep]',dry?'DRY-RUN':'DELETE',found);
+  if(!dry){
+    for(var a of found.vendor)await window._vendorUnapprove(null,a);
+    var FE='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance';
+    for(var b of found.ops)await fetch(FE,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},body:JSON.stringify({op:'delete',invoice_no:b})});
+  }
+  return found;
+};
+
 // Hoàn duyệt đơn đã approved → pending. Dọn Finance/OPS TRƯỚC; nếu dọn lỗi thì
 // dừng, không đổi trạng thái (tránh CRM pending nhưng OPS vẫn còn đơn).
 window.revertInvoice=async function(id){
@@ -7924,8 +7970,7 @@ async function _kpiFetchInvoices(fromDate,toDate){
       .select('id,invoice_no,customer_id,sale_id,total,approval_status,type,created_at,date,billing_month,order_status')
       .eq('type','invoice')
       .eq('approval_status','approved')
-      .gte('date',ef)
-      .lte('date',et);
+      .or('and(date.gte.'+ef+',date.lte.'+et+'),date.is.null'); // date NULL vẫn lấy (lọc theo billing_month bên dưới)
     if(!isM)q=q.eq('sale_id',uid);
     // Phân trang để không bị cap 1000 dòng khi lấy nhiều tháng trong 1 query
     var all=[],pg=0;
