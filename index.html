@@ -3458,6 +3458,7 @@ function renderClosedeal(){
         ?'<td style="white-space:nowrap"><div style="display:flex;gap:3px">'
           +'<button class="btn" style="padding:2px 6px;font-size:10px" onclick="event.stopPropagation();openInvEdit('+inv.id+')" title="Cập nhật tracking/status">✏️<\/button>'
           +'<button class="btn" style="padding:2px 6px;font-size:10px;border-color:rgba(162,155,254,0.4);color:var(--brand2)" onclick="editInvoicePage(\''+inv.invoice_no+'\')" title="Tải invoice PDF"><i class="ti ti-file-download"><\/i><\/button>'
+          +'<button class="btn btn-danger" style="padding:2px 6px;font-size:10px" onclick="event.stopPropagation();revertInvoice('+inv.id+')" title="Revert to pending — xoá đơn bên Finance/OPS"><i class="ti ti-arrow-back-up"><\/i> Revert<\/button>'
           +'<\/div><\/td>'
         :'<td style="white-space:nowrap"><button class="btn" style="padding:2px 6px;font-size:10px;border-color:rgba(162,155,254,0.4);color:var(--brand2)" onclick="editInvoicePage(\''+inv.invoice_no+'\')" title="Tải invoice PDF"><i class="ti ti-file-download"><\/i><\/button><\/td>'
       )
@@ -3721,6 +3722,36 @@ async function confirmApproveAfterReview(){
     try{await loadInvoices();render();}catch(e2){}
   }
 }
+
+// Hoàn duyệt đơn đã approved → pending. Dọn Finance/OPS TRƯỚC; nếu dọn lỗi thì
+// dừng, không đổi trạng thái (tránh CRM pending nhưng OPS vẫn còn đơn).
+window.revertInvoice=async function(id){
+  const inv=INVOICES.find(function(i){return i.id===id;});
+  if(!inv||inv.approval_status!=='approved')return;
+  if(!(currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader'))){alert('Chỉ Manager mới được revert.');return;}
+  if(!confirm('Revert đơn '+(inv.invoice_no||'')+' về Pending?\n\n• Đơn sẽ bị XOÁ khỏi Finance/OPS (doanh số, KPI, bonus trừ theo).\n• Khi duyệt lại sẽ được cấp mã đơn MỚI.\n• Nếu đơn đã tất toán/chi hoa hồng, hãy xử lý tay trước.'))return;
+  showLoading(true);
+  try{
+    if(inv.invoice_no){
+      const r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
+        body:JSON.stringify({op:'delete',invoice_no:inv.invoice_no})
+      });
+      const j=await r.json().catch(function(){return {};});
+      if(!r.ok||j.error||j.ok!==true)throw new Error(j.error||('HTTP '+r.status));
+    }
+    const {error}=await sb.from('invoices').update({approval_status:'pending'}).eq('id',id);
+    if(error)throw error;
+    inv.approval_status='pending';
+    showLoading(false);
+    render();
+    if(typeof toast==='function')toast('Đã revert '+(inv.invoice_no||'')+' về Pending');
+  }catch(e){
+    showLoading(false);
+    alert('Revert thất bại, chưa đổi gì: '+e.message);
+  }
+};
 
 async function approveInvoice(id,status){
   showLoading(true);
