@@ -3860,7 +3860,8 @@ window.revertInvoice=async function(id){
       const j=await r.json().catch(function(){return {};});
       if(!r.ok||j.error||j.ok!==true)throw new Error(j.error||('HTTP '+r.status));
     }
-    await window._vendorUnapprove(inv.id,inv.invoice_no); // Maison Vendor Portal (vendor_orders)
+    // Maison Vendor Portal: DB trigger đã tự gửi 'unapprove'; gọi thêm ở đây chỉ là dự phòng, lỗi (CORS/chưa deploy v3) thì bỏ qua.
+    try{await window._vendorUnapprove(inv.id,inv.invoice_no);}catch(eV){console.warn('[Vendor] fallback cleanup skipped:',eV.message);}
     const {error}=await sb.from('invoices').update({approval_status:'pending'}).eq('id',id);
     if(error)throw error;
     inv.approval_status='pending';
