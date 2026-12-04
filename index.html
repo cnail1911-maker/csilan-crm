@@ -12270,7 +12270,21 @@ function _cwPick(id){
   var _r=document.querySelector('.cw-rail');if(_r)_r.classList.remove('open');
   _cwDrawRail();_cwDrawMain();
 }
-window._cwToggleRail=function(e){if(e)e.stopPropagation();var r=document.querySelector('.cw-rail');if(r)r.classList.toggle('open');};
+window._cwToggleRail=function(e){
+  if(e)e.stopPropagation();
+  var r=document.querySelector('.cw-rail');if(!r)return;
+  r.classList.toggle('open');
+  if(r.classList.contains('open')&&window.innerWidth>768){
+    // Neo ngay dưới nút "Campaigns", căn mép phải với nút (không phụ thuộc layout .cw)
+    var b=(e&&e.currentTarget&&e.currentTarget.getBoundingClientRect)?e.currentTarget:document.querySelector('.cw-menu-btn');
+    var br=b.getBoundingClientRect(),w=340;
+    r.style.position='fixed';r.style.width=w+'px';
+    r.style.top=Math.round(br.bottom+8)+'px';
+    r.style.left=Math.max(8,Math.min(window.innerWidth-w-8,Math.round(br.right-w)))+'px';
+    r.style.maxHeight=Math.max(240,window.innerHeight-br.bottom-24)+'px';
+    r.style.right='auto';
+  }
+};
 document.addEventListener('click',function(e){var r=document.querySelector('.cw-rail.open');if(r&&!e.target.closest('.cw-rail')&&!e.target.closest('.cw-menu-btn'))r.classList.remove('open');});
 function _cwTitle(){
   if(_cw.sel==='__appt__')return {t:'Hẹn gọi lại',s:'Khách có Sub Status "Appointment Set" chưa được liên hệ lại sau ngày hẹn'};
