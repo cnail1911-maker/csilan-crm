@@ -1739,6 +1739,16 @@ html[data-skin=glass] .topbar,html[data-skin=glass] .panel-header{overflow:visib
 .empty-state{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text3)}
 .empty-state i{font-size:34px;opacity:.5}
 html[data-skin=glass] #camp-stat-cards .stat-card{min-height:0;padding:8px 12px;border-radius:14px}
+.pot-chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--pc);background:color-mix(in srgb,var(--pc) 15%,transparent);border:1px solid color-mix(in srgb,var(--pc) 35%,transparent)}
+.pot-ped{--pc:#f5a65b}.pot-mas{--pc:#d9a8bd}.pot-fur{--pc:#93d5ab}.pot-pad{--pc:#7fc4c9}.pot-head{--pc:#ecce94}.pot-part{--pc:#b7a6e0}.pot-oth{--pc:#c9c2b8}
+.tele-card .pot-chip{font-size:12px;padding:3px 12px}
+html[data-skin=glass] .tele-call.sm{width:40px;height:40px;background:transparent;border:1.5px solid var(--mv-accent);color:var(--mv-accent)!important}
+html[data-skin=glass] .tele-call.sm:hover{background:color-mix(in srgb,var(--mv-accent) 20%,transparent)}
+.tele-phone2{align-items:center}
+.gal-bar{padding:10px 14px 0}.gal-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gal-chip{padding:4px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.gal-chip:hover{border-color:var(--brand2);color:var(--text)}.gal-chip.on{background:var(--brand2);border-color:transparent;color:#1b1209}
+.gal-sep{width:1px;height:18px;background:var(--border);margin:0 4px}.gal-count{margin-left:auto;font-size:11px;color:var(--text3)}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -3257,7 +3267,7 @@ function renderCustomers(){
       +'<td><div style="display:flex;align-items:center;gap:6px"><div class="avatar '+saleAvClass(c.assigned_to)+'" style="width:22px;height:22px;font-size:9px">'+saleInitials(c)+'<\/div><span style="color:var(--text)">'+(c.customer_name||'')+'<\/span><\/div><\/td>'
       +'<td style="font-family:monospace;font-size:10px">'+phoneTd(c)+'<\/td>'
       +'<td style="font-size:11px">'+(c.state||'—')+'<\/td>'
-      +'<td style="font-size:10px;color:var(--accent)">'+(c.potential||'—')+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td>'+sBadge(c.status)+'<\/td>'
       +'<td>'+lBadge(c.lead_status)+'<\/td>'
       +'<td>'+dlBadge(c.assigned_deadline)+'<\/td>'
@@ -3338,7 +3348,7 @@ function renderPotential(){
       +'<td style="color:var(--text)">'+(c.customer_name||'')+'<\/td>'
       +'<td style="font-family:monospace;font-size:10px">'+phoneTd(c)+'<\/td>'
       +'<td style="font-size:11px">'+(c.state||'—')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--accent);font-weight:500">'+c.potential+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +(function(){
         const since=c.potential_since?new Date(c.potential_since):new Date(c.created_at);
         const days=Math.floor((new Date()-since)/(1000*60*60*24));
@@ -4337,7 +4347,7 @@ window._pipeDrawList=function(){
     var desc=String(c.description||'').replace(/</g,'&lt;');
     rows+='<tr onclick="window._kpiOpenCust('+c.id+')">'
       +'<td><div class="pl-nm">'+(c.customer_name||'—')+'<\/div><div class="pl-bz">'+(c.business_name||'—')+' · '+(c.state||'—')+'<\/div><\/td>'
-      +'<td style="color:var(--accent);font-size:11px">'+(c.potential||'—')+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td>'+lBadge(c.lead_status)+'<\/td>'
       +'<td style="font-size:11px;color:var(--text2);white-space:nowrap">'+(lc===null?'—':lc+'d')+'<\/td>'
       +(won?'<td style="font-weight:700;color:var(--accent2)">$'+Math.round(D.wonRev[c.id]||0).toLocaleString()+'<\/td>':'')
@@ -4583,7 +4593,7 @@ function renderAlert(){
       +'<td>'+(c.business_name||'—')+'<\/td>'
       +'<td style="color:var(--text)">'+(c.customer_name||'')+'<\/td>'
       +'<td style="font-size:10px">'+phoneTd(c)+'<\/td>'
-      +'<td style="font-size:11px;color:var(--accent);font-weight:500">'+(c.potential||'—')+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td>'+sBadge(c.status)+'<\/td>'
       +'<td>'+daysBadge(c)+'<\/td>'
       +'<td style="font-size:11px;color:var(--text2)">'+((c.assigned_profile&&c.assigned_profile.full_name)?c.assigned_profile.full_name.split(' ').pop():'Not Assign')+'<\/td>'
@@ -6002,7 +6012,7 @@ function _campSaleRows(custs,showDeadline,campKey,offset){
       +'<td>'+sBadge(c.status)+'<\/td>'
       +'<td style="font-size:11px;color:var(--text2)">'+(c.lead_status||'—')+'<\/td>'
       +'<td style="font-size:11px;color:var(--text2)">'+(c.sub_status||'—')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--accent)">'+(c.potential||'—')+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td style="font-size:10px;color:var(--text3)">'+(c.state||'—')+'<\/td>'
       +(showDeadline?'<td>'+dlBadge+'<\/td>':'')
       +'<td style="font-size:10px;color:var(--text3)">'+lastC+'<\/td>'
@@ -6586,7 +6596,7 @@ window._campShowDetail=function(campName){
       +'<td>'+(c.is_golden_ticket?'<span title="Lucky Ticket">🎫<\/span> ':'')+(c.business_name||c.customer_name||'—')+'<\/td>'
       +'<td style="font-family:monospace;font-size:10px">'+(c.business_phone?String(c.business_phone):'—')+'<\/td>'
       +'<td style="font-family:monospace;font-size:10px">'+(c.cellphone?String(c.cellphone):'—')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--accent)">'+(c.potential||'—')+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td>'+sBadge(c.status)+'<\/td>'
       +(inv?'<td style="font-size:11px;color:'+(inv.approval_status==='approved'?'var(--accent2)':'var(--warn)')+'">$'+(inv.total||0).toLocaleString('en-US')+'<\/td>':'<td style="color:var(--text3)">—<\/td>')
       +'<td style="font-size:11px">'+sale+'<\/td>'
@@ -6766,7 +6776,7 @@ window._campDetailRenderPage=function(pg){
       +'<td>'+(c.is_golden_ticket?'<span title="Lucky Ticket">🎫<\/span> ':'')+(c.business_name||c.customer_name||'—')+'<\/td>'
       +'<td style="font-family:monospace;font-size:10px">'+(c.business_phone?String(c.business_phone):'—')+'<\/td>'
       +'<td style="font-family:monospace;font-size:10px">'+(c.cellphone?String(c.cellphone):'—')+'<\/td>'
-      +'<td style="font-size:11px;color:var(--accent)">'+(c.potential||'—')+'<\/td>'
+      +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td>'+sBadge(c.status)+'<\/td>'
       +'<td style="font-size:10px;color:var(--text3)">'+(c.sub_status||'—')+'<\/td>'
       +(inv?'<td style="font-size:11px;color:'+(inv.approval_status==='approved'?'var(--accent2)':'var(--warn)')+'">$'+(inv.total||0).toLocaleString('en-US')+'<\/td>':'<td style="color:var(--text3)">—<\/td>')
@@ -7340,7 +7350,16 @@ window._prodGalleryHtml=function(filtered){
       onOpen:function(i){var p=filtered[i];if(p){window._prodNavList=filtered;window._prodNavIdx=i;openProdZoom(p.id);}}
     });
   },0);
-  return window._cflowHtml('prod-cf');
+  var _fv=sessionStorage.getItem('prodVendor')||'all',_fs=sessionStorage.getItem('prodSkuPrefix')||'all';
+  var _pre=[...new Set((window.PRODUCTS_ALL||[]).map(function(p){var m=(p.sku||'').match(/^([A-Za-z]+)/);return m?m[1].toUpperCase():null;}).filter(Boolean))].sort();
+  function _chip(label,on,js){return '<button class="gal-chip'+(on?' on':'')+'" onclick="'+js+'">'+label+'<\/button>';}
+  var bar='<div class="gal-bar"><div class="gal-row">'
+    +_chip('Tất cả',_fv==='all',"sessionStorage.setItem('prodVendor','all');sessionStorage.setItem('prodSkuPrefix','all');sessionStorage.setItem('prodMgPage',1);render()")
+    +VENDOR_OPTS.map(function(v){return _chip(v,_fv===v,"sessionStorage.setItem('prodVendor','"+v+"');sessionStorage.setItem('prodSkuPrefix','all');sessionStorage.setItem('prodMgPage',1);render()");}).join('')
+    +'<span class="gal-sep"><\/span>'
+    +_pre.slice(0,14).map(function(x){return _chip(x,_fs===x,"sessionStorage.setItem('prodSkuPrefix','"+(_fs===x?'all':x)+"');sessionStorage.setItem('prodMgPage',1);render()");}).join('')
+    +'<span class="gal-count">'+filtered.length+' sản phẩm<\/span><\/div><\/div>';
+  return bar+window._cflowHtml('prod-cf');
 };
 function renderProducts(){
   const pgProd=Math.max(1,parseInt(sessionStorage.getItem('prodMgPage')||'1'));
@@ -9087,6 +9106,12 @@ async function staffReactivate(id,name){
     _staffRefreshTable();
     showNotif(name+' đã được reactivate');
   }catch(e){showNotif('Lỗi: '+e.message,true);}
+}
+function _potChip(v){
+  v=(v==null?'':String(v)).trim();if(!v)return '<span style="color:var(--text3)">—<\/span>';
+  var k=/pedi/i.test(v)?'ped':/massage/i.test(v)?'mas':/furn/i.test(v)?'fur':/padset/i.test(v)?'pad':/head/i.test(v)?'head':/part/i.test(v)?'part':'oth';
+  var sh={ped:'Pedicure',mas:'Massage',fur:'Furniture',pad:'Padset',head:'Headspa',part:'Parts'}[k]||v;var e=function(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
+  return '<span class="pot-chip pot-'+k+'" title="'+e(v)+'">'+e(sh)+'<\/span>';
 }
 function _dsec(t){return '<div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand2);margin:6px 0 8px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.07)">'+t+'<\/div>';}
 async function renderDetailModal(customerId,navCtx){
@@ -11813,7 +11838,7 @@ function renderSchedule(){
         +'<td style="color:var(--text)">'+(c.business_name||'—')+'<\/td>'
         +'<td>'+(c.customer_name||'—')+'<\/td>'
         +'<td style="font-size:11px">'+(c.cellphone||c.business_phone||'—')+'<\/td>'
-        +'<td style="font-size:11px;color:var(--accent)">'+(c.potential||'—')+'<\/td>'
+        +'<td>'+_potChip(c.potential)+'<\/td>'
         +'<td>'+badge+'<\/td>'
         +'<td style="font-size:11px">'+dt.toLocaleDateString('vi-VN')+'<\/td>'
         +'<td style="font-size:11px;color:var(--text2)">'+((c.assigned_profile&&c.assigned_profile.full_name)?c.assigned_profile.full_name.split(' ').pop():'Not Assign')+'<\/td>'
@@ -12139,7 +12164,7 @@ function _cwDrawQueue(){
     return '<button type="button" class="tele-row'+(c.id===_cw.cust?' on':'')+'" onclick="_cwSelect('+c.id+')">'
       +'<span class="tele-av">'+_cwEsc(_cwInit(c))+'<\/span>'
       +'<span class="tele-main"><b>'+_cwEsc(c.business_name||c.customer_name||'(chưa có tên)')+'<\/b><small>'+_cwEsc([c.customer_name,[c.city,c.state].filter(Boolean).join(', '),sale].filter(Boolean).join(' · '))+'<\/small><\/span>'
-      +'<span class="tele-meta">'+(ap?'<span class="badge '+(due?'b-lost':'b-followup')+'">Hẹn '+_cwFmt(c.timeline_follow).slice(0,5)+'<\/span>':'')+(c.potential?'<span class="badge b-new">Potential<\/span>':sBadge(c.status))+'<\/span>'
+      +'<span class="tele-meta">'+(ap?'<span class="badge '+(due?'b-lost':'b-followup')+'">Hẹn '+_cwFmt(c.timeline_follow).slice(0,5)+'<\/span>':'')+(c.potential?_potChip(c.potential):sBadge(c.status))+'<\/span>'
       +'<span class="tele-when">'+_cwAgo(c.last_contacted)+'<\/span><\/button>';
   }).join('')+(list.length>shown.length?'<div style="padding:10px;text-align:center"><button class="btn" onclick="_cw.pg=(_cw.pg||1)+1;_cwDrawQueue()">Xem thêm '+(list.length-shown.length)+' khách<\/button><\/div>':'')
   :'<div class="empty-state"><i class="ti ti-phone-off"><\/i>Không có khách trong mục này<\/div>';
@@ -12157,16 +12182,16 @@ function _cwDetail(){
   var c=CUSTOMERS.find(function(x){return x.id===_cw.cust;});
   if(!c){el.innerHTML='<div class="panel" style="padding:20px"><div class="empty-state" style="padding:20px">Chọn một khách trong danh sách<\/div><\/div>';return;}
   var ph=_cwPhone(c),tel=ph.replace(/[^\d+]/g,'');
-  el.innerHTML='<div class="tele-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tele-chip">'+_cwEsc(c.potential||c.status||'—')+'<\/span><span style="font-size:11px;opacity:.7">'+_cwEsc(c.ma_kh||'')+'<\/span><\/div>'
+  el.innerHTML='<div class="tele-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+(c.potential?_potChip(c.potential):'<span class="tele-chip">'+_cwEsc(c.status||'—')+'<\/span>')+'<span style="font-size:11px;opacity:.7">'+_cwEsc(c.ma_kh||'')+'<\/span><\/div>'
     +'<h3>'+_cwEsc(c.business_name||c.customer_name||'(chưa có tên)')+'<\/h3>'
     +'<div class="tele-sub">'+_cwEsc([c.customer_name,[c.city,c.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))+'<\/div>'
     +'<div class="tele-sub" style="margin-top:14px">Cellphone<\/div>'
     +'<div class="tele-phone"><b>'+_cwEsc(c.cellphone||c.cellphone_2||'Chưa có số')+'<\/b>'+(_cwTel(c.cellphone||c.cellphone_2)?'<a class="tele-call" href="tel:'+_cwEsc(_cwTel(c.cellphone||c.cellphone_2))+'" title="Gọi Cellphone"><i class="ti ti-phone"><\/i><\/a>':'')+'<\/div>'
     +'<div class="cw-steps" id="cw-steps" title="Số lần đã gọi"><i><\/i><i><\/i><i><\/i><i><\/i><i><\/i><i><\/i><\/div><div class="cw-steps-lbl" id="cw-steps-lbl">Đang tải…<\/div>'
-    +(c.cellphone&&c.cellphone_2&&c.cellphone_2!==c.cellphone?'<div class="tele-sub" style="margin-top:8px">Cellphone 2: <b style="color:#fff">'+_cwEsc(c.cellphone_2)+'<\/b><\/div>':'')
+    +(c.cellphone&&c.cellphone_2&&c.cellphone_2!==c.cellphone?'<div class="tele-sub" style="margin-top:8px;display:flex;align-items:center;gap:8px">Cellphone 2: <b style="color:#fff">'+_cwEsc(c.cellphone_2)+'<\/b>'+(_cwTel(c.cellphone_2)?'<a class="tele-call sm" href="tel:'+_cwEsc(_cwTel(c.cellphone_2))+'" title="Gọi Cellphone 2"><i class="ti ti-phone"><\/i><\/a>':'')+'<\/div>':'')
     +'<div class="tele-sub" style="margin-top:14px">Business phone<\/div>'
     +'<div class="tele-phone tele-phone2"><b>'+_cwEsc(c.business_phone||'—')+'<\/b>'+(_cwTel(c.business_phone)?'<a class="tele-call sm" href="tel:'+_cwEsc(_cwTel(c.business_phone))+'" title="Gọi Business phone"><i class="ti ti-phone"><\/i><\/a>':'')+'<\/div>'
-    +'<div class="tele-facts"><div><span>Status<\/span>'+sBadge(c.status)+'<\/div><div><span>Potential<\/span>'+(c.potential&&String(c.potential).trim()?'<span class="badge b-new">'+_cwEsc(c.potential)+'<\/span>':'—')+'<\/div>'
+    +'<div class="tele-facts"><div><span>Status<\/span>'+sBadge(c.status)+'<\/div><div><span>Potential<\/span>'+_potChip(c.potential)+'<\/div>'
     +'<div><span>Lead<\/span>'+(c.lead_status?lBadge(c.lead_status):'—')+'<\/div><div><span>Sub status<\/span><b>'+_cwEsc(c.sub_status||'—')+'<\/b><\/div>'
     +'<div><span>Ngày hẹn<\/span><b>'+_cwFmt(c.timeline_follow)+'<\/b><\/div><div><span>Hết hạn<\/span><b>'+_cwFmt(c.assigned_deadline)+'<\/b><\/div>'
     +'<div style="grid-column:1/-1"><span>Liên hệ gần nhất<\/span><b>'+_cwAgo(c.last_contacted)+'<\/b><\/div><\/div>'
