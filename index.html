@@ -1832,6 +1832,7 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .gm-picker{margin-top:14px;padding:12px;border:1px dashed var(--border);border-radius:12px}
 .gm-chips{display:flex;flex-wrap:wrap;gap:6px}
 .gm-pick{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer}
+.gm-note{margin-bottom:10px;padding:9px 12px;border-radius:10px;background:rgba(245,166,91,.12);border:1px solid rgba(245,166,91,.35);font-size:12px;color:var(--text2)}
 .gm-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:10060;background:#2c2017;color:#fff;border:1px solid var(--gm-acc,#f5a65b);padding:9px 16px;border-radius:99px;font-size:12px;font-weight:600}
 .gm-toast.err{border-color:#f0907f;color:#f0907f}
 </style>
@@ -2451,7 +2452,7 @@ function gmCardHtml(g){
       return '<div class="gm-item"><div><div class="gm-title" style="font-size:13px">'+gmEsc(it.label)+'</div><div class="gm-sub">'+gmEsc(it.content||'')+'</div><div class="gm-sub" style="margin-top:4px">'+price+'</div></div>'+act+'</div>';
     }).join('')+'</div>'+((g.items||[]).length?'':'<div class="gm-empty" style="padding:14px">Chưa có phần thưởng</div>');
   }
-  var st=live?'':'<div class="gm-sub" style="text-align:center;margin-top:8px">'+(g.status==='closed'?'Game đã đóng':'Chưa mở')+'</div>';
+  var st=live?'':'<div class="gm-sub" style="text-align:center;margin-top:8px">'+(g.status==='closed'?'Game đã đóng':'Nháp — chỉ Manager thấy. Chuyển sang “Đang chạy” ở tab Quản lý để mở cho sale')+'</div>';
   return '<div class="gm-card">'+head+body+st+'</div>';
 }
 var GM_COLORS=['#f5a65b','#93d5ab','#f0907f','#ecce94','#d9a8bd','#8fb8e8','#c6a2e0','#e8b87a'];
@@ -2572,7 +2573,7 @@ function gmDrawEdit(){
     +'<select class="gm-in" id="gm-e-status" style="width:130px" onchange="gmSaveGame()">'+Object.keys(GM_STATUS).map(function(k){return '<option value="'+k+'"'+(g.status===k?' selected':'')+'>'+GM_STATUS[k]+'</option>';}).join('')+'</select>'
     +'<button class="btn" onclick="gmSaveGame()" title="Lưu tên"><i class="ti ti-device-floppy"></i></button><button class="btn" onclick="gmCloseEdit()"><i class="ti ti-x"></i></button></div>'
     +(g.type==='auction'?'<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><span class="gm-sub">Hạn đấu giá</span><input class="gm-in" type="datetime-local" id="gm-e-ends" style="width:220px" value="'+(g.ends_at?new Date(new Date(g.ends_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'')+'" onchange="gmSaveGame()"><span class="gm-sub">Bước giá tối thiểu</span><input class="gm-in" type="number" min="1" id="gm-e-step" style="width:80px" value="'+((g.config&&g.config.min_step)||1)+'" onchange="gmSaveGame()"></div>':'')
-    +'<div class="gm-tabs" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="gm-tab'+(_gm.etab===t[0]?' on':'')+'" onclick="gmEtab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
+    +(g.status==='draft'?'<div class="gm-note">Game đang ở trạng thái <b>Nháp</b> — sale chưa thấy. Thêm giải thưởng, thêm sale, cấp lượt xong thì đổi sang <b>Đang chạy</b> (ô góc phải).</div>':'')+'<div class="gm-tabs" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="gm-tab'+(_gm.etab===t[0]?' on':'')+'" onclick="gmEtab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
   var body=_gm.etab==='prizes'?gmPrizesHtml(e):_gm.etab==='players'?gmPlayersHtml(e):gmHistHtml(e.hist||[],true);
   var danger='<div style="margin-top:16px;text-align:right"><button class="btn btn-danger" onclick="gmDeleteGame()"><i class="ti ti-trash"></i> Xoá game</button></div>';
   m.innerHTML='<div class="gm-panel gm-wide">'+head+'<div id="gm-e-body">'+body+'</div>'+danger+'</div>';
