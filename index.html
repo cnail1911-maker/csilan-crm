@@ -1722,6 +1722,9 @@ html[data-skin=glass] .topbar{position:relative;z-index:45}
 html[data-skin=glass] .panel-header{z-index:40}
 html[data-skin=glass] .topbar,html[data-skin=glass] .panel-header{overflow:visible!important}
 @media(max-width:768px){.fp-panel{position:fixed;left:12px;right:12px;top:auto;min-width:0;margin-top:8px}.fp-wrap{position:static}}
+.nav-grp{font-size:8.5px!important;padding:8px 16px 2px!important;letter-spacing:.14em!important;opacity:.6!important}
+.nav-grp:first-child{padding-top:2px!important}
+@media (min-width:769px){.chat-mobile-overlay,.chat-mobile-overlay.show{display:none!important}}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -13308,6 +13311,7 @@ window.addEventListener('resize',function(){
     <span class="ai3-orb sm"></span>
     <div class="ai3-hd-t"><b>Slian AI</b><small id="ai-status-text"><i class="ai3-dot-on"></i>Sẵn sàng · tra cứu dữ liệu CRM</small></div>
     <button class="ai3-ib" onclick="aiNewChat()" title="Cuộc trò chuyện mới">＋</button>
+    <button class="ai3-ib" onclick="aiClearAll()" title="Xoá toàn bộ tin nhắn">🗑</button>
     <button class="ai3-ib" onclick="aiExpand()" id="ai3-exp" title="Phóng to / thu nhỏ">⤢</button>
     <button class="ai3-ib" onclick="toggleAIChat()" title="Đóng (Esc)">✕</button>
   </div>
@@ -13379,9 +13383,9 @@ window.addEventListener('resize',function(){
     ]:[
       ['🔔','Hôm nay tôi cần follow up khách nào?'],['📊','Báo cáo hiệu suất của tôi hôm nay'],
       ['💵','Doanh số tháng này của tôi so với target?'],['🧾','Invoice nào của tôi đang chờ duyệt?'],
-      ['✍️','Viết kịch bản gọi cho khách lâu chưa liên hệ'],['🛡️','Khách nói "giá cao" thì xử lý thế nào?']
+      ['✍️','Viết kịch bản gọi (tiếng Việt) cho khách lâu chưa liên hệ'],['🛡️','Khách nói "giá cao" thì xử lý thế nào?']
     ];
-    if(c)base.unshift(['👤','Tóm tắt lịch sử & gợi ý bước tiếp theo cho '+c.name],['💬','Soạn tin nhắn follow-up cho '+c.name]);
+    if(c)base.unshift(['👤','Tóm tắt lịch sử & gợi ý bước tiếp theo cho '+c.name],['💬','Soạn tin nhắn follow-up (tiếng Việt) cho '+c.name]);
     return base.slice(0,6);
   }
   function welcome(){
@@ -13452,6 +13456,7 @@ window.addEventListener('resize',function(){
   };
   window.aiNewChat=function(){if(busy)return;hist=[];save();render();};
   window.clearAIChat=window.aiNewChat;
+  window.aiClearAll=function(){if(busy)return;if(!hist.length){return;}if(!confirm('Xoá toàn bộ tin nhắn với Slian AI? Thao tác này không hoàn tác.'))return;hist=[];save();render();};
   window.aiExpand=function(){const p=$('ai-panel');p.classList.toggle('wide');$('ai3-exp').textContent=p.classList.contains('wide')?'⤡':'⤢';};
   window.aiCopy=function(i){const m=hist[i];if(!m)return;try{navigator.clipboard.writeText(m.content);}catch(e){}
     const b=document.querySelector('.ai3-m[data-i="'+i+'"] .ai3-act');if(b){const t=b.textContent;b.textContent='✓ Đã chép';setTimeout(()=>b.textContent=t,1400);}};
@@ -14794,6 +14799,7 @@ window._cgoto=function(mid){
 // ── PIN binding ──
 window._cpin=function(mid){pinMsg(mid);};
 
+document.addEventListener('click',function(e){var sb=document.getElementById('csb');if(!sb||!sb.classList.contains('open')||window.innerWidth<=768)return;if(e.target.closest('#csb')||e.target.closest('#chat-mob-tog'))return;sb.classList.remove('open');});
 window._ctog=function(){var sb=document.getElementById('csb'),ov=document.getElementById('chat-mob-overlay');if(sb)sb.classList.toggle('open');if(ov)ov.classList.toggle('show');};
 window._cmute=function(id){if(muted.includes(id))muted=muted.filter(function(x){return x!==id;});else muted.push(id);try{localStorage.setItem('c_muted',JSON.stringify(muted));}catch(e){void e;}renderHead();};
 window._cnotif=function(){notifOn=!notifOn;try{localStorage.setItem('c_notif',notifOn?'on':'off');}catch(e){void e;}renderHead();};
