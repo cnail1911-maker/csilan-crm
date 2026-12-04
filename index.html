@@ -3746,7 +3746,6 @@ window.revertInvoice=async function(id){
     inv.approval_status='pending';
     showLoading(false);
     render();
-    if(typeof toast==='function')toast('Đã revert '+(inv.invoice_no||'')+' về Pending');
   }catch(e){
     showLoading(false);
     alert('Revert thất bại, chưa đổi gì: '+e.message);
