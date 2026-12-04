@@ -1772,6 +1772,20 @@ html[data-skin=glass] .cw-rail{background:rgba(40,29,21,.96);backdrop-filter:blu
 .cw-rail{z-index:90!important}
 .fp-panel{z-index:95!important}
 html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=glass] .chat-sb.open{background:#2c2017!important}
+
+/* User menu */
+.user-area{cursor:pointer;border-radius:12px;transition:background .15s}
+.user-area:hover{background:rgba(255,255,255,.06)}
+.user-area .user-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#user-menu{position:fixed;z-index:9998;width:250px;padding:6px;border-radius:14px;background:var(--bg2);border:1px solid var(--border);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+#user-menu .um-head{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border);margin-bottom:4px}
+#user-menu .um-name{font-weight:700;font-size:13px;color:var(--text)}
+#user-menu .um-sub{font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+#user-menu .um-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:13px;color:var(--text);cursor:pointer}
+#user-menu .um-item:hover{background:rgba(255,255,255,.07)}
+#user-menu .um-danger{color:var(--danger)}
+#switch-account-dropdown{z-index:9999}
+@media(min-width:769px){#nav-switch-account-mobile,#nav-logout-mobile{display:none!important}}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
@@ -1900,14 +1914,14 @@ body.ticker-on .app{margin-top:32px}
       <div class="nav-item" onclick="window._toggleSwitchAccountDropdown()" id="nav-switch-account-mobile" style="display:none"><i class="ti ti-arrows-exchange"></i> Chuyển tài khoản</div>
       <div class="nav-item mobile-logout-item" onclick="doLogout()" id="nav-logout-mobile" style="display:none"><i class="ti ti-logout"></i> Đăng xuất</div>
       </div>
-      <div class="user-area" style="position:relative">
+      <div class="user-area" id="user-area" style="position:relative" onclick="window._toggleUserMenu(event)" title="Tài khoản">
         <div class="avatar av-0" id="user-avatar">--</div>
-        <div><div class="user-name" id="user-name">--</div><div class="user-role" id="user-role">Sale</div></div>
-        <button id="btn-broadcast" onclick="document.getElementById('ticker-announce-modal').style.display='flex'" title="Broadcast" style="display:none;background:none;border:1px solid rgba(162,155,254,0.3);border-radius:8px;color:rgba(162,155,254,0.8);cursor:pointer;padding:4px 8px;font-size:13px"><i class="ti ti-speakerphone"></i></button>
-        <button id="btn-switch-account" onclick="window._toggleSwitchAccountDropdown()" title="Chuyển tài khoản" style="display:none;background:none;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--text2);cursor:pointer;padding:4px 8px;font-size:13px"><i class="ti ti-arrows-exchange"></i></button>
-        <button class="logout-btn" onclick="doLogout()" title="Đăng xuất"><i class="ti ti-logout"></i></button>
+        <div style="min-width:0;flex:1"><div class="user-name" id="user-name">--</div><div class="user-role" id="user-role">Sale</div></div>
+        <i class="ti ti-chevron-up" style="color:var(--text3);font-size:14px"></i>
+        <button id="btn-broadcast" style="display:none"></button><button id="btn-switch-account" style="display:none"></button>
       </div>
     </div>
+    <div id="user-menu" style="display:none"></div>
     <div id="switch-account-dropdown" style="display:none;position:fixed;left:14px;bottom:70px;width:260px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.5);max-height:320px;overflow-y:auto;z-index:9999"></div>
     <div class="main" id="main-area"></div>
   </div>
@@ -2490,12 +2504,40 @@ window._renderSwitchAccountList=function(){
 
 document.addEventListener('click',function(e){
   var dd=document.getElementById('switch-account-dropdown');
-  var btn=document.getElementById('btn-switch-account');
   if(!dd||dd.style.display==='none')return;
-  if(!dd.contains(e.target)&&e.target!==btn&&!btn.contains(e.target)){
+  if(!dd.contains(e.target)&&!e.target.closest('#user-menu')&&!e.target.closest('#user-area')){
     dd.style.display='none';
   }
 });
+
+window._userAvatarHtml=function(prof,size){
+  var ini=((prof&&(prof.nickname||(prof.full_name||'').trim().split(/\s+/).pop()))||'?').slice(0,2).toUpperCase();
+  var st='width:'+size+'px;height:'+size+'px;border-radius:50%;flex-shrink:0;';
+  if(prof&&prof.avatar_url)return '<img src="'+prof.avatar_url+'" style="'+st+'object-fit:cover" onerror="var d=document.createElement(\'div\');d.style.cssText=\''+st+'display:flex;align-items:center;justify-content:center;background:var(--brand);color:#fff;font-weight:700;font-size:'+Math.round(size*0.38)+'px\';d.textContent=\''+ini+'\';this.replaceWith(d)">';
+  return '<div style="'+st+'display:flex;align-items:center;justify-content:center;background:var(--brand);color:#fff;font-weight:700;font-size:'+Math.round(size*0.38)+'px">'+ini+'</div>';
+};
+
+// ── User menu (avatar + nickname → menu: Broadcast / Chuyển tài khoản / Đăng xuất) ──
+window._toggleUserMenu=function(e){
+  if(e)e.stopPropagation();
+  var m=document.getElementById('user-menu');if(!m)return;
+  if(m.style.display==='block'){m.style.display='none';return;}
+  var p=(typeof currentProfile!=='undefined'?currentProfile:null)||{};
+  var roleL=p.role==='manager'?'Manager':p.role==='admin'?'Admin':p.role==='leader'?'Leader':'Sale';
+  var isMgr=p.role==='manager'||p.role==='admin'||p.role==='leader';
+  var showSwitch=!!window._canAddAccount;
+  if(!showSwitch){try{showSwitch=JSON.parse(localStorage.getItem('crm_switch_accounts')||'[]').length>0;}catch(x){}}
+  function item(ic,t,fn,cls){return '<div class="um-item'+(cls?' '+cls:'')+'" onclick="document.getElementById(\'user-menu\').style.display=\'none\';'+fn+'"><i class="ti '+ic+'"></i>'+t+'</div>';}
+  m.innerHTML='<div class="um-head">'+window._userAvatarHtml(p,40)+'<div style="min-width:0"><div class="um-name">'+(p.full_name||'')+'</div><div class="um-sub">'+roleL+(p.email?' · '+p.email:'')+'</div></div></div>'
+    +(isMgr?item('ti-speakerphone','Broadcast',"document.getElementById('ticker-announce-modal').style.display='flex'"):'')
+    +(showSwitch?item('ti-arrows-exchange','Chuyển tài khoản','window._toggleSwitchAccountDropdown()'):'')
+    +item('ti-logout','Đăng xuất','doLogout()','um-danger');
+  var r=document.getElementById('user-area').getBoundingClientRect();
+  m.style.left=Math.max(8,Math.round(r.left))+'px';
+  m.style.bottom=Math.round(window.innerHeight-r.top+8)+'px';
+  m.style.display='block';
+};
+document.addEventListener('click',function(e){var m=document.getElementById('user-menu');if(m&&m.style.display==='block'&&!e.target.closest('#user-menu')&&!e.target.closest('#user-area'))m.style.display='none';});
 
 // ── NOTIFICATION CENTER ENGINE — DB-based (top-level, not inside any IIFE) ──
 (function(){
@@ -2731,15 +2773,12 @@ async function initApp(user){
       if(window.page==='products')render();
     }catch(e){console.warn('[Finance notes]',e);}
   })();
-  const initials=((profile&&profile.full_name)||user.email).split(' ').map(function(w){return w[0];}).slice(-2).join('').toUpperCase();
+  const _nick=(profile&&(profile.nickname||((profile.full_name||'').trim().split(/\s+/).pop())))||(user.email||'').split('@')[0];
+  const initials=(_nick||'?').slice(0,2).toUpperCase();
   var avatarEl=document.getElementById('user-avatar');
-  if(profile&&profile.avatar_url){
-    avatarEl.innerHTML='<img src="'+profile.avatar_url+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentNode.textContent=\''+initials+'\'">';
-    avatarEl.textContent='';
-  } else {
-    avatarEl.textContent=initials;
-  }
-  document.getElementById('user-name').textContent=(profile&&profile.full_name)||user.email;
+  avatarEl.style.cssText='width:34px;height:34px;overflow:hidden';
+  avatarEl.innerHTML=window._userAvatarHtml(profile,34);
+  document.getElementById('user-name').textContent=_nick;
   document.getElementById('user-role').textContent=profile&&profile.role==='manager'?'Manager':profile&&profile.role==='admin'?'Admin':profile&&profile.role==='leader'?'Leader':'Sale';
   document.getElementById('auth-screen').style.display='none';
 
