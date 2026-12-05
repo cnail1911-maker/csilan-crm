@@ -1848,8 +1848,26 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 #push-banner>i{font-size:22px;color:var(--gm-acc)}
 #pwa-upd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10070;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:99px;background:var(--bg2);border:1px solid var(--gm-acc);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #off-bar{position:fixed;top:0;left:0;right:0;z-index:10080;text-align:center;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;background:#b3261e;color:#fff;font-size:12px}
-html,body{overscroll-behavior-y:none}
 @media(max-width:768px){#ai-panel,#ai-panel.open,#ai-panel:not(.dragging),#ai-panel.wide{top:calc(env(safe-area-inset-top,0px) + 8px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;left:6px!important;right:6px!important;width:auto!important;height:auto!important;max-height:none!important;transform-origin:50% 100%}}
+#detail-hist.collapsed #detail-log-container{display:none}
+#detail-hist:not(.collapsed) .detail-hist-chev{transform:rotate(180deg)}
+@media(max-width:768px){
+  #detail-modal #detail-body{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+  #detail-modal #detail-left-pane{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;border-right:0!important;padding:12px!important;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  #detail-modal #detail-left-pane *{max-width:100%;box-sizing:border-box}
+  #detail-modal #detail-hist{display:flex!important;flex:0 0 auto!important;max-height:42vh!important;border-top:1px solid rgba(255,255,255,.1)}
+  #detail-modal #detail-hist-hd{padding:10px 14px!important}
+  #detail-modal #detail-log-container{max-height:30vh;overflow-y:auto}
+  #detail-modal .detail-row,#detail-modal [style*="display:grid"]{grid-template-columns:1fr 1fr!important}
+  #detail-modal .detail-row>div{min-width:0}
+}
+.content{-webkit-overflow-scrolling:touch}
+@media(max-width:768px){
+  .main{min-height:0}
+  .content{overflow-y:auto!important;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;min-height:0;flex:1 1 auto}
+  .pipe-wrap,.pipe-list,#camp-list-area,#camp-cards{touch-action:pan-y;max-height:none!important;height:auto!important}
+  .pipe-list{overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch}
+}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -10210,6 +10228,7 @@ function _potChip(v){
   return '<span class="pot-chip pot-'+k+'" title="'+e(v)+'">'+e(sh)+'<\/span>';
 }
 function _dsec(t){return '<div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand2);margin:6px 0 8px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.07)">'+t+'<\/div>';}
+window._detHistToggle=function(){var h=document.getElementById('detail-hist');if(h)h.classList.toggle('collapsed');};
 async function renderDetailModal(customerId,navCtx){
   let c=CUSTOMERS.find(function(x){return x.id===customerId;});
   if(!c){
@@ -10334,7 +10353,7 @@ function _renderDetailShell(modal,c,isManager,logs){
   html+='<\/div>';
 
   // BODY — 2-column layout: main (left) + sidebar history (right)
-  html+='<div style="display:grid;grid-template-columns:1fr 340px;gap:0;flex:1;min-height:0;overflow:hidden">';
+  html+='<div id="detail-body" style="display:grid;grid-template-columns:1fr 340px;gap:0;flex:1;min-height:0;overflow:hidden">';
 
   // ── LEFT MAIN ──
   html+='<div id="detail-left-pane" style="padding:16px 20px;border-right:1px solid rgba(255,255,255,0.07);overflow-y:auto;flex:1;min-height:0">';
@@ -10404,9 +10423,9 @@ function _renderDetailShell(modal,c,isManager,logs){
   html+='<\/div>'; // end left main
 
   // ── RIGHT SIDEBAR: Lịch sử liên hệ ──
-  html+='<div style="display:flex;flex-direction:column;background:rgba(255,255,255,0.02);max-height:calc(95vh - 130px)">';
-  html+='<div style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">';
-  html+='<label style="font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;display:block;opacity:0.75">Lịch sử liên hệ <span id="detail-log-badge" style="font-weight:400;color:var(--text3);text-transform:none;letter-spacing:0">('+logs.length+')<\/span><\/label>';
+  html+='<div id="detail-hist" class="'+(window.innerWidth<=768?'collapsed':'')+'" style="display:flex;flex-direction:column;background:rgba(255,255,255,0.02);max-height:calc(95vh - 130px)">';
+  html+='<div id="detail-hist-hd" onclick="window._detHistToggle()" style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;cursor:pointer">';
+  html+='<label style="font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;display:block;opacity:0.75">Lịch sử liên hệ <span id="detail-log-badge" style="font-weight:400;color:var(--text3);text-transform:none;letter-spacing:0">('+logs.length+')<\/span><\/label><i class="ti ti-chevron-down detail-hist-chev" style="color:var(--text3);font-size:16px;transition:transform .2s"><\/i>';
   html+='<\/div>';
   html+='<div id="detail-log-container" style="flex:1;overflow-y:auto;padding:10px 14px">'+logHtml+'<\/div>';
   html+='<\/div>'; // end sidebar
