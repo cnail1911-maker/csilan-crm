@@ -1838,6 +1838,7 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .gm-slot-prog{margin-top:18px}
 .gm-board{margin-top:18px;width:min(340px,90vw);background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:14px;padding:12px}
 .gm-brow{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#e9d8ff}.gm-brow.me{color:#ffd77a;font-weight:700}
+.oc-click{cursor:pointer}.oc-click:hover{background:rgba(245,166,91,.1)}.oc-tile.oc-click:hover{border-color:var(--gm-acc)}
 .oc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:16px}
 .oc-tile{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px}
 .oc-tl{font-size:11px;color:var(--text3)}.oc-tv{font-size:24px;font-weight:800;margin:2px 0}.oc-ts{font-size:11px;color:var(--text3)}
@@ -2947,6 +2948,33 @@ async function ocRun(task){
   var j=await r.json().catch(function(){return {ok:false,error:'HTTP '+r.status};});
   if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));return j;
 }
+
+// ── Mở trực tiếp bản ghi (quy tắc chung: mọi số liệu/mã đơn đều bấm mở được) ──
+window.ocOpenInvId=function(id){if(id!=null)openInvEdit(id);};
+window.ocOpenInv=async function(no){
+  var inv=(window.INVOICES||[]).filter(function(i){return i.invoice_no===no;})[0];
+  if(!inv){try{var r=await sb.from('invoices').select('id').eq('invoice_no',no).limit(1);if(r.data&&r.data[0])inv=r.data[0];}catch(e){}}
+  if(inv)openInvEdit(inv.id);else alert('Đơn '+no+' không còn trong CRM (đã revert hoặc đã xoá).');
+};
+window.ocOpenCust=function(id){renderDetailModal(id);};
+window.ocList=function(title,rows,kind){
+  var old=document.getElementById('oc-list');if(old)old.remove();
+  var m=document.createElement('div');m.id='oc-list';m.className='gm-modal';m.style.zIndex=10020;m.onclick=function(e){if(e.target===m)m.remove();};
+  var tot=0;rows.forEach(function(x){tot+=Number(x.due!=null?x.due:x.total)||0;});
+  var body=rows.length?'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr>'+(kind==='cust'?'<th>Khách<\/th><th>Stage<\/th><th>Ở stage<\/th><th>Sale<\/th>':'<th>Đơn<\/th><th>Ngày<\/th><th>Sale<\/th><th>'+(rows[0].due!=null?'Còn nợ':'Tổng')+'<\/th>')+'<\/tr><\/thead><tbody>'
+    +rows.map(function(x){
+      if(kind==='cust')return '<tr class="oc-click" onclick="ocOpenCust('+(typeof x.id==='number'?x.id:"'"+x.id+"'")+')"><td><b>'+ocEsc(x.name)+'<\/b><\/td><td>'+ocEsc(x.stage||'')+'<\/td><td>'+x.days+' ngày<\/td><td>'+ocEsc(x.sale||'')+'<\/td><\/tr>';
+      return '<tr class="oc-click" onclick="ocOpenInvId('+(typeof x.id==='number'?x.id:"'"+x.id+"'")+')"><td style="font-family:monospace">'+ocEsc(x.invoice_no||'(chưa có mã)')+(x.status?' <span class="gm-chip '+(x.status==='approved'?'ok':'draft')+'">'+ocEsc(x.status)+'<\/span>':'')+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale||'')+'<\/td><td><b>'+ocMoney(x.due!=null?x.due:x.total)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>':'<div class="gm-empty">Trống<\/div>';
+  m.innerHTML='<div class="gm-panel gm-wide"><div style="display:flex;align-items:center;margin-bottom:6px"><div class="gm-title" style="font-size:16px;flex:1">'+ocEsc(title)+'<\/div><button class="btn" onclick="document.getElementById(\'oc-list\').remove()"><i class="ti ti-x"><\/i><\/button><\/div><div class="gm-sub" style="margin-bottom:10px">'+rows.length+' mục'+(kind==='cust'?'':' · '+ocMoney(tot))+' · bấm vào dòng để mở trực tiếp<\/div>'+body+'<\/div>';
+  document.body.appendChild(m);
+};
+window.ocPendingClick=function(){var rs=_oc.reports||[],cur=rs.filter(function(r){return r.report_date===(_oc.sel||(rs[0]&&rs[0].report_date));})[0];var L=cur&&cur.data.lists&&cur.data.lists.pending;if(L&&L.length)ocList('Đơn chờ duyệt (khách chờ duyệt: bấm “Chờ duyệt” ở menu)',L);else setPage('pending');};
+window.ocRepList=function(key,title,saleId,kind){
+  var rs=_oc.reports||[],cur=rs.filter(function(r){return r.report_date===(_oc.sel||(rs[0]&&rs[0].report_date));})[0];if(!cur)return;
+  var L=(key==='outstanding'?cur.data.outstanding.list:(cur.data.lists||{})[key])||[];
+  if(saleId)L=L.filter(function(x){return x.sale_id===saleId;});
+  ocList(title,L,kind);
+};
 window.renderOpsCenter=function(){
   setTimeout(ocLoad,0);
   return '<div class="topbar"><div class="topbar-title">Vận hành<\/div><\/div><div class="content"><div class="gm-tabs" id="oc-tabs"><\/div><div id="oc-body"><\/div><\/div>';
@@ -2975,7 +3003,7 @@ window.ocRunNow=async function(task){
   _oc.busy=false;ocLoad();
 };
 // ── Báo cáo ──
-function ocTile(label,val,sub,color){return '<div class="oc-tile"><div class="oc-tl">'+label+'<\/div><div class="oc-tv"'+(color?' style="color:'+color+'"':'')+'>'+val+'<\/div><div class="oc-ts">'+(sub||'&nbsp;')+'<\/div><\/div>';}
+function ocTile(label,val,sub,color,click){return '<div class="oc-tile'+(click?' oc-click':'')+'"'+(click?' onclick="'+click+'"':'')+'><div class="oc-tl">'+label+'<\/div><div class="oc-tv"'+(color?' style="color:'+color+'"':'')+'>'+val+'<\/div><div class="oc-ts">'+(sub||'&nbsp;')+'<\/div><\/div>';}
 function ocReportHtml(){
   var rs=_oc.reports||[];
   var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động tạo lúc 8:00 sáng (giờ VN). Số 24h tính theo 24 giờ gần nhất tại thời điểm chạy.<\/div>'
@@ -2985,16 +3013,16 @@ function ocReportHtml(){
   var cur=rs.filter(function(r){return r.report_date===(_oc.sel||rs[0].report_date);})[0]||rs[0],d=cur.data;
   var m=d.month,delta=m.prev_revenue?Math.round((m.revenue-m.prev_revenue)/m.prev_revenue*100):null;
   var tiles='<div class="oc-tiles">'
-    +ocTile('Đơn mới 24h',d.last24.new_invoices,ocMoney(d.last24.new_invoice_total))
-    +ocTile('Doanh thu '+m.ym.split('-').reverse().join('/'),ocMoney(m.revenue),m.orders+' đơn'+(m.prev_revenue?' · Cả tháng trước: '+ocMoney(m.prev_revenue)+' ('+m.prev_orders+' đơn)':''),'#93d5ab')
-    +ocTile('Công nợ',ocMoney(d.outstanding.total),d.outstanding.count+' đơn chưa thu đủ',d.outstanding.count?'#ecce94':'')
-    +ocTile('Chờ duyệt',d.pending.invoices+d.pending.customers,d.pending.invoices+' đơn · '+d.pending.customers+' khách',(d.pending.invoices+d.pending.customers)?'#f0907f':'')
+    +ocTile('Đơn mới 24h',d.last24.new_invoices,ocMoney(d.last24.new_invoice_total),'',d.lists?"ocRepList('new24','Đơn mới 24h')":'')
+    +ocTile('Doanh thu '+m.ym.split('-').reverse().join('/'),ocMoney(m.revenue),m.orders+' đơn'+(m.prev_revenue?' · Cả tháng trước: '+ocMoney(m.prev_revenue)+' ('+m.prev_orders+' đơn)':''),'#93d5ab',d.lists?"ocRepList('month','Đơn đã duyệt tháng này')":'')
+    +ocTile('Công nợ',ocMoney(d.outstanding.total),d.outstanding.count+' đơn chưa thu đủ',d.outstanding.count?'#ecce94':'',d.outstanding.list?"ocRepList('outstanding','Công nợ (lâu nhất trước)')":'')
+    +ocTile('Chờ duyệt',d.pending.invoices+d.pending.customers,d.pending.invoices+' đơn · '+d.pending.customers+' khách',(d.pending.invoices+d.pending.customers)?'#f0907f':'',"ocPendingClick()")
     +ocTile('Cuộc gọi 24h',d.last24.calls,d.last24.answered+' bắt máy')
-    +ocTile('Khách mới 24h',d.last24.new_customers,'')
-    +ocTile('Pipeline kẹt >14 ngày',d.stuck_pipeline,'khách không đổi stage',d.stuck_pipeline?'#f0907f':'')+'<\/div>';
-  var top='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Top sale tháng này<\/div>'+(d.top_sales.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Đơn<\/th><th>Doanh thu<\/th><\/tr><\/thead><tbody>'+d.top_sales.map(function(x,i){return '<tr><td>'+(i+1)+'. '+ocEsc(x.sale)+'<\/td><td>'+x.orders+'<\/td><td><b>'+ocMoney(x.revenue)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Chưa có đơn<\/div>')+'<\/div>';
+    +ocTile('Khách mới 24h',d.last24.new_customers,'',"","setPage('customers')")
+    +ocTile('Pipeline kẹt >14 ngày',d.stuck_pipeline,'khách không đổi stage',d.stuck_pipeline?'#f0907f':'',d.lists?"ocRepList('stuck','Khách kẹt stage >14 ngày',null,'cust')":'')+'<\/div>';
+  var top='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Top sale tháng này<\/div>'+(d.top_sales.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Đơn<\/th><th>Doanh thu<\/th><\/tr><\/thead><tbody>'+d.top_sales.map(function(x,i){return '<tr class="oc-click" onclick="ocRepList(\'month\',\'Đơn tháng này — '+ocEsc(x.sale)+'\',\''+(x.sale_id||'')+'\')"><td>'+(i+1)+'. '+ocEsc(x.sale)+'<\/td><td>'+x.orders+'<\/td><td><b>'+ocMoney(x.revenue)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Chưa có đơn<\/div>')+'<\/div>';
   var calls='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Hoạt động gọi 24h<\/div>'+(d.calls_by_sale.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Cuộc gọi<\/th><th>Bắt máy<\/th><\/tr><\/thead><tbody>'+d.calls_by_sale.map(function(x){return '<tr><td>'+ocEsc(x.sale)+'<\/td><td>'+x.calls+'<\/td><td>'+x.answered+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có cuộc gọi<\/div>')+'<\/div>';
-  var owe='<div class="oc-col" style="grid-column:1/-1"><div class="gm-title" style="margin-bottom:6px">Công nợ lâu nhất<\/div>'+(d.outstanding.oldest.length?'<table class="gm-tbl"><thead><tr><th>Đơn<\/th><th>Ngày<\/th><th>Sale<\/th><th>Còn nợ<\/th><\/tr><\/thead><tbody>'+d.outstanding.oldest.map(function(x){return '<tr><td>'+ocEsc(x.invoice_no)+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale)+'<\/td><td><b>'+ocMoney(x.due)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có công nợ 🎉<\/div>')+'<\/div>';
+  var owe='<div class="oc-col" style="grid-column:1/-1"><div class="gm-title" style="margin-bottom:6px">Công nợ lâu nhất<\/div>'+(d.outstanding.oldest.length?'<table class="gm-tbl"><thead><tr><th>Đơn<\/th><th>Ngày<\/th><th>Sale<\/th><th>Còn nợ<\/th><\/tr><\/thead><tbody>'+d.outstanding.oldest.map(function(x){return '<tr class="oc-click" onclick="'+(x.id!=null?'ocOpenInvId('+x.id+')':'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')')+'"><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale)+'<\/td><td><b>'+ocMoney(x.due)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có công nợ 🎉<\/div>')+'<\/div>';
   return head+tiles+'<div class="oc-cols">'+top+calls+owe+'<\/div>';
 }
 // ── Đối soát ──
@@ -3010,8 +3038,8 @@ function ocReconHtml(){
   var sec=Object.keys(OC_ISS).filter(function(k){return (iss[k]||[]).length;}).map(function(k){
     var rows=iss[k].slice(0,100).map(function(x){
       var val=x.crm!==undefined?'CRM '+ocMoney(x.crm)+' ≠ '+ocMoney(x.other):ocMoney(x.total);
-      var act=(k==='orphan_finance'||k==='orphan_vendor')?'<button class="btn btn-danger" style="padding:2px 8px;font-size:10px" onclick="ocClean(\''+ocEsc(x.invoice_no)+'\')">Dọn<\/button>':'';
-      return '<tr><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+val+'<\/td><td style="text-align:right">'+act+'<\/td><\/tr>';}).join('');
+      var act=(k==='orphan_finance'||k==='orphan_vendor')?'<button class="btn btn-danger" style="padding:2px 8px;font-size:10px" onclick="event.stopPropagation();ocClean(\''+ocEsc(x.invoice_no)+'\')">Dọn<\/button>':'';
+      var orphan=(k==='orphan_finance'||k==='orphan_vendor');return '<tr class="oc-click" onclick="'+(orphan?'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')':'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')')+'"><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+val+'<\/td><td style="text-align:right">'+act+'<\/td><\/tr>';}).join('');
     return '<div class="gm-card" style="margin-bottom:12px"><div class="gm-title" style="margin-bottom:2px">'+OC_ISS[k][0]+' <span class="gm-chip '+(k==='no_sale'?'draft':'closed')+'">'+iss[k].length+'<\/span><\/div><div class="gm-sub" style="margin-bottom:8px">'+OC_ISS[k][1]+'<\/div><div class="gm-tblwrap"><table class="gm-tbl"><tbody>'+rows+'<\/tbody><\/table><\/div>'+(iss[k].length>100?'<div class="gm-sub">… và '+(iss[k].length-100)+' mục nữa<\/div>':'')+'<\/div>';}).join('');
   var hist='<div class="gm-sub" style="margin-top:14px">Các lần chạy gần đây: '+runs.map(function(x){return ocWhen(x.run_at)+(x.status==='ok'?' ✓':' ⚠');}).join(' · ')+'<\/div>';
   return head+sys+(sec||'<div class="gm-empty" style="padding:24px">Không có đơn lệch.<\/div>')+hist;
@@ -3038,7 +3066,8 @@ function ocAuditRows(){
   var rows=(_oc.audit||[]).filter(function(a){var q=_oc.aQ.toLowerCase();return !q||((a.label||'')+' '+ocName(a.actor)).toLowerCase().indexOf(q)>=0;});
   if(!rows.length)return '<div class="gm-empty">Chưa có nhật ký.<\/div>';
   return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Lúc<\/th><th>Ai<\/th><th>Bảng<\/th><th>Đối tượng<\/th><th>Thay đổi<\/th><\/tr><\/thead><tbody>'+rows.map(function(a){
-    return '<tr><td style="white-space:nowrap">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Hoá đơn':'Khách')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
+    var can=a.op!=='DELETE'&&a.row_id;var rid=/^\d+$/.test(a.row_id||'')?a.row_id:"'"+a.row_id+"'";var go=can?(a.table_name==='invoices'?'ocOpenInvId('+rid+')':'ocOpenCust('+rid+')'):'';
+    return '<tr'+(can?' class="oc-click" onclick="'+go+'"':'')+'><td style="white-space:nowrap">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Hoá đơn':'Khách')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
 }
 
 // ═══════════════ PIPELINE: tuổi stage + phân tích ═══════════════
@@ -3069,12 +3098,12 @@ window._pipeAnalyze=async function(){
     var avg=ages.length?Math.round(ages.reduce(function(a,b){return a+b;},0)/ages.length):null;
     var stuck=ages.filter(function(x){return x>7;}).length,stuck14=ages.filter(function(x){return x>14;}).length;
     var en=Object.keys(entered[s]).length,pe=i?Object.keys(entered[STG[i-1]]).length:0;
-    return '<tr><td><b>'+s+'<\/b><\/td><td>'+list.length+'<\/td><td>'+en+'<\/td><td>'+(i&&pe?Math.round(en/pe*100)+'%':'—')+'<\/td><td>'+(avg===null?'—':avg+' ngày')+'<\/td><td'+(stuck?' style="color:#ecce94"':'')+'>'+stuck+'<\/td><td'+(stuck14?' style="color:#f0907f"':'')+'>'+stuck14+'<\/td><\/tr>';}).join('');
+    return '<tr class="oc-click" onclick="document.getElementById(\'pipe-an\').remove();window._pipeSel=\''+s+'\';window._pipeSelUser=1;window._pipePg=1;render()"><td><b>'+s+'<\/b><\/td><td>'+list.length+'<\/td><td>'+en+'<\/td><td>'+(i&&pe?Math.round(en/pe*100)+'%':'—')+'<\/td><td>'+(avg===null?'—':avg+' ngày')+'<\/td><td'+(stuck?' style="color:#ecce94"':'')+'>'+stuck+'<\/td><td'+(stuck14?' style="color:#f0907f"':'')+'>'+stuck14+'<\/td><\/tr>';}).join('');
   var sales={};
   var add=function(c,k){var id=c.assigned_to||'—';(sales[id]=sales[id]||{active:0,stuck:0,won:0});if(k==='won')sales[id].won++;else{sales[id].active++;var a=window._stageAge(c);if(a!==null&&a>7)sales[id].stuck++;}};
   STG.concat(['Follow Up']).forEach(function(s){(D.buckets[s]||[]).forEach(function(c){add(c,s);});});(D.buckets.won||[]).forEach(function(c){add(c,'won');});
   var srows=Object.keys(sales).sort(function(a,b){return sales[b].active-sales[a].active;}).map(function(id){var v=sales[id],tot=v.active+v.won;
-    return '<tr><td>'+ocEsc(ocName(id))+'<\/td><td>'+v.active+'<\/td><td'+(v.stuck?' style="color:#ecce94"':'')+'>'+v.stuck+'<\/td><td>'+v.won+'<\/td><td><b>'+(tot?Math.round(v.won/tot*100):0)+'%<\/b><\/td><\/tr>';}).join('');
+    return '<tr class="oc-click" onclick="document.getElementById(\'pipe-an\').remove();fSale=\''+id+'\';render()"><td>'+ocEsc(ocName(id))+'<\/td><td>'+v.active+'<\/td><td'+(v.stuck?' style="color:#ecce94"':'')+'>'+v.stuck+'<\/td><td>'+v.won+'<\/td><td><b>'+(tot?Math.round(v.won/tot*100):0)+'%<\/b><\/td><\/tr>';}).join('');
   m.innerHTML='<div class="gm-panel gm-wide"><div style="display:flex;align-items:center;margin-bottom:12px"><div class="gm-title" style="font-size:16px;flex:1">Phân tích Pipeline<\/div><button class="btn" onclick="document.getElementById(\'pipe-an\').remove()"><i class="ti ti-x"><\/i><\/button><\/div>'
     +'<div class="gm-sub" style="margin-bottom:8px">Theo từng stage. “Vào stage 30 ngày” và tỉ lệ chuyển đổi chỉ tính từ lúc bật theo dõi (ops-pack.sql), sẽ chính xác dần theo thời gian. “Kẹt” = số ngày kể từ lần đổi stage gần nhất.<\/div>'
     +'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Stage<\/th><th>Hiện có<\/th><th>Vào stage 30 ngày<\/th><th>Chuyển đổi<\/th><th>Tuổi TB<\/th><th>Kẹt >7 ngày<\/th><th>Kẹt >14 ngày<\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table><\/div>'
