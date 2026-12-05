@@ -1838,6 +1838,11 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .gm-slot-prog{margin-top:18px}
 .gm-board{margin-top:18px;width:min(340px,90vw);background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:14px;padding:12px}
 .gm-brow{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#e9d8ff}.gm-brow.me{color:#ffd77a;font-weight:700}
+.oc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.oc-tile{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px}
+.oc-tl{font-size:11px;color:var(--text3)}.oc-tv{font-size:24px;font-weight:800;margin:2px 0}.oc-ts{font-size:11px;color:var(--text3)}
+.oc-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.oc-col{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -2009,6 +2014,7 @@ body.ticker-on .app{margin-top:32px}
       <div class="nav-grp">Reports</div>
       <div class="nav-item" onclick="setPage('kpi')" id="nav-kpi"><i class="ti ti-chart-bar"></i> Dashboard</div>
       <div class="nav-item" onclick="setPage('daily')" id="nav-daily"><i class="ti ti-calendar-stats"></i> Daily</div>
+      <div class="nav-item" onclick="setPage('opsc')" id="nav-opsc" style="display:none"><i class="ti ti-activity"></i> Vận hành</div>
       <div class="nav-grp">Team</div>
       <div class="nav-item" onclick="setPage('chat')" id="nav-chat"><i class="ti ti-messages"></i> Chat <span class="nav-badge" id="badge-chat" style="display:none">0</span></div>
       <div class="nav-item" onclick="setPage('notifications')" id="nav-notif-tab"><i class="ti ti-bell"></i> Thông báo <span class="nav-badge" id="badge-notif" style="display:none">0</span></div>
@@ -2928,6 +2934,153 @@ window.gmRemovePlayer=async function(uid){
   _gm.edit.players=_gm.edit.players.filter(function(x){return x.user_id!==uid;});gmDrawEdit();
 };
 
+// ═══════════════ VẬN HÀNH: Báo cáo ngày · Đối soát · Nhật ký + Pipeline analytics ═══════════════
+// Dữ liệu do edge function daily-ops (chạy 8h sáng giờ VN) và DB trigger (audit_log, stage_history) tạo ra; client chỉ đọc.
+var _oc={tab:'report',reports:null,sel:null,recon:null,audit:null,aT:'all',aO:'all',aQ:'',busy:false};
+function ocEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ocMoney(n){return '$'+Math.round(Number(n)||0).toLocaleString('en-US');}
+function ocName(id){var p=(window.PROFILES||[]).filter(function(x){return x.id===id;})[0];return p?(p.nickname||p.full_name):(id?'—':'Hệ thống');}
+function ocWhen(t){var d=new Date(t);return d.toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+async function ocRun(task){
+  var ses=await sb.auth.getSession();var tok=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
+  var r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/daily-ops',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(tok||SUPABASE_ANON),'apikey':SUPABASE_ANON},body:JSON.stringify({task:task})});
+  var j=await r.json().catch(function(){return {ok:false,error:'HTTP '+r.status};});
+  if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));return j;
+}
+window.renderOpsCenter=function(){
+  setTimeout(ocLoad,0);
+  return '<div class="topbar"><div class="topbar-title">Vận hành<\/div><\/div><div class="content"><div class="gm-tabs" id="oc-tabs"><\/div><div id="oc-body"><\/div><\/div>';
+};
+window.ocTab=function(t){_oc.tab=t;ocLoad();};
+async function ocLoad(){
+  var tb=document.getElementById('oc-tabs'),b=document.getElementById('oc-body');if(!tb||!b)return;
+  tb.innerHTML=[['report','Báo cáo ngày','ti-report'],['recon','Đối soát','ti-arrows-diff'],['audit','Nhật ký','ti-history']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
+  if(_oc.tab==='report'){
+    if(!_oc.reports){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r=await sb.from('daily_reports').select('*').order('report_date',{ascending:false}).limit(30);if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.reports=r.data||[];}
+    b.innerHTML=ocReportHtml();
+  }else if(_oc.tab==='recon'){
+    if(!_oc.recon){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r2=await sb.from('recon_runs').select('*').order('run_at',{ascending:false}).limit(10);if(r2.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r2.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.recon=r2.data||[];}
+    b.innerHTML=ocReconHtml();
+  }else{
+    b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';
+    var q=sb.from('audit_log').select('*').order('at',{ascending:false}).limit(300);
+    if(_oc.aT!=='all')q=q.eq('table_name',_oc.aT);if(_oc.aO!=='all')q=q.eq('op',_oc.aO);
+    var r3=await q;if(r3.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r3.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}
+    _oc.audit=r3.data||[];b.innerHTML=ocAuditHtml();
+  }
+}
+window.ocRunNow=async function(task){
+  if(_oc.busy)return;_oc.busy=true;var btn=document.getElementById('oc-run');if(btn){btn.disabled=true;btn.textContent='Đang chạy…';}
+  try{await ocRun(task);if(task==='recon')_oc.recon=null;else _oc.reports=null;_oc.sel=null;}catch(e){alert('Lỗi: '+e.message+'\n(Đã deploy function daily-ops chưa?)');}
+  _oc.busy=false;ocLoad();
+};
+// ── Báo cáo ──
+function ocTile(label,val,sub,color){return '<div class="oc-tile"><div class="oc-tl">'+label+'<\/div><div class="oc-tv"'+(color?' style="color:'+color+'"':'')+'>'+val+'<\/div><div class="oc-ts">'+(sub||'&nbsp;')+'<\/div><\/div>';}
+function ocReportHtml(){
+  var rs=_oc.reports||[];
+  var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động tạo lúc 8:00 sáng (giờ VN). Số 24h tính theo 24 giờ gần nhất tại thời điểm chạy.<\/div>'
+    +(rs.length?'<select class="fsel" onchange="_oc.sel=this.value;document.getElementById(\'oc-body\').innerHTML=ocReportHtml()">'+rs.map(function(r){return '<option value="'+r.report_date+'"'+((_oc.sel||rs[0].report_date)===r.report_date?' selected':'')+'>'+r.report_date.split('-').reverse().join('/')+'<\/option>';}).join('')+'<\/select>':'')
+    +'<button class="btn" id="oc-run" onclick="ocRunNow(\'report\')"><i class="ti ti-refresh"><\/i> Tạo báo cáo ngay<\/button><\/div>';
+  if(!rs.length)return head+'<div class="gm-empty">Chưa có báo cáo nào. Bấm “Tạo báo cáo ngay” hoặc chờ 8:00 sáng.<\/div>';
+  var cur=rs.filter(function(r){return r.report_date===(_oc.sel||rs[0].report_date);})[0]||rs[0],d=cur.data;
+  var m=d.month,delta=m.prev_revenue?Math.round((m.revenue-m.prev_revenue)/m.prev_revenue*100):null;
+  var tiles='<div class="oc-tiles">'
+    +ocTile('Đơn mới 24h',d.last24.new_invoices,ocMoney(d.last24.new_invoice_total))
+    +ocTile('Doanh thu '+m.ym.split('-').reverse().join('/'),ocMoney(m.revenue),m.orders+' đơn'+(m.prev_revenue?' · Cả tháng trước: '+ocMoney(m.prev_revenue)+' ('+m.prev_orders+' đơn)':''),'#93d5ab')
+    +ocTile('Công nợ',ocMoney(d.outstanding.total),d.outstanding.count+' đơn chưa thu đủ',d.outstanding.count?'#ecce94':'')
+    +ocTile('Chờ duyệt',d.pending.invoices+d.pending.customers,d.pending.invoices+' đơn · '+d.pending.customers+' khách',(d.pending.invoices+d.pending.customers)?'#f0907f':'')
+    +ocTile('Cuộc gọi 24h',d.last24.calls,d.last24.answered+' bắt máy')
+    +ocTile('Khách mới 24h',d.last24.new_customers,'')
+    +ocTile('Pipeline kẹt >14 ngày',d.stuck_pipeline,'khách không đổi stage',d.stuck_pipeline?'#f0907f':'')+'<\/div>';
+  var top='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Top sale tháng này<\/div>'+(d.top_sales.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Đơn<\/th><th>Doanh thu<\/th><\/tr><\/thead><tbody>'+d.top_sales.map(function(x,i){return '<tr><td>'+(i+1)+'. '+ocEsc(x.sale)+'<\/td><td>'+x.orders+'<\/td><td><b>'+ocMoney(x.revenue)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Chưa có đơn<\/div>')+'<\/div>';
+  var calls='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Hoạt động gọi 24h<\/div>'+(d.calls_by_sale.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Cuộc gọi<\/th><th>Bắt máy<\/th><\/tr><\/thead><tbody>'+d.calls_by_sale.map(function(x){return '<tr><td>'+ocEsc(x.sale)+'<\/td><td>'+x.calls+'<\/td><td>'+x.answered+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có cuộc gọi<\/div>')+'<\/div>';
+  var owe='<div class="oc-col" style="grid-column:1/-1"><div class="gm-title" style="margin-bottom:6px">Công nợ lâu nhất<\/div>'+(d.outstanding.oldest.length?'<table class="gm-tbl"><thead><tr><th>Đơn<\/th><th>Ngày<\/th><th>Sale<\/th><th>Còn nợ<\/th><\/tr><\/thead><tbody>'+d.outstanding.oldest.map(function(x){return '<tr><td>'+ocEsc(x.invoice_no)+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale)+'<\/td><td><b>'+ocMoney(x.due)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có công nợ 🎉<\/div>')+'<\/div>';
+  return head+tiles+'<div class="oc-cols">'+top+calls+owe+'<\/div>';
+}
+// ── Đối soát ──
+var OC_ISS={missing_finance:['Có ở CRM, thiếu ở Finance/OPS','Mở đơn ở CRM và lưu lại (hoặc Revert rồi duyệt lại) để đồng bộ lại.'],missing_vendor:['Có ở CRM, thiếu ở Maison','Cập nhật nhẹ đơn ở CRM để trigger đồng bộ lại.'],orphan_finance:['Còn ở Finance/OPS nhưng không còn đơn duyệt ở CRM','Thường do đơn đã revert/xoá. Có thể dọn.'],orphan_vendor:['Còn ở Maison nhưng không còn đơn duyệt ở CRM','Thường do đơn đã revert/xoá. Có thể dọn.'],amount_finance:['Lệch tiền CRM ↔ Finance/OPS',''],amount_vendor:['Lệch tiền CRM ↔ Maison',''],no_sale:['Đơn chưa gán sale (cảnh báo dữ liệu)','Dashboard sẽ tính theo sale phụ trách của khách.']};
+function ocReconHtml(){
+  var runs=_oc.recon||[];
+  var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động chạy 8:00 sáng (giờ VN): so khớp đơn đã duyệt ở CRM với Finance/OPS và Maison.<\/div><button class="btn" id="oc-run" onclick="ocRunNow(\'recon\')"><i class="ti ti-refresh"><\/i> Đối soát ngay<\/button><\/div>';
+  if(!runs.length)return head+'<div class="gm-empty">Chưa có lần đối soát nào.<\/div>';
+  var r=runs[0],s=r.summary||{},c=s.counts||{},iss=r.issues||{};
+  var hard=0;Object.keys(c).forEach(function(k){if(k!=='no_sale')hard+=c[k];});
+  var sys='<div class="oc-tiles">'+ocTile('CRM (đã duyệt)',s.crm_orders,ocMoney(s.crm_total))+ocTile('Finance/OPS',s.finance_orders,ocMoney(s.finance_total))+ocTile('Maison',s.vendor_orders,ocMoney(s.vendor_total))
+    +ocTile('Kết quả',hard?hard+' lệch':'Khớp ✓',ocWhen(r.run_at),hard?'#f0907f':'#93d5ab')+'<\/div>';
+  var sec=Object.keys(OC_ISS).filter(function(k){return (iss[k]||[]).length;}).map(function(k){
+    var rows=iss[k].slice(0,100).map(function(x){
+      var val=x.crm!==undefined?'CRM '+ocMoney(x.crm)+' ≠ '+ocMoney(x.other):ocMoney(x.total);
+      var act=(k==='orphan_finance'||k==='orphan_vendor')?'<button class="btn btn-danger" style="padding:2px 8px;font-size:10px" onclick="ocClean(\''+ocEsc(x.invoice_no)+'\')">Dọn<\/button>':'';
+      return '<tr><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+val+'<\/td><td style="text-align:right">'+act+'<\/td><\/tr>';}).join('');
+    return '<div class="gm-card" style="margin-bottom:12px"><div class="gm-title" style="margin-bottom:2px">'+OC_ISS[k][0]+' <span class="gm-chip '+(k==='no_sale'?'draft':'closed')+'">'+iss[k].length+'<\/span><\/div><div class="gm-sub" style="margin-bottom:8px">'+OC_ISS[k][1]+'<\/div><div class="gm-tblwrap"><table class="gm-tbl"><tbody>'+rows+'<\/tbody><\/table><\/div>'+(iss[k].length>100?'<div class="gm-sub">… và '+(iss[k].length-100)+' mục nữa<\/div>':'')+'<\/div>';}).join('');
+  var hist='<div class="gm-sub" style="margin-top:14px">Các lần chạy gần đây: '+runs.map(function(x){return ocWhen(x.run_at)+(x.status==='ok'?' ✓':' ⚠');}).join(' · ')+'<\/div>';
+  return head+sys+(sec||'<div class="gm-empty" style="padding:24px">Không có đơn lệch.<\/div>')+hist;
+}
+window.ocClean=async function(no){
+  if(!confirm('Dọn đơn '+no+' khỏi Finance/OPS và Maison?\nChỉ dùng khi đơn đã revert/xoá ở CRM.'))return;
+  try{await window._cleanOrphan(no);alert('Đã dọn '+no+'. Bấm “Đối soát ngay” để kiểm tra lại.');}catch(e){alert('Lỗi: '+e.message);}
+};
+// ── Nhật ký ──
+function ocDiff(a){
+  var ch=a.changes||{};
+  if(a.op==='DELETE')return '<span style="color:#f0907f">Đã xoá'+(ch.total!=null?' · '+ocMoney(ch.total):'')+'<\/span>';
+  if(a.op==='INSERT')return 'Tạo mới'+(ch.total!=null?' · '+ocMoney(ch.total):'');
+  return Object.keys(ch).slice(0,6).map(function(k){var v=ch[k]||{};var f=function(x){x=x==null?'∅':(typeof x==='object'?JSON.stringify(x):String(x));return ocEsc(x.length>38?x.slice(0,36)+'…':x);};return '<span class="gm-sub">'+ocEsc(k)+':<\/span> '+f(v.old)+' → <b>'+f(v.new)+'<\/b>';}).join('<br>');
+}
+function ocAuditHtml(){
+  var rows=(_oc.audit||[]).filter(function(a){var q=_oc.aQ.toLowerCase();return !q||((a.label||'')+' '+ocName(a.actor)).toLowerCase().indexOf(q)>=0;});
+  var bar='<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><select class="fsel" onchange="_oc.aT=this.value;ocLoad()"><option value="all">Tất cả bảng<\/option><option value="invoices"'+(_oc.aT==='invoices'?' selected':'')+'>Hoá đơn<\/option><option value="customers"'+(_oc.aT==='customers'?' selected':'')+'>Khách hàng<\/option><\/select>'
+    +'<select class="fsel" onchange="_oc.aO=this.value;ocLoad()"><option value="all">Mọi thao tác<\/option><option value="UPDATE"'+(_oc.aO==='UPDATE'?' selected':'')+'>Sửa<\/option><option value="INSERT"'+(_oc.aO==='INSERT'?' selected':'')+'>Tạo<\/option><option value="DELETE"'+(_oc.aO==='DELETE'?' selected':'')+'>Xoá<\/option><\/select>'
+    +'<input class="gm-in" style="flex:1;min-width:180px;width:auto" placeholder="Lọc theo mã đơn / tên / người làm…" value="'+ocEsc(_oc.aQ)+'" oninput="_oc.aQ=this.value;clearTimeout(window._ocT);window._ocT=setTimeout(function(){document.getElementById(\'oc-aud\').innerHTML=ocAuditRows()},200)"><\/div>';
+  return bar+'<div id="oc-aud">'+ocAuditRows()+'<\/div>';
+}
+function ocAuditRows(){
+  var rows=(_oc.audit||[]).filter(function(a){var q=_oc.aQ.toLowerCase();return !q||((a.label||'')+' '+ocName(a.actor)).toLowerCase().indexOf(q)>=0;});
+  if(!rows.length)return '<div class="gm-empty">Chưa có nhật ký.<\/div>';
+  return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Lúc<\/th><th>Ai<\/th><th>Bảng<\/th><th>Đối tượng<\/th><th>Thay đổi<\/th><\/tr><\/thead><tbody>'+rows.map(function(a){
+    return '<tr><td style="white-space:nowrap">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Hoá đơn':'Khách')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
+}
+
+// ═══════════════ PIPELINE: tuổi stage + phân tích ═══════════════
+window._stageAt=window._stageAt||null;
+window._loadStageAt=async function(){
+  if(window._stageAtLoading||window._stageAt)return;window._stageAtLoading=true;
+  try{
+    var m={},from=0,page=1000;
+    for(var g=0;g<8;g++){var r=await sb.from('stage_history').select('customer_id,at').order('at',{ascending:false}).range(from,from+page-1);if(r.error||!r.data)break;r.data.forEach(function(x){if(!m[x.customer_id])m[x.customer_id]=x.at;});if(r.data.length<page)break;from+=page;}
+    window._stageAt=m;if(page==='pipeline'&&window._pipeDrawList)window._pipeDrawList();
+  }catch(e){window._stageAt={};}
+  window._stageAtLoading=false;
+};
+window._stageAge=function(c){var t=window._stageAt&&window._stageAt[String(c.id)];return t?Math.floor((Date.now()-new Date(t).getTime())/864e5):null;};
+window._pipeAnalyze=async function(){
+  var D=window._pipeData;if(!D)return;
+  var old=document.getElementById('pipe-an');if(old)old.remove();
+  var m=document.createElement('div');m.id='pipe-an';m.className='gm-modal';m.onclick=function(e){if(e.target===m)m.remove();};
+  m.innerHTML='<div class="gm-panel gm-wide"><div class="gm-skel"><i><\/i><i><\/i><\/div><\/div>';document.body.appendChild(m);
+  var STG=['Contacting','Qualified','Appointment Set','Quotation Sent','Pending Decision'];
+  var since=new Date(Date.now()-30*864e5).toISOString(),hist=[];
+  try{for(var from=0,g=0;g<10;g++,from+=1000){var r=await sb.from('stage_history').select('customer_id,to_stage,at').gte('at',since).range(from,from+999);if(r.error||!r.data)break;hist=hist.concat(r.data);if(r.data.length<1000)break;}}catch(e){}
+  await window._loadStageAt();
+  var entered={};STG.forEach(function(s){entered[s]={};});
+  hist.forEach(function(h){var k=String(h.to_stage||'').replace(/\s/g,'').toLowerCase();STG.forEach(function(s){if(s.replace(/\s/g,'').toLowerCase()===k)entered[s][h.customer_id]=1;});});
+  var rows=STG.map(function(s,i){
+    var list=D.buckets[s]||[],ages=list.map(window._stageAge).filter(function(x){return x!==null;});
+    var avg=ages.length?Math.round(ages.reduce(function(a,b){return a+b;},0)/ages.length):null;
+    var stuck=ages.filter(function(x){return x>7;}).length,stuck14=ages.filter(function(x){return x>14;}).length;
+    var en=Object.keys(entered[s]).length,pe=i?Object.keys(entered[STG[i-1]]).length:0;
+    return '<tr><td><b>'+s+'<\/b><\/td><td>'+list.length+'<\/td><td>'+en+'<\/td><td>'+(i&&pe?Math.round(en/pe*100)+'%':'—')+'<\/td><td>'+(avg===null?'—':avg+' ngày')+'<\/td><td'+(stuck?' style="color:#ecce94"':'')+'>'+stuck+'<\/td><td'+(stuck14?' style="color:#f0907f"':'')+'>'+stuck14+'<\/td><\/tr>';}).join('');
+  var sales={};
+  var add=function(c,k){var id=c.assigned_to||'—';(sales[id]=sales[id]||{active:0,stuck:0,won:0});if(k==='won')sales[id].won++;else{sales[id].active++;var a=window._stageAge(c);if(a!==null&&a>7)sales[id].stuck++;}};
+  STG.concat(['Follow Up']).forEach(function(s){(D.buckets[s]||[]).forEach(function(c){add(c,s);});});(D.buckets.won||[]).forEach(function(c){add(c,'won');});
+  var srows=Object.keys(sales).sort(function(a,b){return sales[b].active-sales[a].active;}).map(function(id){var v=sales[id],tot=v.active+v.won;
+    return '<tr><td>'+ocEsc(ocName(id))+'<\/td><td>'+v.active+'<\/td><td'+(v.stuck?' style="color:#ecce94"':'')+'>'+v.stuck+'<\/td><td>'+v.won+'<\/td><td><b>'+(tot?Math.round(v.won/tot*100):0)+'%<\/b><\/td><\/tr>';}).join('');
+  m.innerHTML='<div class="gm-panel gm-wide"><div style="display:flex;align-items:center;margin-bottom:12px"><div class="gm-title" style="font-size:16px;flex:1">Phân tích Pipeline<\/div><button class="btn" onclick="document.getElementById(\'pipe-an\').remove()"><i class="ti ti-x"><\/i><\/button><\/div>'
+    +'<div class="gm-sub" style="margin-bottom:8px">Theo từng stage. “Vào stage 30 ngày” và tỉ lệ chuyển đổi chỉ tính từ lúc bật theo dõi (ops-pack.sql), sẽ chính xác dần theo thời gian. “Kẹt” = số ngày kể từ lần đổi stage gần nhất.<\/div>'
+    +'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Stage<\/th><th>Hiện có<\/th><th>Vào stage 30 ngày<\/th><th>Chuyển đổi<\/th><th>Tuổi TB<\/th><th>Kẹt >7 ngày<\/th><th>Kẹt >14 ngày<\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table><\/div>'
+    +'<div class="gm-title" style="margin:16px 0 6px">Theo sale (theo bộ lọc hiện tại)<\/div><div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Đang theo<\/th><th>Kẹt >7 ngày<\/th><th>Closedeal tháng này<\/th><th>Tỉ lệ chốt<\/th><\/tr><\/thead><tbody>'+srows+'<\/tbody><\/table><\/div><\/div>';
+};
+
 // ════════════ SWITCH ACCOUNT (chỉ Manager) ════════════
 window._saveSwitchAccount=function(email,refreshToken){
   try{
@@ -3378,6 +3531,7 @@ async function initApp(user){
     if(bb)bb.style.display='inline-flex';
     var sysNav=document.getElementById('nav-system');
     if(sysNav&&(currentProfile.role==='manager'||currentProfile.role==='admin'))sysNav.style.display='flex';
+    var opsNav=document.getElementById('nav-opsc');if(opsNav&&(currentProfile.role==='manager'||currentProfile.role==='admin'))opsNav.style.display='flex';
   }
   // ── Switch account: hiện cho manager/admin/leader luôn; sale/affiliate thấy nếu có saved accounts ──
   window._canAddAccount=!!(currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader'));
@@ -5048,7 +5202,9 @@ function renderPipeline(){
     html+='<select class="fsel" style="font-size:12px;padding:7px 10px" onchange="fSale=this.value;render()"><option value="all">Tất cả sale</option>'
       +PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).map(function(p){return '<option value="'+p.id+'"'+(fSale===p.id?' selected':'')+'>'+p.full_name+'</option>';}).join('')+'</select>';
   }
+  if(isManager)html+='<button class="btn" style="font-size:12px" onclick="window._pipeAnalyze()"><i class="ti ti-chart-dots"><\/i> Phân tích<\/button>';
   html+='<\/div><div class="content" style="padding:0;overflow:auto"><div class="pipe-wrap">';
+  if(window._loadStageAt)window._loadStageAt();
   var norm=function(v){return String(v||'').replace(/\s/g,'').toLowerCase();};
   var STAGES=[
     {k:'Contacting',c:'#6366f1',d:'Đã gặp đúng người, đang trao đổi / giới thiệu'},
@@ -5140,6 +5296,7 @@ window._pipeDrawList=function(){
       +'<td>'+_potChip(c.potential)+'<\/td>'
       +'<td>'+lBadge(c.lead_status)+'<\/td>'
       +'<td style="font-size:11px;color:var(--text2);white-space:nowrap">'+(lc===null?'—':lc+'d')+'<\/td>'
+      +(won?'':(function(){var a=window._stageAge?window._stageAge(c):null;return '<td style="font-size:11px;white-space:nowrap;color:'+(a===null?'var(--text3)':a>14?'#f0907f':a>7?'#ecce94':'var(--text2)')+'">'+(a===null?'—':a+'d')+'<\/td>';})())
       +(won?'<td style="font-weight:700;color:var(--accent2)">$'+Math.round(D.wonRev[c.id]||0).toLocaleString()+'<\/td>':'')
       +'<td style="max-width:360px;font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+desc.replace(/"/g,'&quot;')+'">'+(desc||'—')+'<\/td>'
       +'<td><div style="display:flex;align-items:center;gap:6px"><div class="avatar '+saleAvClass(c.assigned_to)+'" style="width:20px;height:20px;font-size:9px">'+saleInitials(c)+'<\/div><\/div><\/td>'
@@ -5155,7 +5312,7 @@ window._pipeDrawList=function(){
     pgr+='<span class="pl-pgi">'+((pg-1)*SZ+1)+'–'+Math.min(pg*SZ,all.length)+' / '+all.length.toLocaleString()+'<\/span><\/div>';
   }
   box.innerHTML=all.length
-    ?'<table class="pl-tb"><thead><tr><th>Khách<\/th><th>Potential<\/th><th>Lead<\/th><th>Last<\/th>'+(won?'<th>Doanh thu<\/th>':'')+'<th>Ghi chú<\/th><th>Sale<\/th><th><\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table>'+pgr
+    ?'<table class="pl-tb"><thead><tr><th>Khách<\/th><th>Potential<\/th><th>Lead<\/th><th>Last<\/th>'+(won?'<th>Doanh thu<\/th>':'<th title="Số ngày kể từ lần đổi stage gần nhất">Ở stage<\/th>')+'<th>Ghi chú<\/th><th>Sale<\/th><th><\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table>'+pgr
     :'<div style="padding:26px;text-align:center;color:var(--text3);font-size:12px">Trống<\/div>';
 };
 
@@ -13087,6 +13244,7 @@ function render(){
   else if(page==='potential')m.innerHTML=renderPotential();
   else if(page==='closedeal')m.innerHTML=renderClosedeal();
   else if(page==='pipeline')m.innerHTML=renderPipeline();
+  else if(page==='opsc')m.innerHTML=renderOpsCenter();
   else if(page==='pending')m.innerHTML=renderPending();
   else if(page==='kpi'){
     m.innerHTML='<div class="topbar"><div class="topbar-title">Dashboard<\/div><\/div><div class="content"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text3)"><i class="ti ti-loader" style="animation:spin 1s linear infinite;font-size:24px"></i><\/div><\/div>';
