@@ -1868,6 +1868,16 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
   .pipe-wrap,.pipe-list,#camp-list-area,#camp-cards{touch-action:pan-y;max-height:none!important;height:auto!important}
   .pipe-list{overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch}
 }
+@media(max-width:768px){
+  html,body{height:auto!important;min-height:100%;overflow:visible!important;position:static!important;inset:auto!important;overscroll-behavior-y:auto}
+  body{overflow-x:hidden!important}
+  #app-screen{height:auto!important;min-height:100dvh}
+  .app,html[data-skin=glass] .app{height:auto!important;min-height:100dvh;overflow:visible!important;display:block}
+  .main,#main-area{overflow:visible!important;display:block!important;height:auto!important;min-height:100dvh;margin-bottom:0!important;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .content{overflow:visible!important;height:auto!important;touch-action:auto!important;overscroll-behavior:auto!important;padding-bottom:24px!important}
+  .pipe-list{overflow-x:auto!important;overflow-y:visible!important}
+  .topbar{position:sticky;top:0;z-index:40}
+}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
