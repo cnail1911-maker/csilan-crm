@@ -1844,6 +1844,11 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .oc-tl{font-size:11px;color:var(--text3)}.oc-tv{font-size:24px;font-weight:800;margin:2px 0}.oc-ts{font-size:11px;color:var(--text3)}
 .oc-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 .oc-col{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px}
+#push-banner{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10050;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--bg2);border:1px solid var(--gm-acc);box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:13px;max-width:460px;margin:0 auto}
+#push-banner>i{font-size:22px;color:var(--gm-acc)}
+#pwa-upd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10070;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:99px;background:var(--bg2);border:1px solid var(--gm-acc);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#off-bar{position:fixed;top:0;left:0;right:0;z-index:10080;text-align:center;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;background:#b3261e;color:#fff;font-size:12px}
+html,body{overscroll-behavior-y:none}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -1942,9 +1947,12 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
   // Register Service Worker for PWA - only on GitHub Pages
   if('serviceWorker' in navigator && location.hostname.includes('github.io')){
     window.addEventListener('load',function(){
+      var hadCtl=!!navigator.serviceWorker.controller;
       navigator.serviceWorker.register('/csilan-crm/sw.js')
-        .then(function(reg){console.log('SW registered:',reg.scope);})
+        .then(function(reg){console.log('SW registered:',reg.scope);setInterval(function(){reg.update().catch(function(){});},30*60*1000);})
         .catch(function(err){console.log('SW error:',err);});
+      navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl&&window._pwaUpdateToast)window._pwaUpdateToast();});
+      navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='push-nav'&&window._pushNavigate)window._pushNavigate(e.data.data);});
     });
   }
 </script>
@@ -2015,7 +2023,7 @@ body.ticker-on .app{margin-top:32px}
       <div class="nav-grp">Reports</div>
       <div class="nav-item" onclick="setPage('kpi')" id="nav-kpi"><i class="ti ti-chart-bar"></i> Dashboard</div>
       <div class="nav-item" onclick="setPage('daily')" id="nav-daily"><i class="ti ti-calendar-stats"></i> Daily</div>
-      <div class="nav-item" onclick="setPage('opsc')" id="nav-opsc" style="display:none"><i class="ti ti-activity"></i> Vận hành</div>
+      <div class="nav-item" onclick="setPage('opsc')" id="nav-opsc" style="display:none"><i class="ti ti-activity"></i> Operations</div>
       <div class="nav-grp">Team</div>
       <div class="nav-item" onclick="setPage('chat')" id="nav-chat"><i class="ti ti-messages"></i> Chat <span class="nav-badge" id="badge-chat" style="display:none">0</span></div>
       <div class="nav-item" onclick="setPage('notifications')" id="nav-notif-tab"><i class="ti ti-bell"></i> Thông báo <span class="nav-badge" id="badge-notif" style="display:none">0</span></div>
@@ -2457,12 +2465,12 @@ async function doLogout(){
 var GH_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/game-hub';
 var _gm={tab:'mine',games:null,admin:null,hist:null,mhist:null,sales:null,edit:null,etab:'prizes',mfilter:'',busy:false};
 var GM_TYPES={
-  wheel:{ico:'ti-target-arrow',name:'Vòng quay may mắn',unit:'lượt quay',desc:'Sale quay ngẫu nhiên theo trọng số; giải đã trúng sẽ không quay lại.'},
-  box:{ico:'ti-gift',name:'Chiếc hộp bí mật',unit:'lượt bốc',desc:'Mỗi giải là 1 hộp, sale bốc ngẫu nhiên; hộp đã mở sẽ biến mất.'},
-  slot:{ico:'ti-diamond',name:'Máy Jackpot',unit:'lượt quay',desc:'Mỗi lượt quay ra số điểm ngẫu nhiên từ 0 đến mức tối đa; điểm cộng dồn đến khi đạt mục tiêu nhận thưởng.'},
-  auction:{ico:'ti-gavel',name:'Đấu giá',unit:'điểm',desc:'Manager cấp điểm, sale trả giá bằng điểm cho từng phần thưởng.'}
+  wheel:{ico:'ti-target-arrow',name:'Lucky Wheel',unit:'lượt quay',desc:'Sale quay ngẫu nhiên theo trọng số; giải đã trúng sẽ không quay lại.'},
+  box:{ico:'ti-gift',name:'Secret Box',unit:'lượt bốc',desc:'Mỗi giải là 1 hộp, sale bốc ngẫu nhiên; hộp đã mở sẽ biến mất.'},
+  slot:{ico:'ti-diamond',name:'Jackpot Slot',unit:'lượt quay',desc:'Mỗi lượt quay ra số điểm ngẫu nhiên từ 0 đến mức tối đa; điểm cộng dồn đến khi đạt mục tiêu nhận thưởng.'},
+  auction:{ico:'ti-gavel',name:'Auction',unit:'điểm',desc:'Manager cấp điểm, sale trả giá bằng điểm cho từng phần thưởng.'}
 };
-var GM_STATUS={draft:'Nháp',active:'Đang chạy',closed:'Đã đóng'};
+var GM_STATUS={draft:'Draft',active:'Active',closed:'Closed'};
 function gmEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function gmIsMgr(){var r=currentProfile&&currentProfile.role;return r==='manager'||r==='admin';}
 async function ghCall(action,extra){
@@ -2488,8 +2496,8 @@ async function gmLoad(key,action,extra,assign,draw){
 }
 window.renderGamePage=async function(){
   var el=document.getElementById('game-content');if(!el||!currentProfile)return;
-  var tabs=[['mine','Game của tôi','ti-sparkles'],['history','Lịch sử','ti-history']];
-  if(gmIsMgr()){tabs.push(['manage','Quản lý','ti-settings']);tabs.push(['mhistory','Lịch sử chung','ti-list-details']);}
+  var tabs=[['mine','My games','ti-sparkles'],['history','History','ti-history']];
+  if(gmIsMgr()){tabs.push(['manage','Manage','ti-settings']);tabs.push(['mhistory','All history','ti-list-details']);}
   el.innerHTML='<div class="gm-tabs">'+tabs.map(function(t){return '<button class="gm-tab'+(_gm.tab===t[0]?' on':'')+'" onclick="gmTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"></i> '+t[1]+'</button>';}).join('')+'</div><div id="gm-body"></div>';
   var body=function(h){var b=document.getElementById('gm-body');if(b)b.innerHTML=h;};
   if(_gm.tab==='mine')gmLoad('games','my_games',{},function(r){_gm.games=r.games;},function(){body(gmMineHtml());});
@@ -2518,19 +2526,19 @@ function gmCardHtml(g){
     var left=g.type==='wheel'?(g.prizes||[]).length:(g.boxes||[]).length;
     var can=live&&g.remaining>0&&left>0;
     body='<div class="gm-play">'+art+'<div class="gm-sub" style="margin-bottom:10px">'+(g.type==='wheel'?'Còn <b>'+left+'</b> giải trên vòng quay':'Còn <b>'+left+'</b> hộp chưa mở')+'</div>'
-      +'<button class="btn gm-cta gm-big" '+(can?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> '+(g.type==='wheel'?'Vào quay':'Vào bốc hộp')+'</button>'
+      +'<button class="btn gm-cta gm-big" '+(can?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> '+(g.type==='wheel'?'Spin now':'Open boxes')+'</button>'
       +(left===0?'<div class="gm-sub" style="margin-top:8px">Đã hết phần thưởng</div>':'')+'</div>';
   }else if(g.type==='slot'){
     var sl=g.slot||{},pct=sl.target?Math.min(100,Math.round((g.score||0)/sl.target*100)):0;
-    body='<div class="gm-play"><div class="gm-art">'+gmSlotMini()+'</div><div class="gm-prog"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="margin:6px 0 10px"><b>'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target+' điểm':' điểm')+(g.reached?' <span class="gm-chip ok">Đã đạt thưởng 🎉</span>':'')+'</div>'
+    body='<div class="gm-play"><div class="gm-art">'+gmSlotMini()+'</div><div class="gm-prog"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="margin:6px 0 10px"><b>'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target+' điểm':' điểm')+(g.reached?' <span class="gm-chip ok">Reward won 🎉</span>':'')+'</div>'
       +(g.status==='closed'&&g.winner?'<div class="gm-sub" style="margin-bottom:8px">🏆 <b>'+gmEsc(g.winner.name)+'</b> đã đạt Jackpot — game kết thúc</div>':'')
-      +'<button class="btn gm-cta gm-big" '+((live&&g.remaining>0)||g.status==='closed'?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> '+(g.status==='closed'?'Xem kết quả':'Vào quay Jackpot')+'</button></div>';
+      +'<button class="btn gm-cta gm-big" '+((live&&g.remaining>0)||g.status==='closed'?'':'disabled')+' onclick="gmPlay('+g.id+')"><i class="ti ti-player-play"></i> '+(g.status==='closed'?'View result':'Play Jackpot')+'</button></div>';
   }else if(g.type==='auction'){
     body='<div class="gm-items">'+(g.items||[]).map(function(it){
       var closed=it.status==='closed';
-      var price=it.top_points!=null?('Giá cao nhất: <b>'+it.top_points+'</b>'+(it.top_is_me?' <span class="gm-chip ok">Bạn đang dẫn</span>':'')):('Khởi điểm: <b>'+it.starting_points+'</b>');
+      var price=it.top_points!=null?('Giá cao nhất: <b>'+it.top_points+'</b>'+(it.top_is_me?' <span class="gm-chip ok">You lead</span>':'')):('Khởi điểm: <b>'+it.starting_points+'</b>');
       var act=closed?('<div class="gm-sub">'+(it.winner_name?('Thắng: <b>'+gmEsc(it.winner_name)+'</b> · '+it.final_points+' điểm'+(it.winner_is_me?' 🎉':'')):'Không có người thắng')+'</div>')
-        :(live?'<div class="gm-bid"><input type="number" min="1" id="gm-bid-'+it.id+'" placeholder="Điểm" onkeydown="if(event.key===\'Enter\')gmBid('+it.id+')"><button class="btn" onclick="gmBid('+it.id+')">Đặt giá</button></div>':'');
+        :(live?'<div class="gm-bid"><input type="number" min="1" id="gm-bid-'+it.id+'" placeholder="Score" onkeydown="if(event.key===\'Enter\')gmBid('+it.id+')"><button class="btn" onclick="gmBid('+it.id+')">Place bid</button></div>':'');
       return '<div class="gm-item">'+(it.image_url?'<img class="gm-thumb" src="'+gmEsc(it.image_url)+'">':'')+'<div style="flex:1;min-width:0"><div class="gm-title" style="font-size:13px">'+gmEsc(it.label)+'</div><div class="gm-sub">'+gmEsc(it.content||'')+'</div><div class="gm-sub" style="margin-top:4px">'+price+'</div></div>'+act+'</div>';
     }).join('')+'</div>'+((g.items||[]).length?'':'<div class="gm-empty" style="padding:14px">Chưa có phần thưởng</div>');
   }
@@ -2548,14 +2556,14 @@ function gmSlotStage(g,can0){
   var n=Math.max(3,String(g.slot.max).length),last=(_gp&&_gp.last)||'',reels='';
   for(var i=0;i<n;i++){reels+='<div class="gm-reel"><span>'+(last?last.charAt(i):'0')+'</span></div>';}
   var sl=g.slot,pct=sl.target?Math.min(100,Math.round((g.score||0)/sl.target*100)):0;
-  var board=(g.board||[]).length?'<div class="gm-board"><div class="gm-sub" style="margin-bottom:6px;color:#ffd77a">🏆 Bảng điểm</div>'+g.board.map(function(b,i){return '<div class="gm-brow'+(b.me?' me':'')+'"><span style="display:flex;align-items:center;gap:8px">'+(i+1)+'. '+(window._userAvatarHtml?window._userAvatarHtml({nickname:b.name,avatar_url:b.avatar_url},24):'')+gmEsc(b.name)+'</span><b>'+b.score+'</b></div>';}).join('')+'</div>':'';
+  var board=(g.board||[]).length?'<div class="gm-board"><div class="gm-sub" style="margin-bottom:6px;color:#ffd77a">🏆 Leaderboard</div>'+g.board.map(function(b,i){return '<div class="gm-brow'+(b.me?' me':'')+'"><span style="display:flex;align-items:center;gap:8px">'+(i+1)+'. '+(window._userAvatarHtml?window._userAvatarHtml({nickname:b.name,avatar_url:b.avatar_url},24):'')+gmEsc(b.name)+'</span><b>'+b.score+'</b></div>';}).join('')+'</div>':'';
   return '<div class="gm-slotwrap"><div class="gm-slot"><div class="gm-slot-top">JACKPOT</div><div class="gm-slot-win"><div class="gm-reels" id="gm-reels">'+reels+'</div></div>'
     +'<div class="gm-slot-btns"><i></i><i></i><i></i><i></i><b></b></div>'
     +'<div class="gm-slot-res" id="gm-slot-res">'+(_gp&&_gp.lastPts!=null?'+'+_gp.lastPts+' điểm':'Kéo cần hoặc bấm QUAY')+'</div>'
     +'<div class="gm-slot-slot"></div></div>'
     +'<button class="gm-lever'+(can?'':' dis')+'" id="gm-lever" onclick="gmSlotSpin()" title="Kéo cần"><span class="gm-lever-rod"></span><span class="gm-lever-ball"></span></button></div>'
-    +'<div class="gm-slot-prog"><div class="gm-prog big"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="color:#e9d8ff;margin-top:6px;text-align:center">Điểm của bạn: <b style="font-size:18px;color:#ffd77a">'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target:'')+(g.reached?' · <b style="color:#93d5ab">Đã đạt thưởng 🎉</b>':'')+(sl.reward&&sl.reward.label?'<br>Phần thưởng: <b>'+gmEsc(sl.reward.label)+'</b>':'')+(sl.reward&&sl.reward.image_url?'<br><img class="gm-prize-img" style="max-height:90px" src="'+gmEsc(sl.reward.image_url)+'">':'')+(g.status==='closed'?'<br><b style="color:#f0907f">Game đã kết thúc'+(g.winner?' — '+gmEsc(g.winner.name)+' thắng':'')+'</b>':'')+'</div></div>'
-    +'<div style="text-align:center;margin-top:16px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSlotSpin()"><i class="ti ti-player-play"></i> '+(g.status==='closed'?'ĐÃ KẾT THÚC':g.remaining>0?'QUAY':'HẾT LƯỢT')+'</button></div>'+board;
+    +'<div class="gm-slot-prog"><div class="gm-prog big"><i style="width:'+pct+'%"></i></div><div class="gm-sub" style="color:#e9d8ff;margin-top:6px;text-align:center">Điểm của bạn: <b style="font-size:18px;color:#ffd77a">'+(g.score||0)+'</b>'+(sl.target?' / '+sl.target:'')+(g.reached?' · <b style="color:#93d5ab">Reward won 🎉</b>':'')+(sl.reward&&sl.reward.label?'<br>Phần thưởng: <b>'+gmEsc(sl.reward.label)+'</b>':'')+(sl.reward&&sl.reward.image_url?'<br><img class="gm-prize-img" style="max-height:90px" src="'+gmEsc(sl.reward.image_url)+'">':'')+(g.status==='closed'?'<br><b style="color:#f0907f">Game ended'+(g.winner?' — '+gmEsc(g.winner.name)+' thắng':'')+'</b>':'')+'</div></div>'
+    +'<div style="text-align:center;margin-top:16px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSlotSpin()"><i class="ti ti-player-play"></i> '+(g.status==='closed'?'GAME ENDED':g.remaining>0?'SPIN':'NO SPINS LEFT')+'</button></div>'+board;
 }
 window.gmSlotSpin=async function(){
   if(!_gp||_gp.busy||_gp.g.type!=='slot')return;var g=_gp.g;if(g.remaining<=0)return;_gp.busy=true;
@@ -2627,10 +2635,10 @@ function gmEndModal(g){
   var w=g.winner||{},rw=(g.slot&&g.slot.reward)||{};
   var av=window._userAvatarHtml?window._userAvatarHtml({nickname:w.name,avatar_url:w.avatar_url},64):'';
   var m=document.createElement('div');m.className='gm-modal gm-top';
-  m.innerHTML='<div class="gm-panel gm-reveal"><div style="font-size:42px">🏁</div><div style="font-size:20px;font-weight:800;color:var(--gm-acc);margin:6px 0">Game đã kết thúc</div>'
+  m.innerHTML='<div class="gm-panel gm-reveal"><div style="font-size:42px">🏁</div><div style="font-size:20px;font-weight:800;color:var(--gm-acc);margin:6px 0">Game ended</div>'
     +(w.name?'<div style="display:flex;justify-content:center;margin:10px 0">'+av+'</div><div><b>'+gmEsc(w.name)+'</b> đã đạt Jackpot'+(w.score?' ('+w.score+' điểm)':'')+'</div>':'<div>Đã có người đạt Jackpot.</div>')
     +(rw.label?'<div style="margin-top:10px;color:var(--text2)">Phần thưởng: <b>'+gmEsc(rw.label)+'</b></div>':'')+(rw.image_url?'<img class="gm-prize-img" src="'+gmEsc(rw.image_url)+'">':'')
-    +'<button class="btn gm-cta" style="margin-top:16px" id="gm-end-ok">Đã hiểu</button></div>';
+    +'<button class="btn gm-cta" style="margin-top:16px" id="gm-end-ok">Got it</button></div>';
   document.body.appendChild(m);m.querySelector('#gm-end-ok').onclick=function(){m.remove();};
 }
 async function gmSlotPoll(){
@@ -2650,14 +2658,14 @@ function gmDrawPlay(){
   var stage='';
   if(g.type==='slot'){stage=gmSlotStage(g,can);}
   else if(g.type==='wheel'){
-    stage=gmWheelSvg(g.prizes,_gp.rot)+'<div style="text-align:center;margin-top:22px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSpin()"><i class="ti ti-player-play"></i> '+(g.remaining>0?'QUAY':'HẾT LƯỢT')+'</button></div>';
+    stage=gmWheelSvg(g.prizes,_gp.rot)+'<div style="text-align:center;margin-top:22px"><button class="btn gm-cta gm-huge" '+(can?'':'disabled')+' onclick="gmSpin()"><i class="ti ti-player-play"></i> '+(g.remaining>0?'SPIN':'NO SPINS LEFT')+'</button></div>';
   }else{
     stage='<div class="gm-boxgrid">'+g.boxes.map(function(b,i){return '<button class="gm-bigbox" '+(can?'':'disabled')+' onclick="gmDraw('+i+',this)">'+gmBoxSvg(b.id,'f')+'</button>';}).join('')+'</div>'
       +(left===0?'<div class="gm-empty">Đã hết hộp</div>':'');
   }
   o.innerHTML='<div class="gm-full-top"><div><div class="gm-full-title"><i class="ti '+T.ico+'"></i> '+gmEsc(g.title)+'</div><div class="gm-sub">'+(g.type==='slot'?(g.slot.target?'Mục tiêu '+g.slot.target+' điểm · mỗi lượt 0–'+g.slot.max:'Mỗi lượt 0–'+g.slot.max):g.type==='wheel'?'Còn '+left+' giải':'Còn '+left+' hộp')+'</div></div>'
     +'<div class="gm-credit'+(g.remaining>0?' has':'')+'" style="font-size:13px"><b style="font-size:20px">'+g.remaining+'</b> '+T.unit+' còn lại</div>'
-    +'<button class="btn" onclick="gmClosePlay()" style="margin-left:12px"><i class="ti ti-x"></i> Đóng</button></div><div class="gm-full-stage">'+stage+'</div>';
+    +'<button class="btn" onclick="gmClosePlay()" style="margin-left:12px"><i class="ti ti-x"></i> Close</button></div><div class="gm-full-stage">'+stage+'</div>';
 }
 window.gmSpin=async function(){
   if(!_gp||_gp.busy)return;var g=_gp.g;_gp.busy=true;
@@ -2709,16 +2717,16 @@ function gmReveal(prize,title,onClose){
   m.onclick=function(e){if(e.target===m)close();};
   m.innerHTML='<div class="gm-panel gm-reveal"><div class="gm-sub">'+gmEsc(title)+'</div>'+(prize.image_url?'<img src="'+gmEsc(prize.image_url)+'" class="gm-prize-img">':'<div style="font-size:54px;margin:8px 0">🎁</div>')
     +'<div style="font-size:24px;font-weight:800;color:var(--gm-acc)">'+gmEsc(prize.label)+'</div>'+(prize.content?'<div style="margin-top:8px;color:var(--text2)">'+gmEsc(prize.content)+'</div>':'')
-    +'<button class="btn gm-cta" style="margin-top:18px" id="gm-rv-ok">Tiếp tục</button></div>';
+    +'<button class="btn gm-cta" style="margin-top:18px" id="gm-rv-ok">Continue</button></div>';
   document.body.appendChild(m);
   var ok=m.querySelector('#gm-rv-ok');ok.onclick=close;ok.focus();
 }
 
 // ───────── Lịch sử ─────────
-var GM_ACT={join:['Được thêm vào game','ti-user-plus'],grant:['Được cấp','ti-plus'],revoke:['Bị thu hồi','ti-minus'],spin:['Quay trúng','ti-target-arrow'],draw:['Mở hộp','ti-gift'],bid:['Đặt giá','ti-gavel'],win:['Thắng đấu giá','ti-trophy'],close:['Chốt phiên','ti-lock'],reset:['Đặt lại','ti-refresh'],slot:['Quay Jackpot','ti-diamond'],jackpot:['ĐẠT JACKPOT','ti-trophy']};
+var GM_ACT={join:['Được thêm vào game','ti-user-plus'],grant:['Được cấp','ti-plus'],revoke:['Bị thu hồi','ti-minus'],spin:['Quay trúng','ti-target-arrow'],draw:['Mở hộp','ti-gift'],bid:['Place bid','ti-gavel'],win:['Thắng đấu giá','ti-trophy'],close:['Chốt phiên','ti-lock'],reset:['Đặt lại','ti-refresh'],slot:['Quay Jackpot','ti-diamond'],jackpot:['ĐẠT JACKPOT','ti-trophy']};
 function gmHistHtml(rows,showUser){
   if(!rows||!rows.length)return '<div class="gm-empty">Chưa có lịch sử.</div>';
-  return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Thời gian</th>'+(showUser?'<th>Sale</th>':'')+'<th>Game</th><th>Sự kiện</th><th>Kết quả</th></tr></thead><tbody>'+rows.map(function(h){
+  return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Time</th>'+(showUser?'<th>Sale</th>':'')+'<th>Game</th><th>Event</th><th>Result</th></tr></thead><tbody>'+rows.map(function(h){
     var A=GM_ACT[h.action]||[h.action,'ti-point'];
     var unit=(GM_TYPES[h.game_type]||{}).unit||'';
     var res=h.prize_label?('<b>'+gmEsc(h.prize_label)+'</b>'+(h.prize_content?'<div class="gm-sub">'+gmEsc(h.prize_content)+'</div>':''))
@@ -2732,13 +2740,13 @@ function gmHistHtml(rows,showUser){
 }
 function gmFilterHist(){var q=(_gm.mfilter||'').toLowerCase();return (_gm.mhist||[]).filter(function(h){return !q||((h.user_name||'')+' '+(h.game_title||'')+' '+(h.prize_label||'')).toLowerCase().indexOf(q)>=0;});}
 function gmMHistHtml(){
-  return '<div style="margin-bottom:10px;display:flex;gap:8px"><input class="gm-in" placeholder="Lọc theo sale / game / giải thưởng…" value="'+gmEsc(_gm.mfilter||'')+'" oninput="_gm.mfilter=this.value;document.getElementById(\'gm-mh\').innerHTML=gmHistHtml(gmFilterHist(),true)"><button class="btn btn-danger" style="white-space:nowrap" onclick="gmResetHistory(0)"><i class="ti ti-trash"></i> Reset lịch sử</button></div><div id="gm-mh">'+gmHistHtml(gmFilterHist(),true)+'</div>';
+  return '<div style="margin-bottom:10px;display:flex;gap:8px"><input class="gm-in" placeholder="Lọc theo sale / game / giải thưởng…" value="'+gmEsc(_gm.mfilter||'')+'" oninput="_gm.mfilter=this.value;document.getElementById(\'gm-mh\').innerHTML=gmHistHtml(gmFilterHist(),true)"><button class="btn btn-danger" style="white-space:nowrap" onclick="gmResetHistory(0)"><i class="ti ti-trash"></i> Reset history</button></div><div id="gm-mh">'+gmHistHtml(gmFilterHist(),true)+'</div>';
 }
 
 // ───────── Manager: quản lý game ─────────
 function gmManageHtml(){
   var gs=_gm.admin||[];
-  var top='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div class="gm-sub">'+gs.length+' game</div><button class="btn gm-cta" onclick="gmNewGame()"><i class="ti ti-plus"></i> Tạo game</button></div>';
+  var top='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div class="gm-sub">'+gs.length+' game</div><button class="btn gm-cta" onclick="gmNewGame()"><i class="ti ti-plus"></i> Create game</button></div>';
   if(!gs.length)return top+'<div class="gm-empty">Chưa có game nào. Bấm “Tạo game” để bắt đầu.</div>';
   return top+'<div class="gm-grid">'+gs.map(function(g){
     var T=GM_TYPES[g.type]||{ico:'ti-trophy',name:g.type};
@@ -2748,11 +2756,11 @@ function gmManageHtml(){
 }
 window.gmNewGame=function(){
   var m=document.createElement('div');m.className='gm-modal';m.id='gm-new';m.onclick=function(e){if(e.target===m)m.remove();};
-  m.innerHTML='<div class="gm-panel" style="width:min(520px,94vw)"><div class="gm-title" style="font-size:16px;margin-bottom:12px">Tạo game mới</div>'
+  m.innerHTML='<div class="gm-panel" style="width:min(520px,94vw)"><div class="gm-title" style="font-size:16px;margin-bottom:12px">New game</div>'
     +'<div class="gm-types">'+Object.keys(GM_TYPES).map(function(k,i){var T=GM_TYPES[k];return '<label class="gm-type"><input type="radio" name="gm-type" value="'+k+'"'+(i===0?' checked':'')+'><div class="gm-ico"><i class="ti '+T.ico+'"></i></div><div><b>'+T.name+'</b><div class="gm-sub">'+T.desc+'</div></div></label>';}).join('')+'</div>'
-    +'<label class="gm-lb">Tên game</label><input class="gm-in" id="gm-n-title" placeholder="VD: Vòng quay tháng 12" onkeydown="if(event.key===\'Enter\')gmCreateGame()">'
-    +'<label class="gm-lb">Mô tả (tuỳ chọn)</label><input class="gm-in" id="gm-n-desc">'
-    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="document.getElementById(\'gm-new\').remove()">Huỷ</button><button class="btn gm-cta" onclick="gmCreateGame()">Tạo</button></div></div>';
+    +'<label class="gm-lb">Game name</label><input class="gm-in" id="gm-n-title" placeholder="VD: Vòng quay tháng 12" onkeydown="if(event.key===\'Enter\')gmCreateGame()">'
+    +'<label class="gm-lb">Description (optional)</label><input class="gm-in" id="gm-n-desc">'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="document.getElementById(\'gm-new\').remove()">Cancel</button><button class="btn gm-cta" onclick="gmCreateGame()">Create</button></div></div>';
   document.body.appendChild(m);document.getElementById('gm-n-title').focus();
 };
 window.gmCreateGame=async function(){
@@ -2777,26 +2785,26 @@ window.gmEtab=async function(t){_gm.etab=t;gmDrawEdit();if(t==='history'){var h=
 function gmDrawEdit(){
   var m=document.getElementById('gm-edit');if(!m||!_gm.edit)return;
   var e=_gm.edit,g=e.game,T=GM_TYPES[g.type]||{};
-  var tabs=[['prizes','Giải thưởng ('+e.prizes.length+')'],['players','Người chơi ('+e.players.length+')'],['history','Lịch sử']];
+  var tabs=[['prizes','Prizes ('+e.prizes.length+')'],['players','Players ('+e.players.length+')'],['history','History']];
   if(g.type==='slot')tabs.shift();
   var once=!(g.config&&g.config.once===false);
   var head='<div class="gm-head" style="margin-bottom:12px"><div class="gm-ico"><i class="ti '+T.ico+'"></i></div><div style="min-width:0;flex:1"><input class="gm-in" id="gm-e-title" value="'+gmEsc(g.title)+'" style="font-weight:700" onchange="gmSaveGame()"><div class="gm-sub" style="margin-top:4px">'+T.name+'</div></div>'
     +'<select class="gm-in" id="gm-e-status" style="width:130px" onchange="gmSaveGame()">'+Object.keys(GM_STATUS).map(function(k){return '<option value="'+k+'"'+(g.status===k?' selected':'')+'>'+GM_STATUS[k]+'</option>';}).join('')+'</select>'
     +'<button class="btn" onclick="gmCloseEdit()"><i class="ti ti-x"></i></button></div>'
-    +(g.type==='auction'?'<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap"><span class="gm-sub">Hạn đấu giá</span><input class="gm-in" type="datetime-local" id="gm-e-ends" style="width:220px" value="'+(g.ends_at?new Date(new Date(g.ends_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'')+'" onchange="gmSaveGame()"><span class="gm-sub">Bước giá tối thiểu</span><input class="gm-in" type="number" min="1" id="gm-e-step" style="width:80px" value="'+((g.config&&g.config.min_step)||1)+'" onchange="gmSaveGame()"></div>':'')
+    +(g.type==='auction'?'<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap"><span class="gm-sub">Auction deadline</span><input class="gm-in" type="datetime-local" id="gm-e-ends" style="width:220px" value="'+(g.ends_at?new Date(new Date(g.ends_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'')+'" onchange="gmSaveGame()"><span class="gm-sub">Min bid step</span><input class="gm-in" type="number" min="1" id="gm-e-step" style="width:80px" value="'+((g.config&&g.config.min_step)||1)+'" onchange="gmSaveGame()"></div>':'')
     +(g.type==='slot'?gmSlotCfgHtml(g):'')
-    +(g.type==='wheel'?'<label class="gm-pick" style="margin-bottom:10px"><input type="checkbox" id="gm-e-once"'+(once?' checked':'')+' onchange="gmSaveGame()"> Mỗi giải chỉ trúng 1 lần (giải đã trúng biến khỏi vòng quay)</label>':'')
-    +(g.status==='draft'?'<div class="gm-note">Game đang ở trạng thái <b>Nháp</b> — sale chưa thấy. Thêm giải thưởng, thêm sale, cấp lượt xong thì đổi sang <b>Đang chạy</b> (ô góc phải).</div>':'')
+    +(g.type==='wheel'?'<label class="gm-pick" style="margin-bottom:10px"><input type="checkbox" id="gm-e-once"'+(once?' checked':'')+' onchange="gmSaveGame()"> Each prize can be won only once (won prizes leave the wheel)</label>':'')
+    +(g.status==='draft'?'<div class="gm-note">Game đang ở trạng thái <b>Draft</b> — sale chưa thấy. Thêm giải thưởng, thêm sale, cấp lượt xong thì đổi sang <b>Active</b> (ô góc phải).</div>':'')
     +'<div class="gm-tabs" style="margin-bottom:12px">'+tabs.map(function(t){return '<button class="gm-tab'+(_gm.etab===t[0]?' on':'')+'" onclick="gmEtab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
-  var body=_gm.etab==='prizes'?gmPrizesHtml(e):_gm.etab==='players'?gmPlayersHtml(e):'<div style="margin-bottom:10px;text-align:right"><button class="btn btn-danger" onclick="gmResetHistory('+g.id+')"><i class="ti ti-trash"></i> Reset lịch sử game này</button></div>'+gmHistHtml(e.hist,true);
-  m.innerHTML='<div class="gm-panel gm-wide">'+head+'<div id="gm-e-body">'+body+'</div><div style="margin-top:16px;text-align:right"><button class="btn btn-danger" onclick="gmDeleteGame()"><i class="ti ti-trash"></i> Xoá game</button></div></div>';
+  var body=_gm.etab==='prizes'?gmPrizesHtml(e):_gm.etab==='players'?gmPlayersHtml(e):'<div style="margin-bottom:10px;text-align:right"><button class="btn btn-danger" onclick="gmResetHistory('+g.id+')"><i class="ti ti-trash"></i> Reset game history</button></div>'+gmHistHtml(e.hist,true);
+  m.innerHTML='<div class="gm-panel gm-wide">'+head+'<div id="gm-e-body">'+body+'</div><div style="margin-top:16px;text-align:right"><button class="btn btn-danger" onclick="gmDeleteGame()"><i class="ti ti-trash"></i> Delete game</button></div></div>';
 }
 function gmSlotCfgHtml(g){
   var c=g.config||{},rt=c.reward_type||'item';
-  var img=c.reward_image_url?'<img class="gm-thumb" style="width:44px;height:44px" src="'+gmEsc(c.reward_image_url)+'"><button class="btn" onclick="gmRemoveRewardImg()" title="Xoá ảnh"><i class="ti ti-photo-off"></i></button>':'<label class="btn" style="cursor:pointer"><i class="ti ti-photo-up"></i> Ảnh<input type="file" accept="image/*" hidden onchange="gmUploadRewardImg(this)"></label>';
-  return '<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Điểm tối đa mỗi lượt</span><input class="gm-in sm" type="number" min="1" id="gm-e-max" style="width:90px" value="'+(c.max_points||100)+'" onchange="gmSaveGame()"><span>Mục tiêu</span><input class="gm-in sm" type="number" min="1" id="gm-e-target" style="width:100px" value="'+(c.target||'')+'" placeholder="VD: 300" onchange="gmSaveGame()"></div>'
-   +'<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Phần thưởng</span><select class="gm-in sm" id="gm-e-rtype" style="width:130px" onchange="gmSaveGame()"><option value="usd"'+(rt==='usd'?' selected':'')+'>Tiền ($)</option><option value="vnd"'+(rt==='vnd'?' selected':'')+'>Tiền (đ)</option><option value="item"'+(rt==='item'?' selected':'')+'>Hiện vật</option></select>'
-   +(rt==='item'?'<input class="gm-in sm" id="gm-e-rname" style="width:220px" placeholder="Tên hiện vật" value="'+gmEsc(c.reward_name||c.reward||'')+'" onchange="gmSaveGame()">'+img
+  var img=c.reward_image_url?'<img class="gm-thumb" style="width:44px;height:44px" src="'+gmEsc(c.reward_image_url)+'"><button class="btn" onclick="gmRemoveRewardImg()" title="Xoá ảnh"><i class="ti ti-photo-off"></i></button>':'<label class="btn" style="cursor:pointer"><i class="ti ti-photo-up"></i> Image<input type="file" accept="image/*" hidden onchange="gmUploadRewardImg(this)"></label>';
+  return '<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Max points per spin</span><input class="gm-in sm" type="number" min="1" id="gm-e-max" style="width:90px" value="'+(c.max_points||100)+'" onchange="gmSaveGame()"><span>Target</span><input class="gm-in sm" type="number" min="1" id="gm-e-target" style="width:100px" value="'+(c.target||'')+'" placeholder="VD: 300" onchange="gmSaveGame()"></div>'
+   +'<div class="gm-note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Reward</span><select class="gm-in sm" id="gm-e-rtype" style="width:130px" onchange="gmSaveGame()"><option value="usd"'+(rt==='usd'?' selected':'')+'>Cash ($)</option><option value="vnd"'+(rt==='vnd'?' selected':'')+'>Cash (đ)</option><option value="item"'+(rt==='item'?' selected':'')+'>Item</option></select>'
+   +(rt==='item'?'<input class="gm-in sm" id="gm-e-rname" style="width:220px" placeholder="Item name" value="'+gmEsc(c.reward_name||c.reward||'')+'" onchange="gmSaveGame()">'+img
      :'<input class="gm-in sm" type="number" min="0" id="gm-e-ramt" style="width:150px" placeholder="'+(rt==='usd'?'1000':'1000000')+'" value="'+(c.reward_amount||'')+'" onchange="gmSaveGame()"><b>'+(c.reward_amount?(rt==='usd'?'$'+Number(c.reward_amount).toLocaleString('en-US'):Number(c.reward_amount).toLocaleString('en-US')+' đ'):'')+'</b>')+'</div>';
 }
 window.gmUploadRewardImg=async function(inp){
@@ -2829,7 +2837,7 @@ window.gmDeleteGame=async function(){
 // — Giải thưởng (tự lưu khi sửa, không tải lại) —
 function gmPrizesHtml(e){
   var t=e.game.type;
-  var th='<th>Ảnh</th><th>Tên giải</th><th>Nội dung / mô tả</th>'+(t==='wheel'?'<th>Trọng số</th><th>Còn lại</th>':'')+(t==='auction'?'<th>Điểm khởi điểm</th>':'')+'<th></th>';
+  var th='<th>Image</th><th>Prize</th><th>Details</th>'+(t==='wheel'?'<th>Weight</th><th>Stock</th>':'')+(t==='auction'?'<th>Starting points</th>':'')+'<th></th>';
   var rows=e.prizes.map(function(p){
     var extra=t==='wheel'?'<td><input class="gm-in sm" type="number" step="0.1" min="0" onchange="gmAutoSave(this)" data-f="weight" value="'+p.weight+'"></td><td><input class="gm-in sm" type="number" min="0" onchange="gmAutoSave(this)" data-f="stock" placeholder="∞" value="'+(p.stock==null?'':p.stock)+'"></td>'
       :t==='auction'?'<td><input class="gm-in sm" type="number" min="1" onchange="gmAutoSave(this)" data-f="starting_points" value="'+(p.starting_points==null?'':p.starting_points)+'"></td>':'';
@@ -2841,7 +2849,7 @@ function gmPrizesHtml(e){
   }).join('');
   var note=t==='wheel'?'Trọng số càng lớn càng dễ trúng. “Còn lại” để trống = không giới hạn. Mọi ô tự lưu khi bạn nhập xong.':t==='box'?'Mỗi giải là 1 hộp. Sale bốc ngẫu nhiên, hộp đã mở sẽ biến mất. Mọi ô tự lưu.':'Mỗi giải là 1 phiên đấu giá. Bấm biểu tượng búa để chốt người thắng (trừ điểm người thắng). Mọi ô tự lưu.';
   return '<div class="gm-sub" style="margin-bottom:8px">'+note+'</div><div class="gm-tblwrap"><table class="gm-tbl gm-edtbl"><thead><tr>'+th+'</tr></thead><tbody>'+rows+'</tbody></table></div>'
-    +'<div style="margin-top:10px;display:flex;gap:8px"><button class="btn gm-cta" onclick="gmAddPrize()"><i class="ti ti-plus"></i> Thêm giải thưởng</button>'+((t==='box'||t==='wheel')?'<button class="btn" onclick="gmResetPrizes()"><i class="ti ti-refresh"></i> Đặt lại '+(t==='box'?'tất cả hộp':'giải đã trúng')+'</button>':'')+'</div>';
+    +'<div style="margin-top:10px;display:flex;gap:8px"><button class="btn gm-cta" onclick="gmAddPrize()"><i class="ti ti-plus"></i> Add prize</button>'+((t==='box'||t==='wheel')?'<button class="btn" onclick="gmResetPrizes()"><i class="ti ti-refresh"></i> Đặt lại '+(t==='box'?'tất cả hộp':'giải đã trúng')+'</button>':'')+'</div>';
 }
 window.gmAddPrize=async function(){
   var r=await ghCall('save_prize',{game_id:_gm.edit.game.id,label:'Giải thưởng mới',content:'',sort_order:_gm.edit.prizes.length});
@@ -2896,13 +2904,13 @@ function gmPlayersHtml(e){
   var avail=(_gm.sales||[]).filter(function(s){return !have[s.id];});
   var rows=e.players.map(function(p){
     return '<tr data-uid="'+p.user_id+'"><td><b>'+gmEsc(p.name||'—')+'</b></td><td>'+p.credits+'</td><td>'+p.used+'</td><td><b>'+(p.credits-p.used)+'</b></td>'+(e.game.type==='slot'?'<td><b>'+(p.score||0)+'</b>'+(p.reached_at?' <span class="gm-chip ok">Đạt</span>':'')+'</td>':'')
-      +'<td style="white-space:nowrap"><input class="gm-in sm" type="number" placeholder="±'+T.unit+'" style="width:90px" onkeydown="if(event.key===\'Enter\')gmGrant(\''+p.user_id+'\',this)"> <button class="btn" onclick="gmGrant(\''+p.user_id+'\',this)">Cấp</button> <button class="btn btn-danger" title="Bỏ khỏi game" onclick="gmRemovePlayer(\''+p.user_id+'\')"><i class="ti ti-user-minus"></i> Xóa</button></td></tr>';
+      +'<td style="white-space:nowrap"><input class="gm-in sm" type="number" placeholder="±'+T.unit+'" style="width:90px" onkeydown="if(event.key===\'Enter\')gmGrant(\''+p.user_id+'\',this)"> <button class="btn" onclick="gmGrant(\''+p.user_id+'\',this)">Grant</button> <button class="btn btn-danger" title="Bỏ khỏi game" onclick="gmRemovePlayer(\''+p.user_id+'\')"><i class="ti ti-user-minus"></i> Remove</button></td></tr>';
   }).join('');
-  var resetAll=e.game.type==='slot'&&e.players.length?'<div style="margin-bottom:10px"><button class="btn" onclick="gmResetScore()"><i class="ti ti-refresh"></i> Đặt lại điểm tất cả</button></div>':'';
-  var bulk=resetAll+(e.players.length?'<div class="gm-note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Cấp cho TẤT CẢ người chơi:</b><input class="gm-in sm" type="number" id="gm-all-n" placeholder="±'+T.unit+'" style="width:110px" onkeydown="if(event.key===\'Enter\')gmGrantAll()"><button class="btn gm-cta" onclick="gmGrantAll()">Cấp cho tất cả</button></div>':'');
-  var picker=avail.length?'<div class="gm-picker"><div class="gm-sub" style="margin-bottom:6px">Thêm sale vào game</div><div class="gm-chips">'+avail.map(function(s){return '<label class="gm-pick"><input type="checkbox" value="'+s.id+'"> '+gmEsc(s.nickname||s.full_name)+'</label>';}).join('')+'</div><button class="btn gm-cta" style="margin-top:8px" onclick="gmAddPlayers()">Thêm đã chọn</button></div>':'<div class="gm-sub">Tất cả sale đã có trong game.</div>';
-  return bulk+'<div class="gm-sub" style="margin-bottom:8px">Cấp (số dương) hoặc thu hồi (số âm) '+T.unit+' trực tiếp. Mỗi lần cấp đều ghi vào lịch sử.</div>'
-    +(rows?'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Sale</th><th>Đã cấp</th><th>Đã dùng</th><th>Còn</th>'+(e.game.type==='slot'?'<th>Điểm</th>':'')+'<th>Cấp thêm '+T.unit+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="gm-empty" style="padding:14px">Chưa có sale nào trong game.</div>')+picker;
+  var resetAll=e.game.type==='slot'&&e.players.length?'<div style="margin-bottom:10px"><button class="btn" onclick="gmResetScore()"><i class="ti ti-refresh"></i> Reset all scores</button></div>':'';
+  var bulk=resetAll+(e.players.length?'<div class="gm-note" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Grant to ALL players:</b><input class="gm-in sm" type="number" id="gm-all-n" placeholder="±'+T.unit+'" style="width:110px" onkeydown="if(event.key===\'Enter\')gmGrantAll()"><button class="btn gm-cta" onclick="gmGrantAll()">Grant to all</button></div>':'');
+  var picker=avail.length?'<div class="gm-picker"><div class="gm-sub" style="margin-bottom:6px">Add sales to game</div><div class="gm-chips">'+avail.map(function(s){return '<label class="gm-pick"><input type="checkbox" value="'+s.id+'"> '+gmEsc(s.nickname||s.full_name)+'</label>';}).join('')+'</div><button class="btn gm-cta" style="margin-top:8px" onclick="gmAddPlayers()">Add selected</button></div>':'<div class="gm-sub">Tất cả sale đã có trong game.</div>';
+  return bulk+'<div class="gm-sub" style="margin-bottom:8px">Grant (số dương) hoặc thu hồi (số âm) '+T.unit+' trực tiếp. Mỗi lần cấp đều ghi vào lịch sử.</div>'
+    +(rows?'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Sale</th><th>Granted</th><th>Used</th><th>Left</th>'+(e.game.type==='slot'?'<th>Score</th>':'')+'<th>Cấp thêm '+T.unit+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="gm-empty" style="padding:14px">Chưa có sale nào trong game.</div>')+picker;
 }
 window.gmAddPlayers=async function(){
   var ids=[].map.call(document.querySelectorAll('#gm-e-body .gm-pick input:checked'),function(i){return i.value;});
@@ -2961,14 +2969,14 @@ window.ocList=function(title,rows,kind){
   var old=document.getElementById('oc-list');if(old)old.remove();
   var m=document.createElement('div');m.id='oc-list';m.className='gm-modal';m.style.zIndex=10020;m.onclick=function(e){if(e.target===m)m.remove();};
   var tot=0;rows.forEach(function(x){tot+=Number(x.due!=null?x.due:x.total)||0;});
-  var body=rows.length?'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr>'+(kind==='cust'?'<th>Khách<\/th><th>Stage<\/th><th>Ở stage<\/th><th>Sale<\/th>':'<th>Đơn<\/th><th>Ngày<\/th><th>Sale<\/th><th>'+(rows[0].due!=null?'Còn nợ':'Tổng')+'<\/th>')+'<\/tr><\/thead><tbody>'
+  var body=rows.length?'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr>'+(kind==='cust'?'<th>Customer<\/th><th>Stage<\/th><th>In stage<\/th><th>Sale<\/th>':'<th>Invoice<\/th><th>Date<\/th><th>Sale<\/th><th>'+(rows[0].due!=null?'Balance due':'Total')+'<\/th>')+'<\/tr><\/thead><tbody>'
     +rows.map(function(x){
       if(kind==='cust')return '<tr class="oc-click" onclick="ocOpenCust('+(typeof x.id==='number'?x.id:"'"+x.id+"'")+')"><td><b>'+ocEsc(x.name)+'<\/b><\/td><td>'+ocEsc(x.stage||'')+'<\/td><td>'+x.days+' ngày<\/td><td>'+ocEsc(x.sale||'')+'<\/td><\/tr>';
       return '<tr class="oc-click" onclick="ocOpenInvId('+(typeof x.id==='number'?x.id:"'"+x.id+"'")+')"><td style="font-family:monospace">'+ocEsc(x.invoice_no||'(chưa có mã)')+(x.status?' <span class="gm-chip '+(x.status==='approved'?'ok':'draft')+'">'+ocEsc(x.status)+'<\/span>':'')+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale||'')+'<\/td><td><b>'+ocMoney(x.due!=null?x.due:x.total)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>':'<div class="gm-empty">Trống<\/div>';
   m.innerHTML='<div class="gm-panel gm-wide"><div style="display:flex;align-items:center;margin-bottom:6px"><div class="gm-title" style="font-size:16px;flex:1">'+ocEsc(title)+'<\/div><button class="btn" onclick="document.getElementById(\'oc-list\').remove()"><i class="ti ti-x"><\/i><\/button><\/div><div class="gm-sub" style="margin-bottom:10px">'+rows.length+' mục'+(kind==='cust'?'':' · '+ocMoney(tot))+' · bấm vào dòng để mở trực tiếp<\/div>'+body+'<\/div>';
   document.body.appendChild(m);
 };
-window.ocPendingClick=function(){var rs=_oc.reports||[],cur=rs.filter(function(r){return r.report_date===(_oc.sel||(rs[0]&&rs[0].report_date));})[0];var L=cur&&cur.data.lists&&cur.data.lists.pending;if(L&&L.length)ocList('Đơn chờ duyệt (khách chờ duyệt: bấm “Chờ duyệt” ở menu)',L);else setPage('pending');};
+window.ocPendingClick=function(){var rs=_oc.reports||[],cur=rs.filter(function(r){return r.report_date===(_oc.sel||(rs[0]&&rs[0].report_date));})[0];var L=cur&&cur.data.lists&&cur.data.lists.pending;if(L&&L.length)ocList('Pending invoices (khách chờ duyệt: bấm “Chờ duyệt” ở menu)',L);else setPage('pending');};
 window.ocRepList=function(key,title,saleId,kind){
   var rs=_oc.reports||[],cur=rs.filter(function(r){return r.report_date===(_oc.sel||(rs[0]&&rs[0].report_date));})[0];if(!cur)return;
   var L=(key==='outstanding'?cur.data.outstanding.list:(cur.data.lists||{})[key])||[];
@@ -2977,12 +2985,12 @@ window.ocRepList=function(key,title,saleId,kind){
 };
 window.renderOpsCenter=function(){
   setTimeout(ocLoad,0);
-  return '<div class="topbar"><div class="topbar-title">Vận hành<\/div><\/div><div class="content"><div class="gm-tabs" id="oc-tabs"><\/div><div id="oc-body"><\/div><\/div>';
+  return '<div class="topbar"><div class="topbar-title">Operations<\/div><\/div><div class="content"><div class="gm-tabs" id="oc-tabs"><\/div><div id="oc-body"><\/div><\/div>';
 };
 window.ocTab=function(t){_oc.tab=t;ocLoad();};
 async function ocLoad(){
   var tb=document.getElementById('oc-tabs'),b=document.getElementById('oc-body');if(!tb||!b)return;
-  tb.innerHTML=[['report','Báo cáo ngày','ti-report'],['recon','Đối soát','ti-arrows-diff'],['audit','Nhật ký','ti-history']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
+  tb.innerHTML=[['report','Daily report','ti-report'],['recon','Reconciliation','ti-arrows-diff'],['audit','Audit log','ti-history']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
   if(_oc.tab==='report'){
     if(!_oc.reports){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r=await sb.from('daily_reports').select('*').order('report_date',{ascending:false}).limit(30);if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.reports=r.data||[];}
     b.innerHTML=ocReportHtml();
@@ -3008,37 +3016,37 @@ function ocReportHtml(){
   var rs=_oc.reports||[];
   var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động tạo lúc 8:00 sáng (giờ VN). Số 24h tính theo 24 giờ gần nhất tại thời điểm chạy.<\/div>'
     +(rs.length?'<select class="fsel" onchange="_oc.sel=this.value;document.getElementById(\'oc-body\').innerHTML=ocReportHtml()">'+rs.map(function(r){return '<option value="'+r.report_date+'"'+((_oc.sel||rs[0].report_date)===r.report_date?' selected':'')+'>'+r.report_date.split('-').reverse().join('/')+'<\/option>';}).join('')+'<\/select>':'')
-    +'<button class="btn" id="oc-run" onclick="ocRunNow(\'report\')"><i class="ti ti-refresh"><\/i> Tạo báo cáo ngay<\/button><\/div>';
+    +'<button class="btn" id="oc-run" onclick="ocRunNow(\'report\')"><i class="ti ti-refresh"><\/i> Run report now<\/button><\/div>';
   if(!rs.length)return head+'<div class="gm-empty">Chưa có báo cáo nào. Bấm “Tạo báo cáo ngay” hoặc chờ 8:00 sáng.<\/div>';
   var cur=rs.filter(function(r){return r.report_date===(_oc.sel||rs[0].report_date);})[0]||rs[0],d=cur.data;
   var m=d.month,delta=m.prev_revenue?Math.round((m.revenue-m.prev_revenue)/m.prev_revenue*100):null;
   var tiles='<div class="oc-tiles">'
-    +ocTile('Đơn mới 24h',d.last24.new_invoices,ocMoney(d.last24.new_invoice_total),'',d.lists?"ocRepList('new24','Đơn mới 24h')":'')
-    +ocTile('Doanh thu '+m.ym.split('-').reverse().join('/'),ocMoney(m.revenue),m.orders+' đơn'+(m.prev_revenue?' · Cả tháng trước: '+ocMoney(m.prev_revenue)+' ('+m.prev_orders+' đơn)':''),'#93d5ab',d.lists?"ocRepList('month','Đơn đã duyệt tháng này')":'')
-    +ocTile('Công nợ',ocMoney(d.outstanding.total),d.outstanding.count+' đơn chưa thu đủ',d.outstanding.count?'#ecce94':'',d.outstanding.list?"ocRepList('outstanding','Công nợ (lâu nhất trước)')":'')
-    +ocTile('Chờ duyệt',d.pending.invoices+d.pending.customers,d.pending.invoices+' đơn · '+d.pending.customers+' khách',(d.pending.invoices+d.pending.customers)?'#f0907f':'',"ocPendingClick()")
-    +ocTile('Cuộc gọi 24h',d.last24.calls,d.last24.answered+' bắt máy')
-    +ocTile('Khách mới 24h',d.last24.new_customers,'',"","setPage('customers')")
-    +ocTile('Pipeline kẹt >14 ngày',d.stuck_pipeline,'khách không đổi stage',d.stuck_pipeline?'#f0907f':'',d.lists?"ocRepList('stuck','Khách kẹt stage >14 ngày',null,'cust')":'')+'<\/div>';
-  var top='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Top sale tháng này<\/div>'+(d.top_sales.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Đơn<\/th><th>Doanh thu<\/th><\/tr><\/thead><tbody>'+d.top_sales.map(function(x,i){return '<tr class="oc-click" onclick="ocRepList(\'month\',\'Đơn tháng này — '+ocEsc(x.sale)+'\',\''+(x.sale_id||'')+'\')"><td>'+(i+1)+'. '+ocEsc(x.sale)+'<\/td><td>'+x.orders+'<\/td><td><b>'+ocMoney(x.revenue)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Chưa có đơn<\/div>')+'<\/div>';
-  var calls='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Hoạt động gọi 24h<\/div>'+(d.calls_by_sale.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Cuộc gọi<\/th><th>Bắt máy<\/th><\/tr><\/thead><tbody>'+d.calls_by_sale.map(function(x){return '<tr><td>'+ocEsc(x.sale)+'<\/td><td>'+x.calls+'<\/td><td>'+x.answered+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có cuộc gọi<\/div>')+'<\/div>';
-  var owe='<div class="oc-col" style="grid-column:1/-1"><div class="gm-title" style="margin-bottom:6px">Công nợ lâu nhất<\/div>'+(d.outstanding.oldest.length?'<table class="gm-tbl"><thead><tr><th>Đơn<\/th><th>Ngày<\/th><th>Sale<\/th><th>Còn nợ<\/th><\/tr><\/thead><tbody>'+d.outstanding.oldest.map(function(x){return '<tr class="oc-click" onclick="'+(x.id!=null?'ocOpenInvId('+x.id+')':'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')')+'"><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale)+'<\/td><td><b>'+ocMoney(x.due)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có công nợ 🎉<\/div>')+'<\/div>';
+    +ocTile('New invoices 24h',d.last24.new_invoices,ocMoney(d.last24.new_invoice_total),'',d.lists?"ocRepList('new24','New invoices 24h')":'')
+    +ocTile('Revenue '+m.ym.split('-').reverse().join('/'),ocMoney(m.revenue),m.orders+' đơn'+(m.prev_revenue?' · Cả tháng trước: '+ocMoney(m.prev_revenue)+' ('+m.prev_orders+' đơn)':''),'#93d5ab',d.lists?"ocRepList('month','Đơn đã duyệt tháng này')":'')
+    +ocTile('Outstanding',ocMoney(d.outstanding.total),d.outstanding.count+' đơn chưa thu đủ',d.outstanding.count?'#ecce94':'',d.outstanding.list?"ocRepList('outstanding','Outstanding (lâu nhất trước)')":'')
+    +ocTile('Pending approval',d.pending.invoices+d.pending.customers,d.pending.invoices+' đơn · '+d.pending.customers+' khách',(d.pending.invoices+d.pending.customers)?'#f0907f':'',"ocPendingClick()")
+    +ocTile('Calls 24h',d.last24.calls,d.last24.answered+' bắt máy')
+    +ocTile('New customers 24h',d.last24.new_customers,'',"","setPage('customers')")
+    +ocTile('Pipeline stuck >14d',d.stuck_pipeline,'khách không đổi stage',d.stuck_pipeline?'#f0907f':'',d.lists?"ocRepList('stuck','Khách kẹt stage >14 ngày',null,'cust')":'')+'<\/div>';
+  var top='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Top sales this month<\/div>'+(d.top_sales.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Invoice<\/th><th>Revenue<\/th><\/tr><\/thead><tbody>'+d.top_sales.map(function(x,i){return '<tr class="oc-click" onclick="ocRepList(\'month\',\'Đơn tháng này — '+ocEsc(x.sale)+'\',\''+(x.sale_id||'')+'\')"><td>'+(i+1)+'. '+ocEsc(x.sale)+'<\/td><td>'+x.orders+'<\/td><td><b>'+ocMoney(x.revenue)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Chưa có đơn<\/div>')+'<\/div>';
+  var calls='<div class="oc-col"><div class="gm-title" style="margin-bottom:6px">Calls (24h)<\/div>'+(d.calls_by_sale.length?'<table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Calls<\/th><th>Answered<\/th><\/tr><\/thead><tbody>'+d.calls_by_sale.map(function(x){return '<tr><td>'+ocEsc(x.sale)+'<\/td><td>'+x.calls+'<\/td><td>'+x.answered+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có cuộc gọi<\/div>')+'<\/div>';
+  var owe='<div class="oc-col" style="grid-column:1/-1"><div class="gm-title" style="margin-bottom:6px">Oldest balances<\/div>'+(d.outstanding.oldest.length?'<table class="gm-tbl"><thead><tr><th>Invoice<\/th><th>Date<\/th><th>Sale<\/th><th>Balance due<\/th><\/tr><\/thead><tbody>'+d.outstanding.oldest.map(function(x){return '<tr class="oc-click" onclick="'+(x.id!=null?'ocOpenInvId('+x.id+')':'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')')+'"><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+ocEsc(x.date||'')+'<\/td><td>'+ocEsc(x.sale)+'<\/td><td><b>'+ocMoney(x.due)+'<\/b><\/td><\/tr>';}).join('')+'<\/tbody><\/table>':'<div class="gm-sub">Không có công nợ 🎉<\/div>')+'<\/div>';
   return head+tiles+'<div class="oc-cols">'+top+calls+owe+'<\/div>';
 }
 // ── Đối soát ──
 var OC_ISS={missing_finance:['Có ở CRM, thiếu ở Finance/OPS','Mở đơn ở CRM và lưu lại (hoặc Revert rồi duyệt lại) để đồng bộ lại.'],missing_vendor:['Có ở CRM, thiếu ở Maison','Cập nhật nhẹ đơn ở CRM để trigger đồng bộ lại.'],orphan_finance:['Còn ở Finance/OPS nhưng không còn đơn duyệt ở CRM','Thường do đơn đã revert/xoá. Có thể dọn.'],orphan_vendor:['Còn ở Maison nhưng không còn đơn duyệt ở CRM','Thường do đơn đã revert/xoá. Có thể dọn.'],amount_finance:['Lệch tiền CRM ↔ Finance/OPS',''],amount_vendor:['Lệch tiền CRM ↔ Maison',''],no_sale:['Đơn chưa gán sale (cảnh báo dữ liệu)','Dashboard sẽ tính theo sale phụ trách của khách.']};
 function ocReconHtml(){
   var runs=_oc.recon||[];
-  var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động chạy 8:00 sáng (giờ VN): so khớp đơn đã duyệt ở CRM với Finance/OPS và Maison.<\/div><button class="btn" id="oc-run" onclick="ocRunNow(\'recon\')"><i class="ti ti-refresh"><\/i> Đối soát ngay<\/button><\/div>';
+  var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động chạy 8:00 sáng (giờ VN): so khớp đơn đã duyệt ở CRM với Finance/OPS và Maison.<\/div><button class="btn" id="oc-run" onclick="ocRunNow(\'recon\')"><i class="ti ti-refresh"><\/i> Run reconciliation now<\/button><\/div>';
   if(!runs.length)return head+'<div class="gm-empty">Chưa có lần đối soát nào.<\/div>';
   var r=runs[0],s=r.summary||{},c=s.counts||{},iss=r.issues||{};
   var hard=0;Object.keys(c).forEach(function(k){if(k!=='no_sale')hard+=c[k];});
-  var sys='<div class="oc-tiles">'+ocTile('CRM (đã duyệt)',s.crm_orders,ocMoney(s.crm_total))+ocTile('Finance/OPS',s.finance_orders,ocMoney(s.finance_total))+ocTile('Maison',s.vendor_orders,ocMoney(s.vendor_total))
-    +ocTile('Kết quả',hard?hard+' lệch':'Khớp ✓',ocWhen(r.run_at),hard?'#f0907f':'#93d5ab')+'<\/div>';
+  var sys='<div class="oc-tiles">'+ocTile('CRM (approved)',s.crm_orders,ocMoney(s.crm_total))+ocTile('Finance/OPS',s.finance_orders,ocMoney(s.finance_total))+ocTile('Maison',s.vendor_orders,ocMoney(s.vendor_total))
+    +ocTile('Result',hard?hard+' lệch':'Khớp ✓',ocWhen(r.run_at),hard?'#f0907f':'#93d5ab')+'<\/div>';
   var sec=Object.keys(OC_ISS).filter(function(k){return (iss[k]||[]).length;}).map(function(k){
     var rows=iss[k].slice(0,100).map(function(x){
       var val=x.crm!==undefined?'CRM '+ocMoney(x.crm)+' ≠ '+ocMoney(x.other):ocMoney(x.total);
-      var act=(k==='orphan_finance'||k==='orphan_vendor')?'<button class="btn btn-danger" style="padding:2px 8px;font-size:10px" onclick="event.stopPropagation();ocClean(\''+ocEsc(x.invoice_no)+'\')">Dọn<\/button>':'';
+      var act=(k==='orphan_finance'||k==='orphan_vendor')?'<button class="btn btn-danger" style="padding:2px 8px;font-size:10px" onclick="event.stopPropagation();ocClean(\''+ocEsc(x.invoice_no)+'\')">Clean<\/button>':'';
       var orphan=(k==='orphan_finance'||k==='orphan_vendor');return '<tr class="oc-click" onclick="'+(orphan?'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')':'ocOpenInv(\''+ocEsc(x.invoice_no)+'\')')+'"><td style="font-family:monospace">'+ocEsc(x.invoice_no)+'<\/td><td>'+val+'<\/td><td style="text-align:right">'+act+'<\/td><\/tr>';}).join('');
     return '<div class="gm-card" style="margin-bottom:12px"><div class="gm-title" style="margin-bottom:2px">'+OC_ISS[k][0]+' <span class="gm-chip '+(k==='no_sale'?'draft':'closed')+'">'+iss[k].length+'<\/span><\/div><div class="gm-sub" style="margin-bottom:8px">'+OC_ISS[k][1]+'<\/div><div class="gm-tblwrap"><table class="gm-tbl"><tbody>'+rows+'<\/tbody><\/table><\/div>'+(iss[k].length>100?'<div class="gm-sub">… và '+(iss[k].length-100)+' mục nữa<\/div>':'')+'<\/div>';}).join('');
   var hist='<div class="gm-sub" style="margin-top:14px">Các lần chạy gần đây: '+runs.map(function(x){return ocWhen(x.run_at)+(x.status==='ok'?' ✓':' ⚠');}).join(' · ')+'<\/div>';
@@ -3057,17 +3065,17 @@ function ocDiff(a){
 }
 function ocAuditHtml(){
   var rows=(_oc.audit||[]).filter(function(a){var q=_oc.aQ.toLowerCase();return !q||((a.label||'')+' '+ocName(a.actor)).toLowerCase().indexOf(q)>=0;});
-  var bar='<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><select class="fsel" onchange="_oc.aT=this.value;ocLoad()"><option value="all">Tất cả bảng<\/option><option value="invoices"'+(_oc.aT==='invoices'?' selected':'')+'>Hoá đơn<\/option><option value="customers"'+(_oc.aT==='customers'?' selected':'')+'>Khách hàng<\/option><\/select>'
-    +'<select class="fsel" onchange="_oc.aO=this.value;ocLoad()"><option value="all">Mọi thao tác<\/option><option value="UPDATE"'+(_oc.aO==='UPDATE'?' selected':'')+'>Sửa<\/option><option value="INSERT"'+(_oc.aO==='INSERT'?' selected':'')+'>Tạo<\/option><option value="DELETE"'+(_oc.aO==='DELETE'?' selected':'')+'>Xoá<\/option><\/select>'
+  var bar='<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><select class="fsel" onchange="_oc.aT=this.value;ocLoad()"><option value="all">Tất cả bảng<\/option><option value="invoices"'+(_oc.aT==='invoices'?' selected':'')+'>Invoice<\/option><option value="customers"'+(_oc.aT==='customers'?' selected':'')+'>Khách hàng<\/option><\/select>'
+    +'<select class="fsel" onchange="_oc.aO=this.value;ocLoad()"><option value="all">Mọi thao tác<\/option><option value="UPDATE"'+(_oc.aO==='UPDATE'?' selected':'')+'>Sửa<\/option><option value="INSERT"'+(_oc.aO==='INSERT'?' selected':'')+'>Create<\/option><option value="DELETE"'+(_oc.aO==='DELETE'?' selected':'')+'>Xoá<\/option><\/select>'
     +'<input class="gm-in" style="flex:1;min-width:180px;width:auto" placeholder="Lọc theo mã đơn / tên / người làm…" value="'+ocEsc(_oc.aQ)+'" oninput="_oc.aQ=this.value;clearTimeout(window._ocT);window._ocT=setTimeout(function(){document.getElementById(\'oc-aud\').innerHTML=ocAuditRows()},200)"><\/div>';
   return bar+'<div id="oc-aud">'+ocAuditRows()+'<\/div>';
 }
 function ocAuditRows(){
   var rows=(_oc.audit||[]).filter(function(a){var q=_oc.aQ.toLowerCase();return !q||((a.label||'')+' '+ocName(a.actor)).toLowerCase().indexOf(q)>=0;});
   if(!rows.length)return '<div class="gm-empty">Chưa có nhật ký.<\/div>';
-  return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Lúc<\/th><th>Ai<\/th><th>Bảng<\/th><th>Đối tượng<\/th><th>Thay đổi<\/th><\/tr><\/thead><tbody>'+rows.map(function(a){
+  return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>When<\/th><th>Who<\/th><th>Table<\/th><th>Record<\/th><th>Changes<\/th><\/tr><\/thead><tbody>'+rows.map(function(a){
     var can=a.op!=='DELETE'&&a.row_id;var rid=/^\d+$/.test(a.row_id||'')?a.row_id:"'"+a.row_id+"'";var go=can?(a.table_name==='invoices'?'ocOpenInvId('+rid+')':'ocOpenCust('+rid+')'):'';
-    return '<tr'+(can?' class="oc-click" onclick="'+go+'"':'')+'><td style="white-space:nowrap">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Hoá đơn':'Khách')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
+    return '<tr'+(can?' class="oc-click" onclick="'+go+'"':'')+'><td style="white-space:nowrap">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Invoice':'Customer')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
 }
 
 // ═══════════════ PIPELINE: tuổi stage + phân tích ═══════════════
@@ -3104,11 +3112,108 @@ window._pipeAnalyze=async function(){
   STG.concat(['Follow Up']).forEach(function(s){(D.buckets[s]||[]).forEach(function(c){add(c,s);});});(D.buckets.won||[]).forEach(function(c){add(c,'won');});
   var srows=Object.keys(sales).sort(function(a,b){return sales[b].active-sales[a].active;}).map(function(id){var v=sales[id],tot=v.active+v.won;
     return '<tr class="oc-click" onclick="document.getElementById(\'pipe-an\').remove();fSale=\''+id+'\';render()"><td>'+ocEsc(ocName(id))+'<\/td><td>'+v.active+'<\/td><td'+(v.stuck?' style="color:#ecce94"':'')+'>'+v.stuck+'<\/td><td>'+v.won+'<\/td><td><b>'+(tot?Math.round(v.won/tot*100):0)+'%<\/b><\/td><\/tr>';}).join('');
-  m.innerHTML='<div class="gm-panel gm-wide"><div style="display:flex;align-items:center;margin-bottom:12px"><div class="gm-title" style="font-size:16px;flex:1">Phân tích Pipeline<\/div><button class="btn" onclick="document.getElementById(\'pipe-an\').remove()"><i class="ti ti-x"><\/i><\/button><\/div>'
+  m.innerHTML='<div class="gm-panel gm-wide"><div style="display:flex;align-items:center;margin-bottom:12px"><div class="gm-title" style="font-size:16px;flex:1">Pipeline analytics<\/div><button class="btn" onclick="document.getElementById(\'pipe-an\').remove()"><i class="ti ti-x"><\/i><\/button><\/div>'
     +'<div class="gm-sub" style="margin-bottom:8px">Theo từng stage. “Vào stage 30 ngày” và tỉ lệ chuyển đổi chỉ tính từ lúc bật theo dõi (ops-pack.sql), sẽ chính xác dần theo thời gian. “Kẹt” = số ngày kể từ lần đổi stage gần nhất.<\/div>'
-    +'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Stage<\/th><th>Hiện có<\/th><th>Vào stage 30 ngày<\/th><th>Chuyển đổi<\/th><th>Tuổi TB<\/th><th>Kẹt >7 ngày<\/th><th>Kẹt >14 ngày<\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table><\/div>'
-    +'<div class="gm-title" style="margin:16px 0 6px">Theo sale (theo bộ lọc hiện tại)<\/div><div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Đang theo<\/th><th>Kẹt >7 ngày<\/th><th>Closedeal tháng này<\/th><th>Tỉ lệ chốt<\/th><\/tr><\/thead><tbody>'+srows+'<\/tbody><\/table><\/div><\/div>';
+    +'<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Stage<\/th><th>Current<\/th><th>Entered (30d)<\/th><th>Conversion<\/th><th>Avg age<\/th><th>Stuck >7d<\/th><th>Stuck >14d<\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table><\/div>'
+    +'<div class="gm-title" style="margin:16px 0 6px">By sale (current filters)<\/div><div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>Sale<\/th><th>Active<\/th><th>Stuck >7d<\/th><th>Closed this month<\/th><th>Win rate<\/th><\/tr><\/thead><tbody>'+srows+'<\/tbody><\/table><\/div><\/div>';
 };
+
+
+// ═══════════════ PWA: Web Push · App badge · Offline · Update ═══════════════
+var PUSH_VAPID_PUBLIC='BMjam2Wt-1W1zjFr-r2_GByOjRrpAn1hHrxwkkk94bVAtNVQrkixKmtgkGW6MgKasWAYd0w-Js0RREUcmshpYhU';
+function pushKey(b64){var p='='.repeat((4-b64.length%4)%4),s=(b64+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+function pushIsIos(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function pushStandalone(){return window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);}
+window._pushStatus=async function(){
+  if(pushIsIos()&&!pushStandalone())return 'need-install';
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return 'unsupported';
+  if(Notification.permission==='denied')return 'denied';
+  if(Notification.permission==='granted'){
+    try{var reg=await navigator.serviceWorker.ready;var sub=await reg.pushManager.getSubscription();return sub?'on':'default';}catch(e){return 'default';}
+  }
+  return 'default';
+};
+window._pushEnable=async function(){
+  try{
+    var perm=await Notification.requestPermission();
+    if(perm!=='granted'){window._pushSettings(true);return;}
+    var reg=await navigator.serviceWorker.ready;
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(PUSH_VAPID_PUBLIC)});
+    var j=sub.toJSON();
+    var r=await sb.from('push_subscriptions').upsert({user_id:currentUser.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
+    if(r.error)throw r.error;
+    try{localStorage.setItem('push_dismissed','');}catch(e){void e;}
+    var b=document.getElementById('push-banner');if(b)b.remove();
+    window._pushSettings(true);
+  }catch(e){alert('Could not enable notifications: '+(e.message||e));window._pushSettings(true);}
+};
+window._pushDisable=async function(){
+  try{
+    var reg=await navigator.serviceWorker.ready;var sub=await reg.pushManager.getSubscription();
+    if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}
+  }catch(e){void e;}
+  window._pushSettings(true);
+};
+window._pushTest=async function(){
+  try{var r=await sb.from('notifications').insert({user_id:currentUser.id,title:'Test notification',body:'Push is working on this device 🎉',page:'notifications'});if(r.error)throw r.error;}catch(e){alert('Test failed: '+(e.message||e));}
+};
+window._pushSettings=async function(reopen){
+  var old=document.getElementById('push-modal');if(old)old.remove();
+  var st=await window._pushStatus();
+  var m=document.createElement('div');m.id='push-modal';m.className='gm-modal gm-top';m.onclick=function(e){if(e.target===m)m.remove();};
+  var msg={
+    'need-install':'<b>Install the app first.</b> On iPhone, push works only from the Home Screen app.<ol style="padding-left:18px;line-height:1.7;margin:10px 0"><li>Open this site in <b>Safari</b></li><li>Tap the <b>Share</b> button (square with an up arrow)</li><li>Choose <b>Add to Home Screen</b></li><li>Open the new icon, then come back here and tap <b>Enable</b></li></ol>If you already have an old icon, delete it and add it again (to get the new icon and update).',
+    'unsupported':'This browser does not support push notifications. On iPhone you need iOS 16.4 or later.',
+    'denied':'Notifications are blocked. Open <b>Settings → Notifications → C-Silan</b> (or Safari site settings) and allow them, then reopen this screen.',
+    'default':'Get alerts for approvals, chat, daily report and reconciliation even when the app is closed.',
+    'on':'<span style="color:#93d5ab"><b>Notifications are ON</b></span> for this device.'}[st];
+  var btns=st==='default'?'<button class="btn gm-cta" onclick="window._pushEnable()"><i class="ti ti-bell-ringing"></i> Enable notifications</button>'
+    :st==='on'?'<button class="btn gm-cta" onclick="window._pushTest()"><i class="ti ti-send"></i> Send test</button> <button class="btn" onclick="window._pushDisable()">Turn off</button>':'';
+  m.innerHTML='<div class="gm-panel" style="width:min(420px,94vw)"><div style="display:flex;align-items:center;margin-bottom:10px"><div class="gm-title" style="font-size:16px;flex:1">Push notifications</div><button class="btn" onclick="document.getElementById(\'push-modal\').remove()"><i class="ti ti-x"></i></button></div><div style="font-size:13px;color:var(--text2);line-height:1.5">'+msg+'</div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'+btns+'</div></div>';
+  document.body.appendChild(m);
+};
+// Banner nhắc bật push (hiện sau khi đăng nhập, ẩn 3 ngày nếu bấm Later)
+window._pushBannerInit=function(){
+  var tries=0,iv=setInterval(async function(){
+    if(++tries>40){clearInterval(iv);return;}
+    if(!window.currentUser||typeof currentProfile==='undefined'||!currentProfile)return;
+    clearInterval(iv);
+    try{var d=localStorage.getItem('push_dismissed');if(d&&Date.now()-Number(d)<3*864e5)return;}catch(e){void e;}
+    var st=await window._pushStatus();
+    if(st!=='default'&&st!=='need-install')return;
+    var b=document.createElement('div');b.id='push-banner';
+    b.innerHTML='<i class="ti ti-bell-ringing"></i><div style="flex:1;min-width:0"><b>Get push notifications</b><div style="font-size:11px;opacity:.8">'+(st==='need-install'?'Add the app to your Home Screen first':'Approvals, chat and daily report')+'</div></div><button class="btn gm-cta" onclick="this.parentNode.remove();window._pushSettings()">'+(st==='need-install'?'How':'Enable')+'</button><button class="btn" onclick="this.parentNode.remove();try{localStorage.setItem(\'push_dismissed\',Date.now())}catch(e){}">Later</button>';
+    document.body.appendChild(b);
+  },1500);
+};
+// Điều hướng khi bấm thông báo (cùng quy tắc: mở thẳng bản ghi)
+window._pushNavigate=function(d){
+  if(!d)return;
+  try{if(d.nid&&window._notifMarkRead)window._notifMarkRead(d.nid);}catch(e){void e;}
+  if(d.page&&d.page!=='notifications')setPage(d.page);else if(!d.room_id&&!d.invoice_id&&!d.customer_id)setPage('notifications');
+  if(d.room_id)setTimeout(function(){if(typeof selectRoom==='function')selectRoom(d.room_id);},400);
+  else if(d.invoice_id)setTimeout(function(){openInvEdit(d.invoice_id);},400);
+  else if(d.customer_id)setTimeout(function(){renderDetailModal(typeof d.customer_id==='string'&&/^\d+$/.test(d.customer_id)?parseInt(d.customer_id,10):d.customer_id);},400);
+};
+(function(){
+  try{
+    var q=new URLSearchParams(location.search).get('push');
+    if(q){var d=JSON.parse(q);history.replaceState(null,'',location.pathname);var t=0,iv=setInterval(function(){if(typeof currentProfile!=='undefined'&&currentProfile&&window.currentUser){clearInterval(iv);setTimeout(function(){window._pushNavigate(d);},800);}else if(++t>60)clearInterval(iv);},500);}
+  }catch(e){void e;}
+})();
+window._pushBannerInit();
+window._pwaUpdateToast=function(){
+  if(document.getElementById('pwa-upd'))return;
+  var b=document.createElement('div');b.id='pwa-upd';
+  b.innerHTML='<span>New version available</span><button class="btn gm-cta" onclick="location.reload()">Reload</button>';
+  document.body.appendChild(b);
+};
+(function(){
+  function bar(on){var b=document.getElementById('off-bar');if(on){if(b)return;b=document.createElement('div');b.id='off-bar';b.textContent='You are offline — changes cannot be saved';document.body.appendChild(b);}else if(b)b.remove();}
+  window.addEventListener('offline',function(){bar(true);});window.addEventListener('online',function(){bar(false);});
+  if(navigator.onLine===false)bar(true);
+})();
 
 // ════════════ SWITCH ACCOUNT (chỉ Manager) ════════════
 window._saveSwitchAccount=function(email,refreshToken){
@@ -3303,6 +3408,7 @@ window._toggleUserMenu=function(e){
   m.innerHTML='<div class="um-head">'+window._userAvatarHtml(p,40)+'<div style="min-width:0"><div class="um-name">'+(p.full_name||'')+'</div><div class="um-sub">'+roleL+(p.email?' · '+p.email:'')+'</div></div></div>'
     +(isMgr?item('ti-speakerphone','Broadcast',"document.getElementById('ticker-announce-modal').style.display='flex'"):'')
     +(showSwitch?item('ti-arrows-exchange','Chuyển tài khoản','window._toggleSwitchAccountDropdown()'):'')
+    +item('ti-bell-ringing','Push notifications','window._pushSettings()')
     +item('ti-logout','Đăng xuất','doLogout()','um-danger');
   var r=document.getElementById('user-area').getBoundingClientRect();
   m.style.left=Math.max(8,Math.round(r.left))+'px';
@@ -3328,6 +3434,7 @@ document.addEventListener('click',function(e){var m=document.getElementById('use
     var unread=_notifs.filter(function(n){return !n.is_read;}).length;
     var badge=document.getElementById('badge-notif');
     if(badge){badge.textContent=unread;badge.style.display=unread>0?'inline':'none';}
+    try{if(navigator.setAppBadge){if(unread>0)navigator.setAppBadge(unread);else navigator.clearAppBadge();}}catch(e){void e;}
   }
 
   function _rerender(){
@@ -5231,7 +5338,7 @@ function renderPipeline(){
     html+='<select class="fsel" style="font-size:12px;padding:7px 10px" onchange="fSale=this.value;render()"><option value="all">Tất cả sale</option>'
       +PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).map(function(p){return '<option value="'+p.id+'"'+(fSale===p.id?' selected':'')+'>'+p.full_name+'</option>';}).join('')+'</select>';
   }
-  if(isManager)html+='<button class="btn" style="font-size:12px" onclick="window._pipeAnalyze()"><i class="ti ti-chart-dots"><\/i> Phân tích<\/button>';
+  if(isManager)html+='<button class="btn" style="font-size:12px" onclick="window._pipeAnalyze()"><i class="ti ti-chart-dots"><\/i> Analytics<\/button>';
   html+='<\/div><div class="content" style="padding:0;overflow:auto"><div class="pipe-wrap">';
   if(window._loadStageAt)window._loadStageAt();
   var norm=function(v){return String(v||'').replace(/\s/g,'').toLowerCase();};
@@ -5341,7 +5448,7 @@ window._pipeDrawList=function(){
     pgr+='<span class="pl-pgi">'+((pg-1)*SZ+1)+'–'+Math.min(pg*SZ,all.length)+' / '+all.length.toLocaleString()+'<\/span><\/div>';
   }
   box.innerHTML=all.length
-    ?'<table class="pl-tb"><thead><tr><th>Khách<\/th><th>Potential<\/th><th>Lead<\/th><th>Last<\/th>'+(won?'<th>Doanh thu<\/th>':'<th title="Số ngày kể từ lần đổi stage gần nhất">Ở stage<\/th>')+'<th>Ghi chú<\/th><th>Sale<\/th><th><\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table>'+pgr
+    ?'<table class="pl-tb"><thead><tr><th>Khách<\/th><th>Potential<\/th><th>Lead<\/th><th>Last<\/th>'+(won?'<th>Doanh thu<\/th>':'<th title="Days since last stage change">In stage<\/th>')+'<th>Ghi chú<\/th><th>Sale<\/th><th><\/th><\/tr><\/thead><tbody>'+rows+'<\/tbody><\/table>'+pgr
     :'<div style="padding:26px;text-align:center;color:var(--text3);font-size:12px">Trống<\/div>';
 };
 

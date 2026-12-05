@@ -1,4 +1,4 @@
-const CACHE_NAME = 'csilan-crm-v2';
+const CACHE_NAME = 'csilan-crm-v3';
 const STATIC_ASSETS = [
   '/csilan-crm/',
   '/csilan-crm/index.html',
@@ -53,4 +53,37 @@ self.addEventListener('fetch', function(e) {
       return caches.match(e.request);
     })
   );
+});
+
+
+// ── Web Push ──
+self.addEventListener('push', function(e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Maison De KCT', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil((async function() {
+    await self.registration.showNotification(d.title || 'Maison De KCT', {
+      body: d.body || '',
+      icon: '/csilan-crm/logo-192.png',
+      badge: '/csilan-crm/logo-192.png',
+      tag: d.nid ? 'n' + d.nid : undefined,
+      data: d
+    });
+    try { if (self.navigator && self.navigator.setAppBadge && d.badge) await self.navigator.setAppBadge(d.badge); } catch (x) {}
+  })());
+});
+
+self.addEventListener('notificationclick', function(e) {
+  var d = e.notification.data || {};
+  e.notification.close();
+  e.waitUntil((async function() {
+    var list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf('/csilan-crm/') >= 0) {
+        await list[i].focus();
+        list[i].postMessage({ type: 'push-nav', data: d });
+        return;
+      }
+    }
+    await clients.openWindow('/csilan-crm/?push=' + encodeURIComponent(JSON.stringify({ page: d.page, customer_id: d.customer_id, invoice_id: d.invoice_id, room_id: d.room_id, nid: d.nid })));
+  })());
 });
