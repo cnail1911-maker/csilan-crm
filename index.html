@@ -1849,6 +1849,7 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 #pwa-upd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10070;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:99px;background:var(--bg2);border:1px solid var(--gm-acc);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #off-bar{position:fixed;top:0;left:0;right:0;z-index:10080;text-align:center;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;background:#b3261e;color:#fff;font-size:12px}
 html,body{overscroll-behavior-y:none}
+@media(max-width:768px){#ai-panel,#ai-panel.open,#ai-panel:not(.dragging),#ai-panel.wide{top:calc(env(safe-area-inset-top,0px) + 8px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;left:6px!important;right:6px!important;width:auto!important;height:auto!important;max-height:none!important;transform-origin:50% 100%}}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
