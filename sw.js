@@ -1,8 +1,9 @@
-const CACHE_NAME = 'csilan-crm-v1';
+const CACHE_NAME = 'csilan-crm-v2';
 const STATIC_ASSETS = [
   '/csilan-crm/',
   '/csilan-crm/index.html',
-  '/csilan-crm/logo-192.svg',
+  '/csilan-crm/logo-192.png',
+  '/csilan-crm/apple-touch-icon.png',
   '/csilan-crm/logo-512.svg',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
   'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css'
