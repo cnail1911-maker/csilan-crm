@@ -1879,6 +1879,8 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
   .topbar{position:sticky;top:0;z-index:40}
 }
 @media(max-width:768px){
+  .camp-section-wrap>div:first-child{position:static!important}
+  [style*="overflow-x:clip"],.table-mobile-scroll,.prod-scroll{overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:auto!important}
   .table-scroll-always,.camp-table-wrap,.pipe-list,.table-mobile-scroll,.panel>div[style*="overflow"]{overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:auto!important;max-width:100%}
   .panel{overflow-x:visible!important}
   .panel table,.camp-table-wrap table,.pipe-list table{table-layout:auto!important;min-width:max-content;width:max-content}
