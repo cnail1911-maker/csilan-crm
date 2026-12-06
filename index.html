@@ -1907,6 +1907,13 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .sb-box{position:relative;background:var(--main,#15131f);background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04));border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92dvh;overflow-y:auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
 @media(min-width:769px){.sb-modal{align-items:center}.sb-box{border-radius:20px}}
 .sb-x{position:sticky;float:right;top:0;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:20px;line-height:1;cursor:pointer}
+.qn-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.qn-chips button{border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text2);border-radius:14px;padding:4px 10px;font-size:11px;cursor:pointer}.qn-chips button:active{background:var(--brand,#6c5ce7);color:#fff}
+.oc-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 14px;font-size:12px;cursor:pointer}.oc-btn.pri{background:var(--brand,#6c5ce7);border-color:transparent;color:#fff}.oc-btn:disabled{opacity:.4}
+.oc-dgrp{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,.03)}.oc-dh{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.oc-drow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer}.oc-drow:last-of-type{border-bottom:0}.oc-dm{font-size:13px;line-height:1.35}.oc-dm small{color:var(--text3)}.oc-dm a{color:var(--text)}
+.oc-form{display:grid;gap:10px;max-width:460px}.oc-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)}.oc-form select{height:38px}.oc-form .oc-ck{flex-direction:row;align-items:center;gap:8px}
+.oc-sec{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:16px 0 6px;font-weight:600}.oc-line{font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)}
+.oc-tbl{overflow-x:auto}.oc-tbl table{width:100%;min-width:max-content;font-size:12px}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -3048,13 +3055,16 @@ window.renderOpsCenter=function(){
 window.ocTab=function(t){_oc.tab=t;ocLoad();};
 async function ocLoad(){
   var tb=document.getElementById('oc-tabs'),b=document.getElementById('oc-body');if(!tb||!b)return;
-  tb.innerHTML=[['report','Daily report','ti-report'],['recon','Reconciliation','ti-arrows-diff'],['audit','Audit log','ti-history']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
+  tb.innerHTML=[['report','Daily report','ti-report'],['recon','Reconciliation','ti-arrows-diff'],['audit','Audit log','ti-history'],['dups','Duplicates','ti-copy'],['move','Reassign','ti-users-group'],['sys','System','ti-heartbeat']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
   if(_oc.tab==='report'){
     if(!_oc.reports){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r=await sb.from('daily_reports').select('*').order('report_date',{ascending:false}).limit(30);if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.reports=r.data||[];}
     b.innerHTML=ocReportHtml();
   }else if(_oc.tab==='recon'){
     if(!_oc.recon){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r2=await sb.from('recon_runs').select('*').order('run_at',{ascending:false}).limit(10);if(r2.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r2.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.recon=r2.data||[];}
     b.innerHTML=ocReconHtml();
+  }else if(_oc.tab==='dups'){b.innerHTML=ocDupHtml();
+  }else if(_oc.tab==='move'){b.innerHTML=ocMoveHtml();
+  }else if(_oc.tab==='sys'){await ocSysLoad(b);
   }else{
     b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';
     var q=sb.from('audit_log').select('*').order('at',{ascending:false}).limit(300);
@@ -3063,6 +3073,123 @@ async function ocLoad(){
     _oc.audit=r3.data||[];b.innerHTML=ocAuditHtml();
   }
 }
+// ═══ Operations tools: Duplicates · Reassign · System ═══
+var _dup={groups:null,skip:{},keep:{}};
+function _ph10(v){var d=String(v==null?'':v).replace(/\D/g,'');return d.length>=7?d.slice(-10):'';}
+function _saleName(id){var p=PROFILES.find(function(x){return x.id===id;});return p?(p.full_name||p.nickname||''):(id?'?':'Pool');}
+function ocDupScan(){
+  var parent={};function find(x){while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;}
+  CUSTOMERS.forEach(function(c){parent[c.id]=c.id;});
+  var first={};
+  CUSTOMERS.forEach(function(c){[c.cellphone,c.cellphone_2,c.business_phone].forEach(function(v){var k=_ph10(v);if(!k)return;if(first[k]===undefined)first[k]=c.id;else{var a=find(c.id),b=find(first[k]);if(a!==b)parent[a]=b;}});});
+  var g={};CUSTOMERS.forEach(function(c){var r=find(c.id);(g[r]=g[r]||[]).push(c);});
+  var out=Object.keys(g).map(function(k){return g[k];}).filter(function(a){return a.length>1;});
+  out.forEach(function(a){a.sort(function(x,y){return ocDupScore(y)-ocDupScore(x);});});
+  out.sort(function(a,b){return b.length-a.length;});
+  _dup.groups=out;_dup.keep={};
+}
+function ocDupScore(c){var s=0;if(c.lead_status==='Closedeal')s+=1000;if(c.potential)s+=200;if(c.assigned_to)s+=100;if(c.last_contacted)s+=50;s+=['business_name','customer_name','address','city','state','description'].filter(function(f){return c[f];}).length*5;return s;}
+function ocDupHtml(){
+  if(!_dup.groups)ocDupScan();
+  var gs=_dup.groups.map(function(g,i){return {g:g,i:i};}).filter(function(x){return !_dup.skip[x.i];});
+  var h='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="gm-sub" style="flex:1">Khách có chung số điện thoại (cellphone / cellphone 2 / business phone). Chọn bản giữ lại → các bản còn lại được gộp vào (call log, invoice, lịch sử chuyển sang bản giữ; thông tin trống được điền bổ sung; bản trùng được ghi lại trong Audit log rồi xoá).</div><button class="oc-btn" onclick="_dup.groups=null;ocLoad()"><i class="ti ti-refresh"></i> Scan again</button></div>';
+  h+='<div class="oc-tiles" style="margin-bottom:10px">'+ocTile('Nhóm trùng',gs.length,'trên '+CUSTOMERS.length.toLocaleString()+' khách','#f59e0b')+ocTile('Khách liên quan',gs.reduce(function(a,x){return a+x.g.length;},0),'có thể gộp bớt','#ef4444')+'</div>';
+  if(!gs.length)return h+'<div class="gm-empty">Không phát hiện khách trùng số điện thoại.</div>';
+  gs.slice(0,40).forEach(function(x){
+    var g=x.g,k=_dup.keep[x.i]!==undefined?_dup.keep[x.i]:String(g[0].id);
+    h+='<div class="oc-dgrp"><div class="oc-dh">Nhóm '+(x.i+1)+' · '+g.length+' bản ghi</div>';
+    g.forEach(function(c){
+      h+='<label class="oc-drow"><input type="radio" name="dg'+x.i+'" value="'+c.id+'"'+(String(c.id)===k?' checked':'')+' onchange="_dup.keep['+x.i+']=this.value">'
+       +'<span class="oc-dm"><a href="javascript:void 0" onclick="event.preventDefault();ocOpenCust('+c.id+')"><b>'+ocEsc(c.business_name||c.customer_name||'—')+'</b></a> <small>'+ocEsc(c.ma_kh||'')+'</small>'
+       +'<br><small>'+ocEsc([c.customer_name,c.cellphone,c.state].filter(Boolean).join(' · '))+'</small>'
+       +'<br><small>Sale: '+ocEsc(_saleName(c.assigned_to))+' · '+ocEsc(c.lead_status||c.status||'—')+(c.potential?' · '+ocEsc(c.potential):'')+(c.last_contacted?' · gọi '+_cwAgo(c.last_contacted):'')+'</small></span></label>';
+    });
+    h+='<div style="display:flex;gap:8px;margin-top:6px"><button class="oc-btn pri" onclick="ocDupMerge('+x.i+')"><i class="ti ti-arrows-join"></i> Merge into selected</button><button class="oc-btn" onclick="_dup.skip['+x.i+']=1;ocLoad()">Not a duplicate</button></div></div>';
+  });
+  if(gs.length>40)h+='<div class="gm-sub">Hiển thị 40 nhóm đầu — gộp xong bấm Scan again để xem tiếp.</div>';
+  return h;
+}
+window.ocDupMerge=async function(i){
+  var g=_dup.groups[i];if(!g)return;
+  var keepId=String(_dup.keep[i]!==undefined?_dup.keep[i]:g[0].id);
+  var keep=g.find(function(c){return String(c.id)===keepId;}),others=g.filter(function(c){return c!==keep;});
+  if(!confirm('Gộp '+others.length+' bản ghi vào "'+(keep.business_name||keep.customer_name)+'" ('+(keep.ma_kh||keep.id)+')?\n\nKhông hoàn tác được từ giao diện (bản xoá được lưu trong Audit log).'))return;
+  showLoading(true);var errs=[];
+  var fields=['business_name','customer_name','customer_name_2','cellphone','cellphone_2','business_phone','address','city','state','zipcode','description','brand','potential','reason'];
+  var patch={};
+  for(var o=0;o<others.length;o++){
+    var d=others[o];
+    var tabs=['call_logs','invoices','potential_history','stage_history','notifications'];
+    for(var t=0;t<tabs.length;t++){
+      var r=await sb.from(tabs[t]).update({customer_id:keep.id}).eq('customer_id',d.id);
+      if(r.error&&!/does not exist|schema cache|42P01|PGRST205/i.test(r.error.message+(r.error.code||'')))errs.push(tabs[t]+': '+r.error.message);
+    }
+    fields.forEach(function(f){if(!(keep[f]||patch[f])&&d[f])patch[f]=d[f];});
+    if(d.last_contacted&&(!keep.last_contacted||new Date(d.last_contacted)>new Date(patch.last_contacted||keep.last_contacted)))patch.last_contacted=d.last_contacted;
+  }
+  if(errs.length){showLoading(false);alert('Dừng — chưa xoá gì. Lỗi khi chuyển dữ liệu liên quan:\n'+errs.join('\n'));return;}
+  if(Object.keys(patch).length){var u=await sb.from('customers').update(patch).eq('id',keep.id);if(u.error){showLoading(false);alert('Lỗi cập nhật bản giữ lại: '+u.error.message);return;}Object.assign(keep,patch);}
+  try{await sb.from('audit_log').insert({actor:currentUser.id,table_name:'customers',row_id:String(keep.id),op:'MERGE',label:keep.business_name||keep.customer_name,changes:{kept:keep.id,merged:others}});}catch(e){}
+  var done=0;
+  for(var o2=0;o2<others.length;o2++){var dl=await sb.from('customers').delete().eq('id',others[o2].id);if(dl.error)errs.push(others[o2].ma_kh+': '+dl.error.message);else{done++;var ix=CUSTOMERS.findIndex(function(c){return c.id===others[o2].id;});if(ix>=0)CUSTOMERS.splice(ix,1);}}
+  showLoading(false);_dup.groups=null;ocLoad();
+  alert('Đã gộp '+done+'/'+others.length+' bản ghi.'+(errs.length?'\nLỗi xoá:\n'+errs.join('\n'):''));
+};
+
+var _mv={from:'',to:'',live:true,pot:true,ext:true};
+function ocMoveList(){
+  return CUSTOMERS.filter(function(c){
+    if(_mv.from==='__pool__'){if(c.assigned_to)return false;}else if(!_mv.from||c.assigned_to!==_mv.from)return false;
+    if(c.approval_status&&c.approval_status!=='approved')return false;
+    if(_mv.live&&['Closedeal','Lost','Invalid Lead'].indexOf(c.lead_status)>=0)return false;
+    if(!_mv.pot&&c.potential&&String(c.potential).trim())return false;
+    return true;
+  });
+}
+function ocMoveHtml(){
+  var sales=PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader';});
+  var opt=function(sel,extra){return '<option value="">-- Chọn --</option>'+(extra||'')+sales.map(function(p){return '<option value="'+p.id+'"'+(sel===p.id?' selected':'')+'>'+ocEsc(p.full_name||'')+'</option>';}).join('');};
+  var n=_mv.from?ocMoveList().length:0;
+  return '<div class="gm-sub" style="margin-bottom:12px">Chuyển hàng loạt khách từ sale này sang sale khác (khi có người nghỉ / nghỉ phép). Mọi lần chuyển được ghi vào Audit log.</div>'
+   +'<div class="oc-form"><label>Từ<select onchange="_mv.from=this.value;ocLoad()">'+opt(_mv.from,'<option value="__pool__"'+(_mv.from==='__pool__'?' selected':'')+'>Pool (chưa giao)</option>')+'</select></label>'
+   +'<label>Sang<select onchange="_mv.to=this.value;ocLoad()">'+opt(_mv.to)+'</select></label>'
+   +'<label class="oc-ck"><input type="checkbox" '+(_mv.live?'checked':'')+' onchange="_mv.live=this.checked;ocLoad()"> Bỏ qua khách đã Closedeal / Lost / Invalid</label>'
+   +'<label class="oc-ck"><input type="checkbox" '+(_mv.pot?'checked':'')+' onchange="_mv.pot=this.checked;ocLoad()"> Gồm cả khách đã có Potential</label>'
+   +'<label class="oc-ck"><input type="checkbox" '+(_mv.ext?'checked':'')+' onchange="_mv.ext=this.checked"> Gia hạn deadline thêm 30 ngày</label></div>'
+   +'<div class="oc-tiles" style="margin:10px 0">'+ocTile('Sẽ chuyển',_mv.from?n.toLocaleString():'—',_mv.from?'khách':'chọn sale nguồn','#3b82f6')+'</div>'
+   +'<button class="oc-btn pri" '+((!_mv.from||!_mv.to||_mv.from===_mv.to||!n)?'disabled':'')+' onclick="ocMoveRun()"><i class="ti ti-arrows-exchange"></i> Chuyển '+(n||'')+' khách'+(_mv.to?' → '+ocEsc(_saleName(_mv.to)):'')+'</button>';
+}
+window.ocMoveRun=async function(){
+  var list=ocMoveList();if(!list.length||!_mv.to||_mv.from===_mv.to)return;
+  if(!confirm('Chuyển '+list.length+' khách từ "'+(_mv.from==='__pool__'?'Pool':_saleName(_mv.from))+'" sang "'+_saleName(_mv.to)+'"?'))return;
+  showLoading(true);var ok=0,fail=0,ids=list.map(function(c){return c.id;});
+  var upd={assigned_to:_mv.to};if(_mv.ext)upd.assigned_deadline=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+  for(var i=0;i<ids.length;i+=200){var ch=ids.slice(i,i+200);var r=await sb.from('customers').update(upd).in('id',ch);if(r.error){fail+=ch.length;console.warn(r.error);}else ok+=ch.length;}
+  var set=new Set(ids);CUSTOMERS.forEach(function(c){if(set.has(c.id))Object.assign(c,upd,{assigned_profile:null});});
+  try{await sb.from('audit_log').insert({actor:currentUser.id,table_name:'customers',op:'REASSIGN',label:ok+' khách → '+_saleName(_mv.to),changes:{from:_mv.from,to:_mv.to,ok:ok,fail:fail,extend:_mv.ext,ids:ids.slice(0,1000)}});}catch(e){}
+  showLoading(false);ocLoad();alert('Đã chuyển '+ok+' khách'+(fail?' · lỗi '+fail:'')+'.');
+};
+
+var _sys={d:null,ex:null};
+async function ocSysLoad(b){
+  b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+  var r=await sb.rpc('ops_health');var e=await sb.from('audit_log').select('at,label,changes').eq('table_name','export').order('at',{ascending:false}).limit(10);
+  _sys.d=r.error?null:r.data;_sys.err=r.error?r.error.message:null;_sys.ex=e.data||[];
+  b.innerHTML=ocSysHtml();
+}
+function ocAgo(v){if(!v)return '—';var m=Math.round((Date.now()-new Date(v).getTime())/60000);return m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước';}
+function ocSysHtml(){
+  var d=_sys.d;
+  if(!d)return '<div class="gm-empty">'+ocEsc(_sys.err||'Không tải được')+'<br>Chạy ops-pro.sql (hàm ops_health) trước.</div>';
+  var h='<div class="oc-tiles" style="margin-bottom:12px">'+ocTile('Khách trong CRM',Number(d.customers).toLocaleString(),'bản ghi','#3b82f6')+ocTile('Thiết bị bật push',d.push_devices,d.push_users+' người dùng','#10b981')+ocTile('Dung lượng DB',d.db_mb+' MB','Supabase CRM','#8b5cf6')+ocTile('Sao lưu gần nhất',d.backups&&d.backups[0]?ocAgo(d.backups[0].at):'Chưa có',d.backups&&d.backups[0]?d.backups[0].name.split('/')[0]:'chạy ops-pro.sql','#f59e0b')+'</div>';
+  h+='<div class="oc-sec">Lịch tự động</div><div class="oc-tbl"><table><thead><tr><th>Job</th><th>Lịch (UTC)</th><th>Lần chạy cuối</th><th>Kết quả</th></tr></thead><tbody>'
+   +(d.jobs||[]).map(function(j){var bad=j.last_status&&j.last_status!=='succeeded';return '<tr><td>'+ocEsc(j.name)+(j.active?'':' <small>(tắt)</small>')+'</td><td style="font-family:monospace;font-size:11px">'+ocEsc(j.schedule)+'</td><td>'+ocAgo(j.last_run)+'</td><td style="color:'+(bad?'#ef4444':'#10b981')+'">'+ocEsc(j.last_status||'chưa chạy')+(bad&&j.last_msg?'<br><small>'+ocEsc(j.last_msg)+'</small>':'')+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="oc-sec">Bản sao lưu (JSON nén, giữ 14 ngày, trong Storage crm-backups)</div>'+((d.backups||[]).length?(d.backups||[]).map(function(x){return '<div class="oc-line">'+ocEsc(x.name.split('/')[0])+' · '+ocAgo(x.at)+'</div>';}).join(''):'<div class="gm-sub">Chưa có bản sao lưu nào.</div>');
+  h+='<div class="oc-sec">Nhật ký xuất dữ liệu (10 lần gần nhất)</div>'+((_sys.ex||[]).length?_sys.ex.map(function(x){var c=x.changes||{};return '<div class="oc-line">'+ocAgo(x.at)+' · '+ocEsc(c.by||'?')+' · '+ocEsc(x.label||'')+' · '+(c.rows||0)+' dòng</div>';}).join(''):'<div class="gm-sub">Chưa có lần xuất nào được ghi.</div>');
+  h+='<div class="oc-sec">Khuyến nghị bật trên Supabase</div><div class="gm-sub">Project Settings → Database → Backups: bật Point-in-Time Recovery (gói Pro trở lên). Bản JSON ở đây là lớp dự phòng thứ hai, không thay thế PITR.</div>';
+  return h;
+}
+
 window.ocRunNow=async function(task){
   if(_oc.busy)return;_oc.busy=true;var btn=document.getElementById('oc-run');if(btn){btn.disabled=true;btn.textContent='Đang chạy…';}
   try{await ocRun(task);if(task==='recon')_oc.recon=null;else _oc.reports=null;_oc.sel=null;}catch(e){alert('Lỗi: '+e.message+'\n(Đã deploy function daily-ops chưa?)');}
@@ -5523,7 +5650,7 @@ function renderPending(){
     ?CUSTOMERS.filter(function(c){return c.approval_status==='rejected'&&(fPendingSale==='all'||c.created_by===fPendingSale);})
     :CUSTOMERS.filter(function(c){return c.approval_status==='rejected'&&c.created_by===currentUser.id;});
 
-  let saleFilter=isManager?('<select class="fsel" style="font-size:12px;padding:7px 10px" onchange="fPendingSale=this.value;pdPage=1;render()"><option value="all">Tất cả sale</option>'+PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).map(function(p){return '<option value="'+p.id+'"'+(fPendingSale===p.id?' selected':'')+'>'+p.full_name+'</option>';}).join('')+'</select>'):'';
+  let saleFilter=isManager?('<select class="fsel" style="font-size:12px;padding:7px 10px" onchange="fPendingSale=this.value;pdPage=1;render()"><option value="all">Tất cả sale</option>'+PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).map(function(p){return '<option value="'+p.id+'"'+(fPendingSale===p.id?' selected':'')+'>'+p.full_name+'</option>';}).join('')+'</select>'+(pending.length?'<button class="btn btn-primary" style="padding:6px 12px;font-size:12px" onclick="bulkApproveCustomers()"><i class="ti ti-checks"></i> Approve all ('+pending.length+')</button>':'')):'';
 
   const pgPending=pending.slice((pdPage-1)*PAGE_SIZE,pdPage*PAGE_SIZE);
 
@@ -10269,6 +10396,8 @@ function _potChip(v){
 }
 function _dsec(t){return '<div style="font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand2);margin:6px 0 8px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.07)">'+t+'<\/div>';}
 window._detHistToggle=function(){var h=document.getElementById('detail-hist');if(h)h.classList.toggle('collapsed');};
+window._qnAdd=function(t){var n=document.getElementById('d-note');if(!n)return;n.value=(n.value?n.value.replace(/\s+$/,'')+' · ':'')+t;n.focus();
+  var m={'Không bắt máy':'Không bắt máy','Hẹn gọi lại':'Hẹn gọi lại'},r=document.getElementById('d-result');if(r&&m[t]&&!r.value)r.value=m[t];};
 async function renderDetailModal(customerId,navCtx){
   let c=CUSTOMERS.find(function(x){return x.id===customerId;});
   if(!c){
@@ -10425,7 +10554,7 @@ function _renderDetailShell(modal,c,isManager,logs){
   var resultSel='<select id="d-result" style="height:34px"><option value="">-- Chọn --</option>'+['Bắt máy','Không bắt máy','Tắt máy ngang','Hẹn gọi lại'].map(function(r){return '<option>'+r+'</option>';}).join('')+'</select>';
   html+=row('1fr 2fr',
     fd('Kết quả cuộc gọi',resultSel)+
-    fd('Ghi chú',ta('d-note','','Nội dung cuộc gọi...',68))
+    fd('Ghi chú',ta('d-note','','Nội dung cuộc gọi...',68)+'<div class="qn-chips">'+['Không bắt máy','Hẹn gọi lại','Đã gửi báo giá','Đã gửi catalog','Chủ đi vắng','Đang cân nhắc','Chưa có nhu cầu'].map(function(t){return '<button type="button" onclick="_qnAdd(this.textContent)">'+t+'<\/button>';}).join('')+'<\/div>')
   );
 
   html+=_dsec('Phân loại & deadline');
@@ -11218,7 +11347,9 @@ async function doAdd(){
     if(cell){orParts.push('cellphone.eq.'+cell);orParts.push('business_phone.eq.'+cell);orParts.push('cellphone_2.eq.'+cell);}
     if(bphone){orParts.push('cellphone.eq.'+bphone);orParts.push('business_phone.eq.'+bphone);orParts.push('cellphone_2.eq.'+bphone);}
     if(cell2){orParts.push('cellphone.eq.'+cell2);orParts.push('business_phone.eq.'+cell2);orParts.push('cellphone_2.eq.'+cell2);}
-    const {data:dupCheck}=await sb.from('customers').select('id,customer_name,cellphone,business_phone,cellphone_2').or(orParts.join(','));
+    var dupCheck=null;
+    try{var _rd=await sb.rpc('find_dup_customers',{p_phones:[cell,bphone,cell2].filter(Boolean)});if(!_rd.error&&Array.isArray(_rd.data))dupCheck=_rd.data;}catch(_e){}
+    if(dupCheck===null){var _q=await sb.from('customers').select('id,customer_name,cellphone,business_phone,cellphone_2').or(orParts.join(','));dupCheck=_q.data||[];}
     isDup=(dupCheck||[]).length>0;
     if(isDup){
       const dupNames=(dupCheck||[]).map(function(d){return d.customer_name;}).join(', ');
@@ -11271,6 +11402,26 @@ async function doAdd(){
 // ============================================================
 // APPROVE / RECALL / DELETE
 // ============================================================
+window.bulkApproveCustomers=async function(){
+  var list=CUSTOMERS.filter(function(c){return c.approval_status==='pending'&&(fPendingSale==='all'||c.created_by===fPendingSale);});
+  if(!list.length)return;
+  var dups=list.filter(function(c){return c.is_duplicate;}).length;
+  if(!confirm('Duyệt '+list.length+' khách đang chờ'+(fPendingSale==='all'?' (tất cả sale)':'')+'?'+(dups?'\n\n⚠️ '+dups+' khách bị gắn cờ trùng — vẫn sẽ được duyệt và giao cho người tạo.':'')+'\n\nHành động này ghi vào Audit log.'))return;
+  showLoading(true);var ok=0,fail=0;
+  for(var i=0;i<list.length;i+=100){
+    var chunk=list.slice(i,i+100);
+    // nhóm theo người tạo vì assigned_to = created_by
+    var by={};chunk.forEach(function(c){var k=c.created_by||'';(by[k]=by[k]||[]).push(c.id);});
+    for(var k in by){
+      var upd={approval_status:'approved'};if(k)upd.assigned_to=k;
+      var r=await sb.from('customers').update(upd).in('id',by[k]);
+      if(r.error)fail+=by[k].length;else{ok+=by[k].length;CUSTOMERS.forEach(function(c){if(by[k].indexOf(c.id)>=0)Object.assign(c,upd);});}
+    }
+  }
+  try{await sb.from('audit_log').insert({actor:currentUser.id,table_name:'customers',op:'BULK_APPROVE',label:ok+' khách',changes:{ok:ok,fail:fail,ids:list.map(function(c){return c.id;}).slice(0,500)}});}catch(e){}
+  showLoading(false);render();
+  alert('Đã duyệt '+ok+' khách'+(fail?' · lỗi '+fail:'')+'.');
+};
 async function approveCustomer(id,status){
   showLoading(true);
   const update={approval_status:status};
@@ -11635,6 +11786,8 @@ window._doSavePw=async function(userId){
 // EXPORT EXCEL CHUNG (ExcelJS)
 // ══════════════════════════════════════════════════════════
 async function exportToExcel(sheetName, columns, rows, fileName){
+  if(sheetName!=='Sản phẩm'&&!_isMgrAdm()){alert('Chỉ Manager/Admin được xuất dữ liệu khách hàng.');return;}
+  try{sb.from('audit_log').insert({actor:currentUser&&currentUser.id,table_name:'export',op:'EXPORT',label:fileName,changes:{sheet:sheetName,rows:(rows||[]).length,by:currentProfile&&currentProfile.full_name}}).then(function(){},function(){});}catch(e){}
   if(!window.ExcelJS){alert('ExcelJS chưa load, thử lại sau vài giây.');return;}
   var wb=new ExcelJS.Workbook();
   wb.creator='C-Silan CRM';
@@ -11712,6 +11865,7 @@ function _xlsHeaderStyle(ws){
 // Export Khách hàng — FORM MẪU đầy đủ theo bảng chi tiết khách hàng (chỉ Manager/Admin)
 async function exportCustomers(){
   if(!_isMgrAdm()){alert('Chỉ Manager mới được xuất file này.');return;}
+  try{sb.from('audit_log').insert({actor:currentUser&&currentUser.id,table_name:'export',op:'EXPORT',label:'CRM_KhachHang',changes:{sheet:'Khách hàng',rows:(CUSTOMERS||[]).length,by:currentProfile&&currentProfile.full_name}}).then(function(){},function(){});}catch(e){}
   if(!window.ExcelJS){alert('ExcelJS chưa load, thử lại sau vài giây.');return;}
   showLoading(true);
   try{
