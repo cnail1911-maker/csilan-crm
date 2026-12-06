@@ -1885,6 +1885,28 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
   .panel th,.panel td,.pipe-list th,.pipe-list td{white-space:nowrap}
   .panel td{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
 }
+.sb-card{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+.sb-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.sb-hd small{color:var(--text3);font-weight:400}
+.sb-cp{background:none;border:1px solid var(--border);border-radius:8px;color:var(--text2);padding:4px 10px;cursor:pointer;font-size:12px}
+.sb-tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}.sb-tab{white-space:nowrap;background:none;border:1px solid var(--border);color:var(--text2);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer}.sb-tab.on{background:var(--brand,#6c5ce7);border-color:transparent;color:#fff}
+.sb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}@media(max-width:600px){.sb-grid{grid-template-columns:repeat(2,1fr)}}
+.sb-tile{border:1px solid var(--border);border-top:3px solid var(--t);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}.sb-tile.clk{cursor:pointer}.sb-tile.clk:active{opacity:.7}
+.sb-tl{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--text3)}.sb-tv{font-size:24px;font-weight:800;color:var(--t)}.sb-ts{font-size:10.5px;color:var(--text3)}
+.sb-d.up{color:#10b981}.sb-d.dn{color:#ef4444}
+.sb-goal{margin-bottom:10px}.sb-gh{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}.sb-bar{height:8px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}.sb-bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#3b82f6);border-radius:6px}.sb-gs{font-size:10.5px;color:var(--text3);margin-top:4px}
+.sb-sec{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:12px 0 6px;font-weight:600}.sb-sec small{text-transform:none;letter-spacing:0;font-weight:400}
+.sb-plan{margin:0 0 6px 18px;padding:0;font-size:12.5px;line-height:1.6;color:var(--text2)}
+.sb-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--border);cursor:pointer}.sb-row:active{background:rgba(255,255,255,.05)}
+.sb-av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto}
+.sb-rm{flex:1;min-width:0}.sb-rn{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sb-rs{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-ch{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.sb-ch span{font-size:10px;padding:1px 7px;border-radius:10px;background:rgba(245,158,11,.15);color:#f59e0b}
+.sb-call{width:36px;height:36px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:0 0 auto}
+.sb-empty{padding:10px;font-size:12px;color:var(--text3)}
+.sb-bars{display:flex;gap:8px;align-items:flex-end;height:110px;padding:8px 4px}.sb-b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--text3)}.sb-b i{display:block;width:70%;background:#3b82f6;border-radius:4px 4px 0 0;min-height:2px}.sb-b b{color:var(--text);font-size:11px}
+.sb-modal{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
+.sb-box{position:relative;background:var(--main,#15131f);background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04));border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92dvh;overflow-y:auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+@media(min-width:769px){.sb-modal{align-items:center}.sb-box{border-radius:20px}}
+.sb-x{position:sticky;float:right;top:0;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:20px;line-height:1;cursor:pointer}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -3239,6 +3261,7 @@ window._pushNavigate=function(d){
   }catch(e){void e;}
 })();
 window._pushBannerInit();
+setTimeout(function(){if(window._sbAuto)window._sbAuto();},500);
 window._pwaUpdateToast=function(){
   if(document.getElementById('pwa-upd'))return;
   var b=document.createElement('div');b.id='pwa-upd';
@@ -12667,6 +12690,179 @@ window._sbPaged=async function(build,SZ){
   }
   return {data:out,error:null};
 };
+// ═══ Sale Briefing (Daily tab + auto popup each shift) ═══
+(function(){
+var US=7*3600000,DAY=86400000;
+function E(s){return _cwEsc(s);}
+function usDay(t){return new Date(new Date(t).getTime()-US).toISOString().slice(0,10);}
+function isWk(d){var w=new Date(d+'T12:00:00Z').getUTCDay();return w!==0&&w!==6;}
+function addD(d,n){var x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
+function prevWk(d){do{d=addD(d,-1);}while(!isWk(d));return d;}
+function monOf(d){var w=new Date(d+'T12:00:00Z').getUTCDay();return addD(d,-((w+6)%7));}
+function money(n){return '$'+Math.round(n||0).toLocaleString('en-US');}
+function fmtDT(v){var d=new Date(v);if(isNaN(d))return '—';return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function dayLbl(d){var n=['CN','T2','T3','T4','T5','T6','T7'];var x=new Date(d+'T12:00:00Z');return n[x.getUTCDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);}
+var S={tab:'plan',ids:null,key:'',t:0,data:null,list:null,lists:{}};
+window._sbS=S;
+
+function myIds(){
+  var m=currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader');
+  if(!m)return [currentProfile.id];
+  var f=window._dailySale||'all';
+  if(f!=='all')return [f];
+  return PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader';}).map(function(p){return p.id;});
+}
+async function load(ids){
+  var key=ids.join(',');
+  if(S.data&&S.key===key&&Date.now()-S.t<60000)return S.data;
+  var today=usDay(Date.now()),from=addD(today,-24),iso=new Date(from+'T00:00:00Z').toISOString();
+  var logs=[],invs=[];
+  try{var r=await window._sbPaged(function(){return sb.from('call_logs').select('id,customer_id,sale_id,call_result,called_at').in('sale_id',ids).gte('called_at',iso);});logs=(r&&r.data)||[];}catch(e){}
+  try{var r2=await window._sbPaged(function(){return sb.from('invoices').select('id,sale_id,customer_id,invoice_no,created_at,total,type,approval_status').in('sale_id',ids).eq('type','invoice').gte('created_at',iso);});invs=(r2&&r2.data)||[];}catch(e){}
+  var per={};
+  function D(d){return per[d]||(per[d]={u:new Set(),n:0,q:[],a:[],rev:0,np:new Set()});}
+  logs.forEach(function(l){if(!l.called_at||!l.call_result||l.call_result==='null')return;var d=D(usDay(l.called_at));d.u.add(l.customer_id);d.n++;});
+  invs.forEach(function(v){var d=D(usDay(v.created_at));d.q.push(v);if(v.approval_status==='approved'){d.a.push(v);d.rev+=Number(v.total)||0;}});
+  var idset=new Set(ids);
+  CUSTOMERS.forEach(function(c){if(idset.has(c.assigned_to)&&c.potential&&c.potential_since){var s=String(c.potential_since).slice(0,10);if(s>=from)D(s).np.add(c.id);}});
+  S.data={per:per,invs:invs};S.key=key;S.t=Date.now();S.ids=ids;
+  return S.data;
+}
+function dayStat(d){var x=(S.data&&S.data.per[d])||{u:new Set(),n:0,q:[],a:[],rev:0,np:new Set()};return x;}
+function avgPrev(d,k){var s=0,c=0,x=d;for(var i=0;i<5;i++){x=prevWk(x);var p=S.data.per[x];if(p){s+=k(p);c++;}}return c?s/c:0;}
+function delta(v,base){if(!base)return '';var p=Math.round((v-base)/base*100);return '<span class="sb-d '+(p>=0?'up':'dn')+'">'+(p>=0?'▲':'▼')+Math.abs(p)+'% vs TB 5 ca</span>';}
+function tile(label,val,sub,key,tone){return '<div class="sb-tile'+(key?' clk':'')+'" style="--t:'+(tone||'var(--brand2)')+'"'+(key?' onclick="_sbList(\''+key+'\')"':'')+'><div class="sb-tl">'+label+'</div><div class="sb-tv">'+val+'</div><div class="sb-ts">'+(sub||'')+'</div></div>';}
+
+function buildPlan(){
+  var ids=S.ids,idset=new Set(ids),st=_cwShiftStart().getTime(),en=st+DAY,en2=en+DAY,now=Date.now();
+  var cs=CUSTOMERS.filter(function(c){return idset.has(c.assigned_to)&&c.lead_status!=='Closedeal'&&c.lead_status!=='Lost'&&c.lead_status!=='Invalid Lead';});
+  var B={overdue:[],today:[],tomorrow:[],deadline:[],cold:[]},sc={},why={};
+  function add(c,s,w){if(!sc[c.id]||sc[c.id]<s)sc[c.id]=s;(why[c.id]=why[c.id]||[]).push(w);}
+  cs.forEach(function(c){
+    if(_cwAppt(c)){var tf=new Date(c.timeline_follow).getTime();
+      if(tf<now){B.overdue.push(c);var dd=Math.max(0,Math.floor((now-tf)/DAY));add(c,100+Math.min(dd,30),'Trễ hẹn '+(dd?dd+'d':'hôm nay'));}
+      else if(tf<en){B.today.push(c);add(c,90-Math.min(10,(tf-now)/3600000/2),'Hẹn '+fmtDT(tf));}
+      else if(tf<en2){B.tomorrow.push(c);add(c,40,'Hẹn mai '+fmtDT(tf));}
+    }
+    var dl=_cwDaysLeft(c.assigned_deadline);
+    if(dl!==null&&dl>=0&&dl<=3){B.deadline.push(c);add(c,dl<=1?85:70,'Deadline '+(dl===0?'hôm nay':dl+'d'));}
+    if(c.potential&&String(c.potential).trim()&&!_cwAppt(c)){var lc=c.last_contacted?new Date(c.last_contacted).getTime():0;var age=lc?Math.floor((now-lc)/DAY):999;
+      if(age>=7){B.cold.push(c);add(c,50+Math.min(age===999?20:age,25),'Potential '+c.potential+' · '+(lc?age+'d chưa gọi':'chưa gọi'));}}
+  });
+  B.deadline.sort(function(a,b){return new Date(a.assigned_deadline)-new Date(b.assigned_deadline);});
+  B.overdue.sort(function(a,b){return new Date(a.timeline_follow)-new Date(b.timeline_follow);});
+  B.today.sort(function(a,b){return new Date(a.timeline_follow)-new Date(b.timeline_follow);});
+  var queue=cs.filter(function(c){return sc[c.id];}).sort(function(a,b){return sc[b.id]-sc[a.id];});
+  var pend=S.data.invs.filter(function(v){return v.approval_status!=='approved'&&v.approval_status!=='rejected'&&Date.now()-new Date(v.created_at).getTime()>=2*DAY;});
+  return {B:B,queue:queue,why:why,pend:pend,pool:cs.filter(function(c){return !c.last_contacted;}).length};
+}
+function custRow(c,why,showSale){
+  var tel=_cwTel(_cwPhone(c));var sale=showSale&&c.assigned_to?(PROFILES.find(function(p){return p.id===c.assigned_to;})||{}).full_name:'';
+  return '<div class="sb-row" onclick="_sbOpen('+c.id+')"><div class="sb-av">'+E(_cwInit(c))+'</div><div class="sb-rm"><div class="sb-rn">'+E(c.business_name||c.customer_name||'—')+'</div><div class="sb-rs">'+E([c.customer_name,c.state,sale].filter(Boolean).join(' · '))+'</div>'
+    +'<div class="sb-ch">'+(why||[]).map(function(w){return '<span>'+E(w)+'</span>';}).join('')+'</div></div>'
+    +(tel?'<a class="sb-call" href="tel:'+E(tel)+'" onclick="event.stopPropagation()"><i class="ti ti-phone"></i></a>':'')+'</div>';
+}
+function planHtml(){
+  var P=S.P=buildPlan(),B=P.B,today=usDay(Date.now()),ts=dayStat(today);
+  var avg=avgPrev(today,function(p){return p.u.size;}),goal=Math.max(20,Math.round(avg*1.1)),got=ts.u.size,pct=Math.min(100,Math.round(got/goal*100));
+  S.lists={overdue:{t:'Trễ hẹn gọi lại',c:B.overdue},today:{t:'Hẹn trong ca hôm nay',c:B.today},tomorrow:{t:'Hẹn ngày mai',c:B.tomorrow},deadline:{t:'Deadline ≤ 3 ngày (sắp bị thu hồi)',c:B.deadline},cold:{t:'Potential lâu chưa gọi (≥7 ngày)',c:B.cold},pend:{t:'Báo giá chờ chốt (≥2 ngày)',inv:P.pend}};
+  var nbd=0;[B.overdue,B.today].forEach(function(a){nbd+=a.length;});
+  var h='<div class="sb-goal"><div class="sb-gh"><b>Mục tiêu ca này</b><span>'+got+' / '+goal+' khách đã gọi</span></div><div class="sb-bar"><i style="width:'+pct+'%"></i></div><div class="sb-gs">Mục tiêu = trung bình 5 ca gần nhất × 1.1 (tối thiểu 20). Ước tính ~'+Math.max(0,goal-got)*3+' phút còn lại.</div></div>'
+   +'<div class="sb-grid">'
+   +tile('Trễ hẹn',B.overdue.length,'gọi ngay đầu ca','overdue','#ef4444')
+   +tile('Hẹn hôm nay',B.today.length,'trong ca này','today','#f59e0b')
+   +tile('Hẹn ngày mai',B.tomorrow.length,'chuẩn bị trước','tomorrow','#3b82f6')
+   +tile('Sắp hết deadline',B.deadline.length,'≤3 ngày · tránh bị thu hồi','deadline','#f43f5e')
+   +tile('Potential nguội',B.cold.length,'≥7 ngày chưa gọi','cold','#8b5cf6')
+   +tile('Báo giá chờ chốt',P.pend.length,'≥2 ngày chưa duyệt','pend','#10b981')
+   +'</div><div id="sb-list"></div>';
+  var steps=[];
+  if(B.overdue.length)steps.push('<li><b>Đầu ca:</b> gọi '+B.overdue.length+' khách trễ hẹn (ưu tiên trễ lâu nhất).</li>');
+  if(B.today.length)steps.push('<li><b>Đúng giờ hẹn:</b> '+B.today.length+' cuộc hẹn trong ca'+(B.today[0]?' (sớm nhất '+fmtDT(B.today[0].timeline_follow)+')':'')+'.</li>');
+  if(B.deadline.length)steps.push('<li><b>Cứu deadline:</b> '+B.deadline.length+' khách sắp bị thu hồi — gọi hoặc cập nhật kết quả.</li>');
+  if(P.pend.length)steps.push('<li><b>Chốt đơn:</b> theo dõi '+P.pend.length+' báo giá chưa duyệt.</li>');
+  if(B.cold.length)steps.push('<li><b>Làm nóng lại:</b> '+Math.min(B.cold.length,10)+' potential lâu chưa gọi.</li>');
+  steps.push('<li><b>Còn thời gian:</b> gọi khách mới ('+P.pool+' khách chưa từng gọi).</li>');
+  h+='<div class="sb-sec">Kế hoạch ca hôm nay</div><ol class="sb-plan">'+steps.join('')+'</ol>';
+  h+='<div class="sb-sec">Hàng đợi gọi ưu tiên <small>(top 15 · tự chấm điểm)</small></div>'
+   +(P.queue.length?P.queue.slice(0,15).map(function(c){return custRow(c,P.why[c.id],S.ids.length>1);}).join(''):'<div class="sb-empty">Không có khách cần ưu tiên — gọi khách mới trong pool.</div>');
+  return h;
+}
+function shiftHtml(){
+  var today=usDay(Date.now()),d=prevWk(today),x=dayStat(d),av=function(k){return avgPrev(d,k);};
+  S.lists.called={t:'Khách đã gọi '+dayLbl(d),c:CUSTOMERS.filter(function(c){return x.u.has(c.id);})};
+  S.lists.q={t:'Invoice/Quote tạo '+dayLbl(d),inv:x.q};S.lists.a={t:'Invoice đã duyệt '+dayLbl(d),inv:x.a};
+  S.lists.np={t:'Potential mới '+dayLbl(d),c:CUSTOMERS.filter(function(c){return x.np.has(c.id);})};
+  return '<div class="sb-sec">Kết quả ca trước · '+dayLbl(d)+'</div><div class="sb-grid">'
+   +tile('Khách đã gọi',x.u.size,delta(x.u.size,av(function(p){return p.u.size;}))+' · '+x.n+' cuộc','called','#3b82f6')
+   +tile('Potential mới',x.np.size,delta(x.np.size,av(function(p){return p.np.size;})),'np','#10b981')
+   +tile('Invoice tạo',x.q.length,delta(x.q.length,av(function(p){return p.q.length;})),'q','#8b5cf6')
+   +tile('Đã duyệt',x.a.length,money(x.rev)+(av(function(p){return p.rev;})?' · '+delta(x.rev,av(function(p){return p.rev;})):''),'a','#f43f5e')
+   +'</div><div id="sb-list"></div>';
+}
+function weekHtml(){
+  var today=usDay(Date.now()),m=monOf(today);if(m===today||today<=addD(m,0))m=monOf(today);
+  var lw=addD(m,-7),pw=addD(m,-14);
+  function sum(mon){var o={u:0,n:0,q:0,a:0,rev:0,np:0,days:[]};for(var i=0;i<5;i++){var d=addD(mon,i),p=dayStat(d);o.u+=p.u.size;o.n+=p.n;o.q+=p.q.length;o.a+=p.a.length;o.rev+=p.rev;o.np+=p.np.size;o.days.push({d:d,u:p.u.size});}return o;}
+  var A=sum(lw),Bw=sum(pw),mx=Math.max.apply(null,A.days.map(function(x){return x.u;}).concat([1])),best=A.days.slice().sort(function(a,b){return b.u-a.u;})[0];
+  function dl(a,b){return delta(a,b).replace('vs TB 5 ca','vs tuần trước đó');}
+  return '<div class="sb-sec">Báo cáo tuần trước · '+dayLbl(lw)+' → '+dayLbl(addD(lw,4))+'</div><div class="sb-grid">'
+   +tile('Khách đã gọi',A.u,dl(A.u,Bw.u))+tile('Potential mới',A.np,dl(A.np,Bw.np))+tile('Invoice tạo',A.q,dl(A.q,Bw.q))+tile('Đã duyệt',A.a,money(A.rev)+' · '+dl(A.rev,Bw.rev))
+   +'</div><div class="sb-bars">'+A.days.map(function(x){return '<div class="sb-b"><i style="height:'+Math.round(x.u/mx*100)+'%"></i><b>'+x.u+'</b><span>'+dayLbl(x.d).slice(0,2)+'</span></div>';}).join('')+'</div>'
+   +'<div class="sb-gs" style="margin-top:6px">'+(best&&best.u?'Ngày gọi nhiều nhất: '+dayLbl(best.d)+' ('+best.u+' khách).':'Chưa có dữ liệu tuần trước.')+'</div>';
+}
+S.html=function(){
+  var m=S.tab;
+  var tabs=[['plan','Kế hoạch hôm nay'],['shift','Ca trước'],['week','Tuần trước']].map(function(t){return '<button class="sb-tab'+(m===t[0]?' on':'')+'" onclick="_sbTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  var who=S.ids.length>1?'Cả team':((PROFILES.find(function(p){return p.id===S.ids[0];})||{}).full_name||'');
+  var body=m==='plan'?planHtml():m==='shift'?shiftHtml():weekHtml();
+  return '<div class="sb-hd"><div><b>Sale Briefing</b> <small>'+E(who)+' · '+dayLbl(usDay(Date.now()))+'</small></div><button class="sb-cp" onclick="_sbCopy()"><i class="ti ti-copy"></i> Copy</button></div><div class="sb-tabs">'+tabs+'</div>'+body;
+};
+S.draw=function(){document.querySelectorAll('.sb-root').forEach(function(r){r.innerHTML=S.data?S.html():'<div class="sb-empty">Đang tạo báo cáo…</div>';});};
+window._sbRender=async function(){
+  if(!document.querySelector('.sb-root'))return;
+  document.querySelectorAll('.sb-root').forEach(function(r){r.innerHTML='<div class="sb-empty">Đang tạo báo cáo…</div>';});
+  try{await load(myIds());S.draw();}catch(e){document.querySelectorAll('.sb-root').forEach(function(r){r.innerHTML='<div class="sb-empty">Không tạo được báo cáo.</div>';});}
+};
+window._sbTab=function(t){S.tab=t;S.draw();};
+window._sbList=function(k){
+  var L=S.lists[k],box=document.getElementById('sb-list');if(!L||!box)return;
+  if(S.list===k&&box.innerHTML){box.innerHTML='';S.list=null;return;}S.list=k;
+  var h='<div class="sb-sec">'+E(L.t)+' <small>('+(L.c?L.c.length:L.inv.length)+')</small></div>';
+  if(L.c)h+=L.c.slice(0,60).map(function(c){return custRow(c,(S.P&&S.P.why[c.id])||[],S.ids.length>1);}).join('')+(L.c.length>60?'<div class="sb-empty">Hiển thị 60 đầu tiên.</div>':'')||'';
+  else h+=L.inv.slice(0,60).map(function(v){var c=CUSTOMERS.find(function(x){return x.id===v.customer_id;})||{};return '<div class="sb-row" onclick="_sbOpenInv('+v.id+')"><div class="sb-av">$</div><div class="sb-rm"><div class="sb-rn">'+E(v.invoice_no||'—')+' · '+money(v.total)+'</div><div class="sb-rs">'+E(c.business_name||c.customer_name||'')+' · '+fmtDT(v.created_at)+' · '+E(v.approval_status||'')+'</div></div></div>';}).join('');
+  if(!(L.c?L.c.length:L.inv.length))h+='<div class="sb-empty">Không có.</div>';
+  box.innerHTML=h;box.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+function closeModal(){var m=document.getElementById('sb-modal');if(m)m.remove();}
+window._sbOpen=function(id){closeModal();renderDetailModal(id);};
+window._sbOpenInv=function(id){closeModal();window.ocOpenInvId(id);};
+window._sbCopy=function(){
+  var P=S.P||buildPlan(),B=P.B,t='SALE BRIEFING '+dayLbl(usDay(Date.now()))+'\n- Trễ hẹn: '+B.overdue.length+'\n- Hẹn hôm nay: '+B.today.length+'\n- Hẹn ngày mai: '+B.tomorrow.length+'\n- Sắp hết deadline: '+B.deadline.length+'\n- Potential nguội: '+B.cold.length+'\n- Báo giá chờ chốt: '+P.pend.length;
+  try{navigator.clipboard.writeText(t);}catch(e){}
+};
+window._sbModal=async function(){
+  closeModal();
+  var m=document.createElement('div');m.id='sb-modal';m.className='sb-modal';
+  m.innerHTML='<div class="sb-box"><button class="sb-x" onclick="document.getElementById(\'sb-modal\').remove()">×</button><div class="sb-root"></div></div>';
+  document.body.appendChild(m);S.tab='plan';await window._sbRender();
+};
+window._sbAuto=function(){
+  var tries=0,iv=setInterval(function(){
+    tries++;
+    try{
+      if(tries>80){clearInterval(iv);return;}
+      if(!currentProfile||!currentUser||!CUSTOMERS.length)return;
+      clearInterval(iv);
+      var role=currentProfile.role;if(role==='manager'||role==='admin')return;
+      var key='sb_shown_'+currentUser.id,today=usDay(Date.now());
+      if(localStorage.getItem(key)===today||!isWk(today))return;
+      localStorage.setItem(key,today);window._sbModal();
+    }catch(e){clearInterval(iv);}
+  },1500);
+};
+})();
+
 async function renderDailyData(){
   const isManager=currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader');
   const today=new Date();
@@ -12918,7 +13114,7 @@ async function renderDailyData(){
   var _dLead='<div class="kd-rank">'+_dRank.map(function(s,i){
       return '<div class="kd-rank-row"><span class="kd-medal m'+(i<3?i+1:0)+'">'+(i+1)+'<\/span><span class="kd-rn">'+s.name+'<\/span><div class="kd-rbar"><i style="width:'+Math.round(s.u/_dRankMax*100)+'%"><\/i><\/div><b>'+s.u+'<\/b><\/div>';
     }).join('')+'<\/div>';
-  dc.innerHTML='<div id="dd-stats" class="dd-stats">'+_dailyStatCards()+'<\/div>'
+  dc.innerHTML='<div class="sb-card"><div class="sb-root"><\/div><\/div><div id="dd-stats" class="dd-stats">'+_dailyStatCards()+'<\/div>'
     +'<div class="kd-grid2"><div class="panel" style="padding:14px"><div class="kd-title">Data thao tác theo ngày<\/div>'+_dChart+'<\/div>'
     +'<div class="panel" style="padding:14px"><div class="kd-title">Top sale theo data<\/div>'+_dLead+'<\/div><\/div>'
     +'<div class="table-scroll-always" style="margin-top:4px"><table style="table-layout:fixed;width:100%;min-width:660px"><colgroup>'
@@ -12935,6 +13131,7 @@ async function renderDailyData(){
     +'<span style="color:var(--warn)">■</span> Pot.Old = potential cũ có thao tác trong kỳ &nbsp;·&nbsp; '
     +'Báo giá = đơn tạo · Invoice = đơn approved &nbsp;·&nbsp; Data = unique khách/ngày'
     +'</div>';
+  if(window._sbRender)window._sbRender();
 }
 
 // ── FIX 5: SCHEDULE TAB ──
