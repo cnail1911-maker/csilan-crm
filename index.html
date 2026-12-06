@@ -1864,8 +1864,8 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .content{-webkit-overflow-scrolling:touch}
 @media(max-width:768px){
   .main{min-height:0}
-  .content{overflow-y:auto!important;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;min-height:0;flex:1 1 auto}
-  .pipe-wrap,.pipe-list,#camp-list-area,#camp-cards{touch-action:pan-y;max-height:none!important;height:auto!important}
+  .content{overflow-y:auto!important;overflow-x:hidden;touch-action:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;min-height:0;flex:1 1 auto}
+  .pipe-wrap,.pipe-list,#camp-list-area,#camp-cards{touch-action:auto!important;max-height:none!important;height:auto!important}
   .pipe-list{overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch}
 }
 @media(max-width:768px){
@@ -1877,6 +1877,13 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
   .content{overflow:visible!important;height:auto!important;touch-action:auto!important;overscroll-behavior:auto!important;padding-bottom:24px!important}
   .pipe-list{overflow-x:auto!important;overflow-y:visible!important}
   .topbar{position:sticky;top:0;z-index:40}
+}
+@media(max-width:768px){
+  .table-scroll-always,.camp-table-wrap,.pipe-list,.table-mobile-scroll,.panel>div[style*="overflow"]{overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:auto!important;max-width:100%}
+  .panel{overflow-x:visible!important}
+  .panel table,.camp-table-wrap table,.pipe-list table{table-layout:auto!important;min-width:max-content;width:max-content}
+  .panel th,.panel td,.pipe-list th,.pipe-list td{white-space:nowrap}
+  .panel td{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
 }
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
