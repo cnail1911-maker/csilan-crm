@@ -1917,6 +1917,18 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .oc-form{display:grid;gap:10px;max-width:460px}.oc-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)}.oc-form select{height:38px}.oc-form .oc-ck{flex-direction:row;align-items:center;gap:8px}
 .oc-sec{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:16px 0 6px;font-weight:600}.oc-line{font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)}
 .oc-tbl{overflow-x:auto}.oc-tbl table{width:100%;min-width:max-content;font-size:12px}
+
+.tk-hd{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px}.tk-hl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}.tk-hl span{color:var(--text2)}
+.tk-row{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--surface);cursor:pointer}
+.tk-av{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.tk-m{flex:1;min-width:0}.tk-n{font-weight:600;font-size:13px;word-break:break-word}.tk-s{font-size:12px;color:var(--text2);margin-top:1px;word-break:break-word}
+.tk-chs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.tk-ty,.tk-ch{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text2)}
+.tk-ty{color:var(--c);border-color:var(--c);font-weight:600}.tk-ch.red{color:#ef4444;border-color:#ef4444}.tk-ch.amb{color:#f59e0b;border-color:#f59e0b}
+.tk-note{font-size:12px;color:var(--text2);font-style:italic;margin-top:6px}.tk-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tk-b{background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}.tk-b.ok{border-color:#10b981;color:#10b981}.tk-b.no{border-color:#ef4444;color:#ef4444}
+.tk-sh{padding:6px 2px}.tk-sh textarea{width:100%;min-height:80px;margin-top:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px;font-family:inherit;font-size:13px;box-sizing:border-box}
+.tk-rs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:13px}.tk-rs label{display:flex;gap:6px;align-items:center}
+.tc-n{cursor:pointer;color:#60a5fa;text-decoration:underline}
 /* ═══ Contest v2 ═══ */
 :root{--gm-acc:var(--mv-accent,var(--accent,#f5a65b))}
 #game-content{display:block}
@@ -2091,6 +2103,8 @@ body.ticker-on .app{margin-top:32px}
       <div class="nav-grp">Reports</div>
       <div class="nav-item" onclick="setPage('kpi')" id="nav-kpi"><i class="ti ti-chart-bar"></i> Dashboard</div>
       <div class="nav-item" onclick="setPage('daily')" id="nav-daily"><i class="ti ti-calendar-stats"></i> Daily</div>
+      <div class="nav-item" onclick="setPage('tasks')" id="nav-tasks" style="display:none"><i class="ti ti-list-check"></i> Tasks <span class="nav-badge" id="badge-tasks" style="display:none">0</span></div>
+      <div class="nav-item" onclick="setPage('taskc')" id="nav-taskc" style="display:none"><i class="ti ti-clipboard-check"></i> Task center <span class="nav-badge" id="badge-taskc" style="display:none">0</span></div>
       <div class="nav-item" onclick="setPage('opsc')" id="nav-opsc" style="display:none"><i class="ti ti-activity"></i> Operations</div>
       <div class="nav-grp">Team</div>
       <div class="nav-item" onclick="setPage('chat')" id="nav-chat"><i class="ti ti-messages"></i> Chat <span class="nav-badge" id="badge-chat" style="display:none">0</span></div>
@@ -3392,6 +3406,261 @@ window._pushNavigate=function(d){
 })();
 window._pushBannerInit();
 setTimeout(function(){if(window._sbAuto)window._sbAuto();},500);
+// ═══ Tasks (sale) + Task Center (manager/leader) ═══
+var _tk={rows:null,tab:'open',sheet:null};
+var TK_TYPE={callback:['Callback','#f59e0b'],deadline:['Deadline','#ef4444'],quote:['Quote','#10b981'],cold:['Suggestion','#8b5cf6'],manual:['Assigned','#3b82f6']};
+var TK_REASON=[['wrong_number','Wrong number'],['closed_down','Closed down'],['do_not_call','Do not call'],['duplicate','Duplicate contact'],['no_need','No need'],['other','Other']];
+var TK_RES={connected:'Connected',new_appt:'New appointment',status_changed:'Status changed',unreachable:'Unreachable (3 tries)',invoice_resolved:'Quote resolved',manual:'Handled elsewhere',skipped:'Skipped',expired:'Expired',cancelled_closed:'Cancelled (closed)',cancelled_stale:'Cancelled',cancelled_unassigned:'Cancelled',cancelled_deleted:'Cancelled',cancelled_manager:'Cancelled by manager',cancelled_invoice:'Cancelled'};
+function tkDay(){return new Date(Date.now()-14*3600000).toISOString().slice(0,10);}
+function tkAdd(d,n){var x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
+function tkCust(id){return CUSTOMERS.find(function(c){return c.id===id;})||null;}
+function tkName(t){var c=tkCust(t.customer_id);return c?(c.business_name||c.customer_name||('#'+t.customer_id)):('Customer #'+t.customer_id);}
+function tkSale(id){var p=PROFILES.find(function(x){return x.id===id;});return p?(p.full_name||p.nickname||'?'):'?';}
+function tkDT(v){if(!v)return '—';var d=new Date(v);if(isNaN(d))return '—';return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function tkSub(t){
+  var d=t.detail||{},c=tkCust(t.customer_id),who=c&&c.customer_name&&c.business_name?c.customer_name+' · ':'';
+  var s=t.type==='callback'?'Appointment '+tkDT(d.tf):t.type==='deadline'?'Deadline '+(d.deadline||''):t.type==='quote'?(d.invoice_no||'Quote')+(d.total?' · $'+Math.round(d.total).toLocaleString('en-US'):''):t.type==='cold'?'Potential '+(d.potential||''):(t.title||'Assigned task');
+  return who+s;
+}
+function tkRow(t,o){
+  o=o||{};var c=tkCust(t.customer_id),tel=c?_cwTel(_cwPhone(c)):'',ty=TK_TYPE[t.type]||['Task','#888'];
+  var ch='<span class="tk-ty" style="--c:'+ty[1]+'">'+ty[0]+'</span>';
+  if(t.carry_count>0)ch+='<span class="tk-ch '+(t.carry_count>=3?'red':'amb')+'">Carried ×'+t.carry_count+'</span>';
+  if(t.attempts&&t.status==='open')ch+='<span class="tk-ch">Tries '+t.attempts+'/3</span>';
+  if(t.rejected_count)ch+='<span class="tk-ch red">Rejected ×'+t.rejected_count+'</span>';
+  if(t.status==='review')ch+='<span class="tk-ch amb">'+(t.skip_kind==='handled'?'Handled elsewhere':'Skip: '+((TK_REASON.filter(function(r){return r[0]===t.skip_reason;})[0]||[0,t.skip_reason])[1]))+'</span>';
+  if(o.lead&&t.status!=='open'&&t.status!=='review')ch+='<span class="tk-ch">'+(TK_RES[t.resolution]||t.status)+'</span>';
+  var sub=tkSub(t)+(o.sale?' · '+tkSale(t.sale_id):'');
+  var note=(t.skip_note&&(o.lead||t.status==='review'))?'<div class="tk-note">“'+_cwEsc(t.skip_note)+'”'+(t.review_note?' — '+_cwEsc(t.review_note):'')+'</div>':(t.review_note&&t.status==='open'?'<div class="tk-note">Manager: '+_cwEsc(t.review_note)+'</div>':'');
+  return '<div class="tk-row" onclick="_tkOpen('+t.customer_id+')"><div class="tk-av">'+_cwEsc(c?_cwInit(c):'?')+'</div><div class="tk-m"><div class="tk-n">'+_cwEsc(tkName(t))+'</div><div class="tk-s">'+_cwEsc(sub)+'</div><div class="tk-chs">'+ch+'</div>'+note+(o.actions?'<div class="tk-act" onclick="event.stopPropagation()">'+o.actions+'</div>':'')+'</div>'
+    +(o.call!==false&&tel&&t.status==='open'?'<a class="sb-call" href="tel:'+_cwEsc(tel)+'" onclick="event.stopPropagation()"><i class="ti ti-phone"></i></a>':'')+'</div>';
+}
+window._tkOpen=function(cid){var m=document.getElementById('tc-list');if(m)m.remove();renderDetailModal(cid);};
+
+// ── Sale: trang Tasks ──
+window.renderTasks=function(){setTimeout(function(){tkLoad();},0);return '<div class="topbar"><div class="topbar-title">Tasks</div></div><div class="content"><div id="tk-root"><div class="gm-skel"><i></i><i></i></div></div></div>';};
+async function tkLoad(){
+  var root=document.getElementById('tk-root');
+  var since=tkAdd(tkDay(),-3);
+  var r=await sb.from('sale_tasks').select('*').eq('sale_id',currentUser.id).or('status.in.(open,review),resolved_shift.gte.'+since).order('id',{ascending:false}).limit(1000);
+  if(r.error){if(root)root.innerHTML='<div class="gm-empty">'+_cwEsc(r.error.message)+'<br>Chạy tasks-pack.sql trước.</div>';return;}
+  _tk.rows=r.data||[];tkBadge();if(document.getElementById('tk-root'))tkDraw();
+}
+function tkBadge(){var el=document.getElementById('badge-tasks');if(!el)return;var n=(_tk.rows||[]).filter(function(t){return t.status==='open'&&t.priority==='must'&&t.due_shift<=tkDay();}).length;el.textContent=n;el.style.display=n?'inline-block':'none';}
+function tkDraw(){
+  var root=document.getElementById('tk-root');if(!root)return;
+  var rows=_tk.rows||[],today=tkDay();
+  var open=rows.filter(function(t){return t.status==='open'&&t.due_shift<=today;});
+  var rev=rows.filter(function(t){return t.status==='review';});
+  var fin=rows.filter(function(t){return (t.status==='done'||t.status==='skipped')&&t.resolved_shift>=tkAdd(today,-2);});
+  var must=function(a){return a.filter(function(t){return t.priority==='must';});};
+  var doneToday=fin.filter(function(t){return t.resolved_shift===today&&t.priority==='must';}).length;
+  var planned=must(open).length+must(rev).length+doneToday,pct=planned?Math.round(doneToday/planned*100):100;
+  var carried=open.filter(function(t){return t.carry_count>0;}).length,esc=open.filter(function(t){return t.carry_count>=3;}).length;
+  var h='<div class="tk-hd"><div class="tk-hl"><b>Required tasks</b><span>'+doneToday+' / '+planned+' done</span></div><div class="sb-bar"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="sb-gs">'+(carried?carried+' carried over from earlier shifts'+(esc?' · '+esc+' overdue ≥3 shifts':'')+' · ':'')+(rev.length?rev.length+' waiting for manager review · ':'')+'Tasks close automatically when you log the call.</div></div>';
+  var tabs=[['open','To do ('+open.length+')'],['review','In review ('+rev.length+')'],['done','Done ('+fin.length+')']].map(function(x){return '<button class="sb-tab'+(_tk.tab===x[0]?' on':'')+'" onclick="_tk.tab=\''+x[0]+'\';tkDraw()">'+x[1]+'</button>';}).join('');
+  h+='<div class="sb-tabs">'+tabs+'</div>';
+  function acts(t){return '<button class="tk-b" onclick="_tkSheet('+t.id+',\'skip\')">Skip</button><button class="tk-b" onclick="_tkSheet('+t.id+',\'handled\')">Handled elsewhere</button>';}
+  if(_tk.tab==='open'){
+    var grp=[['must','Required'],['should','Should do'],['could','Suggestions']];
+    var any=false;
+    grp.forEach(function(g){
+      var L=open.filter(function(t){return t.priority===g[0];}).sort(function(a,b){return (b.carry_count-a.carry_count)||(a.id-b.id);});
+      if(!L.length)return;any=true;
+      h+='<div class="sb-sec">'+g[1]+' <small>('+L.length+')</small></div>'+L.map(function(t){return tkRow(t,{actions:acts(t)});}).join('');
+    });
+    if(!any)h+='<div class="sb-empty">🎉 No open tasks. Call new customers or check back next shift.</div>';
+  }else if(_tk.tab==='review'){
+    h+=rev.length?rev.map(function(t){return tkRow(t,{call:false});}).join(''):'<div class="sb-empty">Nothing waiting for review.</div>';
+  }else{
+    h+=fin.length?fin.map(function(t){return tkRow(t,{lead:true,call:false});}).join(''):'<div class="sb-empty">No completed tasks in the last 3 shifts.</div>';
+  }
+  root.innerHTML=h;
+}
+window._tkSheet=function(id,kind){
+  var old=document.getElementById('tk-sheet');if(old)old.remove();
+  var t=(_tk.rows||[]).find(function(x){return x.id===id;});if(!t)return;
+  var rs=kind==='skip'?'<div class="tk-rs">'+TK_REASON.map(function(r,i){return '<label><input type="radio" name="tkr" value="'+r[0]+'"'+(i===0?' checked':'')+'> '+r[1]+'</label>';}).join('')+'</div>':'';
+  var m=document.createElement('div');m.id='tk-sheet';m.className='sb-modal';
+  m.innerHTML='<div class="sb-box"><button class="sb-x" onclick="this.closest(\'#tk-sheet\').remove()">×</button><div class="tk-sh"><b>'+(kind==='skip'?'Skip this task':'Handled outside the CRM')+'</b><div class="sb-gs">'+_cwEsc(tkName(t))+' · '+_cwEsc(tkSub(t))+'</div>'+rs
+    +'<textarea id="tk-note" placeholder="'+(kind==='skip'?'Note (required for Other / No need / Do not call / Closed down)':'What was done? (required, min 5 characters)')+'"></textarea>'
+    +'<div class="sb-gs">'+(kind==='skip'?'Wrong number (after 2 tries) and Duplicate contact are verified automatically. Other reasons are reviewed by a manager or leader.':'A manager or leader reviews this before the task counts as done.')+'</div>'
+    +'<button class="oc-btn pri" style="width:100%;margin-top:8px" onclick="_tkSubmit('+id+',\''+kind+'\')">Submit</button></div></div>';
+  document.body.appendChild(m);
+};
+window._tkSubmit=async function(id,kind){
+  var note=(document.getElementById('tk-note')||{}).value||'',rr=document.querySelector('input[name=tkr]:checked'),reason=kind==='skip'?(rr?rr.value:'other'):'handled_offline';
+  showLoading(true);
+  var r=await sb.rpc('task_skip',{p_id:id,p_reason:reason,p_note:note,p_kind:kind});
+  showLoading(false);
+  if(r.error){alert(r.error.message);return;}
+  var m=document.getElementById('tk-sheet');if(m)m.remove();
+  await tkLoad();
+  alert(r.data&&r.data.status==='skipped'?'Skipped — verified automatically.':'Sent for review.');
+};
+window._tkBadgeInit=function(){
+  var tries=0,iv=setInterval(async function(){
+    tries++;if(tries>60){clearInterval(iv);return;}
+    if(!currentUser||!currentProfile)return;clearInterval(iv);
+    var go=async function(){
+      try{
+        if(currentProfile.role==='sale'||currentProfile.role==='leader'){
+          var r=await sb.from('sale_tasks').select('id',{count:'exact',head:true}).eq('sale_id',currentUser.id).eq('status','open').eq('priority','must').lte('due_shift',tkDay());
+          var el=document.getElementById('badge-tasks');if(el&&!r.error){el.textContent=r.count||0;el.style.display=r.count?'inline-block':'none';}
+        }
+        if(currentProfile.role!=='sale'){
+          var r2=await sb.from('sale_tasks').select('id',{count:'exact',head:true}).eq('status','review');
+          var e2=document.getElementById('badge-taskc');if(e2&&!r2.error){e2.textContent=r2.count||0;e2.style.display=r2.count?'inline-block':'none';}
+        }
+      }catch(e){}
+    };
+    go();setInterval(function(){if(!document.hidden)go();},180000);
+    setInterval(function(){if(page==='tasks'&&!document.hidden&&!document.getElementById('detail-modal')&&!document.getElementById('tk-sheet'))tkLoad();},25000);
+  },1200);
+};
+
+// ── Manager/Leader: Task Center ──
+var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:''},batches:null};
+window.renderTaskCenter=function(){setTimeout(tcLoad,0);return '<div class="topbar"><div class="topbar-title">Task center</div></div><div class="content"><div class="gm-tabs" id="tc-tabs"></div><div id="tc-body"></div></div>';};
+window.tcTab=function(t){_tc.tab=t;tcLoad();};
+async function tcLoad(){
+  var tb=document.getElementById('tc-tabs'),b=document.getElementById('tc-body');if(!tb||!b)return;
+  tb.innerHTML=[['review','Review','ti-checklist'],['assign','Assign','ti-send'],['dash','Dashboard','ti-chart-bar']].map(function(t){return '<button class="gm-tab'+(_tc.tab===t[0]?' on':'')+'" onclick="tcTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"></i> '+t[1]+(t[0]==='review'&&_tc.rev?' ('+_tc.rev.length+')':'')+'</button>';}).join('');
+  if(_tc.tab==='review'){
+    b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+    var r=await sb.from('sale_tasks').select('*').eq('status','review').order('skip_at',{ascending:true}).limit(500);
+    if(r.error){b.innerHTML='<div class="gm-empty">'+_cwEsc(r.error.message)+'<br>Chạy tasks-pack.sql trước.</div>';return;}
+    var a=await sb.from('sale_tasks').select('*').eq('status','skipped').eq('auto_verified',true).gte('resolved_shift',tkAdd(tkDay(),-1)).order('id',{ascending:false}).limit(100);
+    _tc.rev=r.data||[];_tc.auto=a.data||[];tcBadge();b.innerHTML=tcReviewHtml();tb.querySelector('.gm-tab').innerHTML='<i class="ti ti-checklist"></i> Review'+(_tc.rev.length?' ('+_tc.rev.length+')':'');
+  }else if(_tc.tab==='assign'){
+    b.innerHTML='<div class="gm-skel"><i></i></div>';
+    var m=await sb.from('sale_tasks').select('*').eq('kind','manual').order('id',{ascending:false}).limit(600);
+    _tc.batches=m.data||[];b.innerHTML=tcAssignHtml();
+  }else{
+    b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+    var from=tkAdd(tkDay(),-_tc.days);
+    var rr=await window._sbPaged(function(){return sb.from('sale_tasks').select('*').gte('created_shift',from).in('priority',['must','should']).order('id');});
+    var sn=await sb.from('task_snapshots').select('*').gte('shift_date',from).order('shift_date');
+    _tc.all=(rr&&rr.data)||[];_tc.snap=(sn&&sn.data)||[];b.innerHTML=tcDashHtml();
+  }
+}
+function tcBadge(){var e=document.getElementById('badge-taskc'),n=(_tc.rev||[]).length;if(e){e.textContent=n;e.style.display=n?'inline-block':'none';}}
+function tcReviewHtml(){
+  var L=_tc.rev,h='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="gm-sub" style="flex:1">Skipped tasks and “handled elsewhere” requests waiting for approval. Approve to close the task; reject to send it back to the sale (counts as not completed).</div>'
+    +(L.length?'<button class="oc-btn pri" onclick="tcReview(null,true)"><i class="ti ti-checks"></i> Approve all ('+L.length+')</button>':'')+'</div>';
+  if(!L.length)h+='<div class="gm-empty">Nothing waiting for review.</div>';
+  var bySale={};L.forEach(function(t){(bySale[t.sale_id]=bySale[t.sale_id]||[]).push(t);});
+  Object.keys(bySale).forEach(function(k){
+    h+='<div class="oc-sec">'+_cwEsc(tkSale(k))+' · '+bySale[k].length+'</div>'+bySale[k].map(function(t){
+      return tkRow(t,{lead:true,call:false,actions:'<button class="tk-b ok" onclick="tcReview('+t.id+',true)">Approve</button><button class="tk-b no" onclick="tcReview('+t.id+',false)">Reject</button>'});}).join('');
+  });
+  if((_tc.auto||[]).length)h+='<div class="oc-sec">Auto-verified skips (last 2 shifts) · '+_tc.auto.length+'</div>'+_tc.auto.slice(0,30).map(function(t){return tkRow(t,{lead:true,call:false,sale:true});}).join('');
+  return h;
+}
+window.tcReview=async function(id,ok){
+  var ids=id===null?_tc.rev.map(function(t){return t.id;}):[id],note=null;
+  if(id===null){if(!confirm('Approve all '+ids.length+' tasks?'))return;}
+  else if(!ok){note=prompt('Reason for rejecting (optional)');if(note===null)return;}
+  showLoading(true);var r=await sb.rpc('task_review',{p_ids:ids,p_approve:ok,p_note:note});showLoading(false);
+  if(r.error){alert(r.error.message);return;}
+  tcLoad();
+};
+function tcAssignList(){
+  var A=_tc.as,toks=A.list.split(/[\s,;]+/).map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
+  var now=Date.now();
+  return CUSTOMERS.filter(function(c){
+    if(!c.assigned_to)return false;
+    if(toks.length)return toks.indexOf(String(c.ma_kh||'').toUpperCase())>=0;
+    if(!A.from||c.assigned_to!==A.from)return false;
+    if(A.lead&&['Closedeal','Lost','Invalid Lead'].indexOf(c.lead_status)>=0)return false;
+    if(c.approval_status&&c.approval_status!=='approved')return false;
+    var hp=!!(c.potential&&String(c.potential).trim());
+    if(A.pot==='has'&&!hp)return false;if(A.pot==='none'&&hp)return false;
+    if(A.days){var lc=c.last_contacted?new Date(c.last_contacted).getTime():0;if(lc&&now-lc<A.days*86400000)return false;}
+    if(A.state&&String(c.state||'').toLowerCase().indexOf(A.state.toLowerCase())<0)return false;
+    return true;
+  });
+}
+function tcAssignHtml(){
+  var A=_tc.as,sales=PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader';}),n=(A.from||A.list.trim())?tcAssignList().length:0;
+  var h='<div class="gm-sub" style="margin-bottom:12px">Create a task for each selected customer. The task goes to the sale who currently owns the customer. Customers without an owner are skipped.</div>'
+   +'<div class="oc-form"><label>Pick customers from sale<select onchange="_tc.as.from=this.value;tcLoad()"><option value="">-- Select --</option>'+sales.map(function(p){return '<option value="'+p.id+'"'+(A.from===p.id?' selected':'')+'>'+_cwEsc(p.full_name||'')+'</option>';}).join('')+'</select></label>'
+   +'<label class="oc-ck"><input type="checkbox" '+(A.lead?'checked':'')+' onchange="_tc.as.lead=this.checked;tcLoad()"> Exclude Closedeal / Lost / Invalid</label>'
+   +'<label>Potential<select onchange="_tc.as.pot=this.value;tcLoad()"><option value="any"'+(A.pot==='any'?' selected':'')+'>Any</option><option value="has"'+(A.pot==='has'?' selected':'')+'>Has potential</option><option value="none"'+(A.pot==='none'?' selected':'')+'>No potential</option></select></label>'
+   +'<label>Not contacted for at least (days)<input type="number" min="0" value="'+_cwEsc(A.days)+'" onchange="_tc.as.days=this.value;tcLoad()" style="height:38px"></label>'
+   +'<label>State contains<input value="'+_cwEsc(A.state)+'" onchange="_tc.as.state=this.value;tcLoad()" style="height:38px"></label>'
+   +'<label>…or paste customer codes (KH0000123, …)<textarea rows="2" onchange="_tc.as.list=this.value;tcLoad()">'+_cwEsc(A.list)+'</textarea></label>'
+   +'<label>Task title<input id="tc-title" value="'+_cwEsc(A.title)+'" placeholder="e.g. Call back October Furniture leads" onchange="_tc.as.title=this.value" style="height:38px"></label>'
+   +'<label>Priority<select onchange="_tc.as.prio=this.value"><option value="must"'+(A.prio==='must'?' selected':'')+'>Required (counts toward completion)</option><option value="should"'+(A.prio==='should'?' selected':'')+'>Should do</option></select></label>'
+   +'<label>Due shift (empty = this shift)<input type="date" value="'+_cwEsc(A.due)+'" onchange="_tc.as.due=this.value" style="height:38px"></label></div>'
+   +'<div class="oc-tiles" style="margin:10px 0">'+ocTile('Customers selected',n.toLocaleString(),n?'will receive a task':'choose a sale or paste codes','#3b82f6')+'</div>'
+   +'<button class="oc-btn pri" '+(n?'':'disabled')+' onclick="tcAssignRun()"><i class="ti ti-send"></i> Create '+(n||'')+' tasks</button>';
+  // batches
+  var by={};(_tc.batches||[]).forEach(function(t){var k=t.batch_id||'x';(by[k]=by[k]||[]).push(t);});
+  var ks=Object.keys(by).slice(0,10);
+  if(ks.length){h+='<div class="oc-sec">Recent assigned batches</div>'+ks.map(function(k){var L=by[k],o=L.filter(function(t){return t.status==='open'||t.status==='review';}).length,d=L.filter(function(t){return t.status==='done'||t.status==='skipped';}).length;
+    return '<div class="oc-line" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>'+_cwEsc(L[0].title||'Task')+'</b> · '+tkDT(L[0].created_at)+' · '+L.length+' tasks · <a href="javascript:void 0" onclick="tcBatchList(\''+k+'\')">'+d+' done</a> / '+o+' open</span>'+(o?'<button class="tk-b no" onclick="tcBatchCancel(\''+k+'\')">Cancel open</button>':'')+'</div>';}).join('');}
+  return h;
+}
+window.tcAssignRun=async function(){
+  var A=_tc.as,list=tcAssignList(),title=(document.getElementById('tc-title')||{}).value||A.title;A.title=title;
+  if(!list.length)return;if(String(title).trim().length<3){alert('Enter a task title.');return;}
+  if(!confirm('Create '+list.length+' tasks titled "'+title+'"?'))return;
+  showLoading(true);var batch=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():null,made=0,dup=0,noo=0,err=null,ids=list.map(function(c){return c.id;});
+  for(var i=0;i<ids.length;i+=300){
+    var args={p_customer_ids:ids.slice(i,i+300),p_priority:A.prio,p_due:A.due||null,p_title:title};if(batch)args.p_batch=batch;
+    var r=await sb.rpc('task_assign',args);if(r.error){err=r.error.message;break;}made+=r.data.created;dup+=r.data.duplicate;noo+=r.data.no_owner;
+  }
+  showLoading(false);tcLoad();
+  alert(err?('Stopped: '+err+'\nCreated so far: '+made):('Created '+made+' tasks'+(dup?' · '+dup+' duplicates skipped':'')+(noo?' · '+noo+' without owner':'')+'.'));
+};
+window.tcBatchCancel=async function(k){
+  var ids=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k&&(t.status==='open'||t.status==='review');}).map(function(t){return t.id;});
+  if(!ids.length||!confirm('Cancel '+ids.length+' open tasks in this batch?'))return;
+  var r=await sb.rpc('task_cancel',{p_ids:ids});if(r.error){alert(r.error.message);return;}tcLoad();
+};
+window.tcBatchList=function(k){tcListModal('Assigned batch',(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k;}));};
+function tcListModal(title,L){
+  var old=document.getElementById('tc-list');if(old)old.remove();
+  var m=document.createElement('div');m.id='tc-list';m.className='sb-modal';
+  m.innerHTML='<div class="sb-box"><button class="sb-x" onclick="this.closest(\'#tc-list\').remove()">×</button><div class="sb-hd"><div><b>'+_cwEsc(title)+'</b> <small>'+L.length+' tasks</small></div></div>'+(L.length?L.slice(0,150).map(function(t){return tkRow(t,{lead:true,call:false,sale:true});}).join('')+(L.length>150?'<div class="sb-empty">Showing first 150.</div>':''):'<div class="sb-empty">None.</div>')+'</div>';
+  document.body.appendChild(m);
+}
+function tcMetrics(ts){
+  var o={total:0,done:0,skipped:0,review:0,open:0,onTime:0,carried:0,esc:0,unreach:0,appt:0,won:0,rej:0,att:0,attN:0};
+  ts.forEach(function(t){
+    if(t.status==='cancelled')return;o.total++;
+    if(t.status==='done'){o.done++;if(t.carry_count===0)o.onTime++;o.att+=t.attempts||0;o.attN++;}
+    else if(t.status==='skipped')o.skipped++;else if(t.status==='review')o.review++;else o.open++;
+    if(t.carry_count>0)o.carried++;if(t.carry_count>=3)o.esc++;if(t.resolution==='unreachable')o.unreach++;
+    if(t.outcome==='appointment')o.appt++;if(t.outcome==='won')o.won++;if(t.rejected_count>0)o.rej++;
+  });
+  o.comp=o.done+o.skipped;o.rate=o.total?Math.round(o.comp/o.total*100):0;o.ontime=o.done?Math.round(o.onTime/o.done*100):0;o.avgAtt=o.attN?(o.att/o.attN).toFixed(1):'—';return o;
+}
+var TC_F={done:function(t){return t.status==='done';},skipped:function(t){return t.status==='skipped';},review:function(t){return t.status==='review';},open:function(t){return t.status==='open';},carried:function(t){return t.status!=='cancelled'&&t.carry_count>0;},esc:function(t){return t.status!=='cancelled'&&t.carry_count>=3;},unreach:function(t){return t.resolution==='unreachable';},appt:function(t){return t.outcome==='appointment';},won:function(t){return t.outcome==='won';},rej:function(t){return t.rejected_count>0;},total:function(t){return t.status!=='cancelled';}};
+window.tcList=function(sale,key,type){
+  var L=(_tc.all||[]).filter(function(t){return (sale==='all'||t.sale_id===sale)&&(!type||t.type===type)&&TC_F[key](t);});
+  tcListModal((sale==='all'?'Team':tkSale(sale))+' · '+key+(type?' · '+type:''),L);
+};
+function tcDashHtml(){
+  var all=_tc.all||[],sales=PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader';});
+  var ctl='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><select class="fsel" onchange="_tc.days=+this.value;tcLoad()">'+[7,14,30].map(function(d){return '<option value="'+d+'"'+(_tc.days===d?' selected':'')+'>Last '+d+' days</option>';}).join('')+'</select></div>';
+  var T=tcMetrics(all);
+  var tiles='<div class="oc-tiles">'+ocTile('Completion',T.rate+'%',T.comp+' of '+T.total+' tasks','#10b981','tcList(\'all\',\'total\')')+ocTile('On time',T.ontime+'%','done in the shift they were created','#3b82f6','tcList(\'all\',\'done\')')+ocTile('Carried over',T.carried,T.esc+' overdue ≥3 shifts','#f59e0b','tcList(\'all\',\'carried\')')+ocTile('Waiting review',T.review,'skip / handled elsewhere','#ef4444','tcList(\'all\',\'review\')')+ocTile('New appointments',T.appt,'outcome of completed tasks','#8b5cf6','tcList(\'all\',\'appt\')')+ocTile('Closed won',T.won,'outcome of completed tasks','#f43f5e','tcList(\'all\',\'won\')')+'</div>';
+  var c=function(id,k,v,x){return '<td class="tc-n" onclick="tcList(\''+id+'\',\''+k+'\')">'+v+'</td>';};
+  var rows=sales.map(function(p){var M=tcMetrics(all.filter(function(t){return t.sale_id===p.id;}));if(!M.total)return '';
+    return '<tr><td>'+_cwEsc(p.full_name||'')+'</td>'+c(p.id,'total',M.total)+'<td><b>'+M.rate+'%</b></td><td>'+M.ontime+'%</td>'+c(p.id,'carried',M.carried)+c(p.id,'esc',M.esc)+c(p.id,'skipped',M.skipped)+c(p.id,'rej',M.rej)+c(p.id,'review',M.review)+c(p.id,'unreach',M.unreach)+c(p.id,'appt',M.appt)+c(p.id,'won',M.won)+'<td>'+M.avgAtt+'</td></tr>';}).join('');
+  var tbl='<div class="oc-sec">By sale</div><div class="oc-tbl"><table><thead><tr><th>Sale</th><th>Tasks</th><th>Done %</th><th>On time</th><th>Carried</th><th>≥3 shifts</th><th>Skipped</th><th>Rejected</th><th>Review</th><th>Unreach.</th><th>Appts</th><th>Won</th><th>Tries</th></tr></thead><tbody>'+(rows||'<tr><td colspan="13">No tasks in this period.</td></tr>')+'</tbody></table></div>';
+  var tr=Object.keys(TK_TYPE).map(function(k){var M=tcMetrics(all.filter(function(t){return t.type===k;}));if(!M.total)return '';
+    return '<tr><td>'+TK_TYPE[k][0]+'</td><td class="tc-n" onclick="tcList(\'all\',\'total\',\''+k+'\')">'+M.total+'</td><td><b>'+M.rate+'%</b></td><td>'+M.ontime+'%</td><td>'+M.avgAtt+'</td><td class="tc-n" onclick="tcList(\'all\',\'appt\',\''+k+'\')">'+M.appt+'</td><td class="tc-n" onclick="tcList(\'all\',\'won\',\''+k+'\')">'+M.won+'</td></tr>';}).join('');
+  var tt='<div class="oc-sec">By task type</div><div class="oc-tbl"><table><thead><tr><th>Type</th><th>Tasks</th><th>Done %</th><th>On time</th><th>Tries</th><th>Appts</th><th>Won</th></tr></thead><tbody>'+tr+'</tbody></table></div>';
+  var by={};(_tc.snap||[]).forEach(function(s){var o=by[s.shift_date]||(by[s.shift_date]={p:0,d:0});o.p+=s.must_planned;o.d+=s.must_done;});
+  var days=Object.keys(by).sort(),bars=days.length?'<div class="sb-bars">'+days.map(function(d){var o=by[d],p=o.p?Math.round(o.d/o.p*100):0;return '<div class="sb-b"><i style="height:'+p+'%"></i><b>'+p+'%</b><span>'+d.slice(8)+'/'+d.slice(5,7)+'</span></div>';}).join('')+'</div><div class="sb-gs">Required tasks completed within the same shift (team). Snapshots start after the first shift is closed at 07:00.</div>':'<div class="sb-empty">No shift snapshots yet.</div>';
+  return ctl+tiles+'<div class="oc-sec">Required-task completion per shift</div>'+bars+tbl+tt+'<div class="sb-gs" style="margin-top:10px">Done % = (done + approved skips) ÷ tasks created in the period, cancelled tasks excluded. Compare counts as well as percentages — sales receive different volumes. Tries = average call attempts per completed task.</div>';
+}
+
+setTimeout(function(){if(window._tkBadgeInit)window._tkBadgeInit();},700);
 window._pwaUpdateToast=function(){
   if(document.getElementById('pwa-upd'))return;
   var b=document.createElement('div');b.id='pwa-upd';
@@ -3857,7 +4126,9 @@ async function initApp(user){
     var sysNav=document.getElementById('nav-system');
     if(sysNav&&(currentProfile.role==='manager'||currentProfile.role==='admin'))sysNav.style.display='flex';
     var opsNav=document.getElementById('nav-opsc');if(opsNav&&(currentProfile.role==='manager'||currentProfile.role==='admin'))opsNav.style.display='flex';
+    var tcNav=document.getElementById('nav-taskc');if(tcNav)tcNav.style.display='flex';
   }
+  (function(){var tn=document.getElementById('nav-tasks');if(tn&&(currentProfile.role==='sale'||currentProfile.role==='leader'))tn.style.display='flex';})();
   // ── Switch account: hiện cho manager/admin/leader luôn; sale/affiliate thấy nếu có saved accounts ──
   window._canAddAccount=!!(currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader'));
   var _showSwitch=window._canAddAccount;
@@ -13772,6 +14043,8 @@ function render(){
   else if(page==='closedeal')m.innerHTML=renderClosedeal();
   else if(page==='pipeline')m.innerHTML=renderPipeline();
   else if(page==='opsc')m.innerHTML=renderOpsCenter();
+  else if(page==='tasks')m.innerHTML=renderTasks();
+  else if(page==='taskc')m.innerHTML=renderTaskCenter();
   else if(page==='pending')m.innerHTML=renderPending();
   else if(page==='kpi'){
     m.innerHTML='<div class="topbar"><div class="topbar-title">Dashboard<\/div><\/div><div class="content"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text3)"><i class="ti ti-loader" style="animation:spin 1s linear infinite;font-size:24px"></i><\/div><\/div>';
@@ -16521,7 +16794,7 @@ body.st-full-on{overflow:hidden}
     {k:'order',t:'Vendor Report',i:'ti-report-analytics',c:'#0984e3',sub:'Vendor orders',url:HUB+'maison-vendor.html'},
     {k:'game',t:'Contest',i:'ti-trophy',c:'#e17055',sub:'Games & rewards',page:'game'}
   ];
-  var SALE_TABS=['customers','campaign','potential','closedeal','pipeline','pending','kpi','alert','daily','game','chat'];
+  var SALE_TABS=['tasks','customers','campaign','potential','closedeal','pipeline','pending','kpi','alert','daily','game','chat'];
   var PAL=['#00a8a8','#6c5ce7','#e6a817','#0984e3','#e17055','#00b894','#d63384','#fd7e14','#20c997','#6610f2','#0dcaf0','#8e44ad'];
   var APPS=MGR_APPS;
   function role(){var p=(typeof currentProfile!=='undefined'?currentProfile:null);return p?p.role:'';}
