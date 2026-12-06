@@ -1880,6 +1880,7 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 }
 @media(max-width:768px){
   .camp-section-wrap>div:first-child{position:static!important}
+  #cw-detail{display:none!important}
   [style*="overflow-x:clip"],.table-mobile-scroll,.prod-scroll{overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:auto!important}
   .table-scroll-always,.camp-table-wrap,.pipe-list,.table-mobile-scroll,.panel>div[style*="overflow"]{overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:auto!important;max-width:100%}
   .panel{overflow-x:visible!important}
@@ -13672,7 +13673,7 @@ function _cwDrawQueue(){
   :'<div class="empty-state"><i class="ti ti-phone-off"><\/i>Không có khách trong mục này<\/div>';
   _cwDetail();
 }
-function _cwSelect(id){_cw.cust=id;_cwDrawQueue();}
+function _cwSelect(id){_cw.cust=id;if(window.innerWidth<=768){_cwOpenDetail(id);return;}_cwDrawQueue();}
 function _cwOpenDetail(id){
   var list=_cwFiltered();window._cwNavList=list;
   var idx=list.findIndex(function(c){return c.id===id;});
