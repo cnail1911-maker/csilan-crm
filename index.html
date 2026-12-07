@@ -2136,6 +2136,11 @@ body.ticker-on .app{margin-top:32px}
 <script>
 const {createClient}=supabase;
 const sb=createClient(SUPABASE_URL,SUPABASE_ANON);
+// Token đăng nhập cho edge function đồng bộ (Finance/Maison) — không dùng anon key công khai nữa
+window._tok='';
+try{sb.auth.getSession().then(function(r){window._tok=(r&&r.data&&r.data.session&&r.data.session.access_token)||'';});}catch(e){}
+try{sb.auth.onAuthStateChange(function(ev,ses){window._tok=(ses&&ses.access_token)||'';});}catch(e){}
+window._edgeHdr=function(){return {'Content-Type':'application/json','Authorization':'Bearer '+(window._tok||SUPABASE_ANON)};};
 window.sb=sb; // expose for AI chatbox
 
 // DROPDOWN DATA
@@ -3072,13 +3077,14 @@ window.renderOpsCenter=function(){
 window.ocTab=function(t){_oc.tab=t;ocLoad();};
 async function ocLoad(){
   var tb=document.getElementById('oc-tabs'),b=document.getElementById('oc-body');if(!tb||!b)return;
-  tb.innerHTML=[['report','Daily report','ti-report'],['recon','Reconciliation','ti-arrows-diff'],['audit','Audit log','ti-history'],['dups','Duplicates','ti-copy'],['move','Reassign','ti-users-group'],['sys','System','ti-heartbeat']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
+  tb.innerHTML=[['report','Daily report','ti-report'],['recon','Reconciliation','ti-arrows-diff'],['audit','Audit log','ti-history'],['inv','Invoices','ti-file-invoice'],['dups','Duplicates','ti-copy'],['move','Reassign','ti-users-group'],['sys','System','ti-heartbeat']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
   if(_oc.tab==='report'){
     if(!_oc.reports){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var rr=await Promise.all([sb.from('daily_reports').select('report_date').order('report_date',{ascending:false}).limit(30),sb.from('daily_reports').select('*').order('report_date',{ascending:false}).limit(1)]);var r=rr[0];if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}var full=(rr[1].data||[])[0];_oc.reports=(r.data||[]).map(function(x){return full&&full.report_date===x.report_date?full:{report_date:x.report_date,data:null};});}
     b.innerHTML=ocReportHtml();
   }else if(_oc.tab==='recon'){
     if(!_oc.recon){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r2=await sb.from('recon_runs').select('*').order('run_at',{ascending:false}).limit(5);if(r2.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r2.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.recon=r2.data||[];}
     b.innerHTML=ocReconHtml();
+  }else if(_oc.tab==='inv'){await ocInvLoad(b);
   }else if(_oc.tab==='dups'){b.innerHTML=ocDupHtml();
   }else if(_oc.tab==='move'){b.innerHTML=ocMoveHtml();
   }else if(_oc.tab==='sys'){await ocSysLoad(b);
@@ -3132,27 +3138,22 @@ window.ocDupMerge=async function(i){
   var g=_dup.groups[i];if(!g)return;
   var keepId=String(_dup.keep[i]!==undefined?_dup.keep[i]:g[0].id);
   var keep=g.find(function(c){return String(c.id)===keepId;}),others=g.filter(function(c){return c!==keep;});
-  if(!confirm('Gộp '+others.length+' bản ghi vào "'+(keep.business_name||keep.customer_name)+'" ('+(keep.ma_kh||keep.id)+')?\n\nKhông hoàn tác được từ giao diện (bản xoá được lưu trong Audit log).'))return;
-  showLoading(true);var errs=[];
+  if(!confirm('Gộp '+others.length+' bản ghi vào "'+(keep.business_name||keep.customer_name)+'" ('+(keep.ma_kh||keep.id)+')?\n\nChuyển toàn bộ cuộc gọi, invoice, lịch sử sang bản giữ lại rồi xoá các bản còn lại — làm trong 1 giao dịch (lỗi thì không đổi gì). Bản xoá được lưu trong Audit log.'))return;
   var fields=['business_name','customer_name','customer_name_2','cellphone','cellphone_2','business_phone','address','city','state','zipcode','description','brand','potential','reason'];
   var patch={};
-  for(var o=0;o<others.length;o++){
-    var d=others[o];
-    var tabs=['call_logs','invoices','potential_history','stage_history','notifications'];
-    for(var t=0;t<tabs.length;t++){
-      var r=await sb.from(tabs[t]).update({customer_id:keep.id}).eq('customer_id',d.id);
-      if(r.error&&!/does not exist|schema cache|42P01|PGRST205/i.test(r.error.message+(r.error.code||'')))errs.push(tabs[t]+': '+r.error.message);
-    }
+  others.forEach(function(d){
     fields.forEach(function(f){if(!(keep[f]||patch[f])&&d[f])patch[f]=d[f];});
     if(d.last_contacted&&(!keep.last_contacted||new Date(d.last_contacted)>new Date(patch.last_contacted||keep.last_contacted)))patch.last_contacted=d.last_contacted;
-  }
-  if(errs.length){showLoading(false);alert('Dừng — chưa xoá gì. Lỗi khi chuyển dữ liệu liên quan:\n'+errs.join('\n'));return;}
-  if(Object.keys(patch).length){var u=await sb.from('customers').update(patch).eq('id',keep.id);if(u.error){showLoading(false);alert('Lỗi cập nhật bản giữ lại: '+u.error.message);return;}Object.assign(keep,patch);}
-  try{await sb.from('audit_log').insert({actor:currentUser.id,table_name:'customers',row_id:String(keep.id),op:'MERGE',label:keep.business_name||keep.customer_name,changes:{kept:keep.id,merged:others}});}catch(e){}
-  var done=0;
-  for(var o2=0;o2<others.length;o2++){var dl=await sb.from('customers').delete().eq('id',others[o2].id);if(dl.error)errs.push(others[o2].ma_kh+': '+dl.error.message);else{done++;var ix=CUSTOMERS.findIndex(function(c){return c.id===others[o2].id;});if(ix>=0)CUSTOMERS.splice(ix,1);}}
-  showLoading(false);_dup.groups=null;ocLoad();
-  alert('Đã gộp '+done+'/'+others.length+' bản ghi.'+(errs.length?'\nLỗi xoá:\n'+errs.join('\n'):''));
+  });
+  showLoading(true);
+  var r=await sb.rpc('merge_customers',{p_keep:keep.id,p_others:others.map(function(o){return o.id;}),p_patch:patch});
+  showLoading(false);
+  if(r.error){alert('Không gộp được — chưa đổi gì: '+r.error.message);return;}
+  var gone=new Set(others.map(function(o){return o.id;}));
+  Object.assign(keep,patch);
+  for(var k=CUSTOMERS.length-1;k>=0;k--){if(gone.has(CUSTOMERS[k].id))CUSTOMERS.splice(k,1);}
+  _dup.groups=null;ocLoad();
+  alert('Đã gộp '+others.length+' bản ghi.');
 };
 
 var _mv={from:'',to:'',live:true,pot:true,ext:true};
@@ -3211,6 +3212,46 @@ function ocSysHtml(){
   return h;
 }
 
+// ═══ Operations: Invoices (SLA duyệt · đồng bộ Finance · đơn rỗng · lịch sử sửa) ═══
+var _oi={d:null,ts:0};
+async function ocInvLoad(b){
+  if(!_oi.d||Date.now()-_oi.ts>30000){
+    b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+    var r=await sb.rpc('ops_invoice_health',{p_sla_hours:4});
+    if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy invoice-pack.sql trước.</div>';return;}
+    _oi.d=r.data;_oi.ts=Date.now();
+  }
+  b.innerHTML=ocInvHtml();
+}
+function _oiCust(id){var c=CUSTOMERS.find(function(x){return x.id===id;});return c?(c.business_name||c.customer_name||''):('#'+id);}
+function _oiRow(x,extra){return '<div class="oc-line" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><a href="javascript:void 0" onclick="openInvEdit('+x.id+')"><b>'+ocEsc(x.invoice_no||('#'+x.id))+'</b></a> · '+ocEsc(_oiCust(x.customer_id))+' · '+ocEsc(_saleName(x.sale_id))+(x.total!=null?' · $'+Number(x.total).toLocaleString('en-US'):'')+(extra||'')+'</span></div>';}
+function ocInvHtml(){
+  var d=_oi.d,h='<div class="gm-sub" style="margin-bottom:12px">Theo dõi đơn chờ duyệt quá 4 giờ, đơn đã duyệt nhưng chưa đồng bộ được sang Finance/OPS, đơn không có sản phẩm và các lần sửa đơn đã duyệt. Bấm mã đơn để mở.</div>';
+  h+='<div class="oc-tiles">'+ocTile('Pending total',d.pending_total,'đơn chờ duyệt',d.pending_total?'#f59e0b':'')+ocTile('Pending > 4h',d.pending.length,'quá SLA duyệt',d.pending.length?'#ef4444':'#10b981')+ocTile('Sync failed',d.sync_failed.length,'Finance/OPS chưa nhận',d.sync_failed.length?'#ef4444':'#10b981')+ocTile('No items',d.no_items.length,'đơn rỗng',d.no_items.length?'#ef4444':'#10b981')+'</div>';
+  h+='<div class="oc-sec">Pending > 4h</div>'+(d.pending.length?d.pending.map(function(x){return _oiRow(x,' · chờ '+x.hours+'h');}).join(''):'<div class="sb-empty">Không có.</div>');
+  h+='<div class="oc-sec">Chưa đồng bộ Finance/OPS</div>'+(d.sync_failed.length?d.sync_failed.map(function(x){return _oiRow(x,' · '+ocEsc((x.finance_error||'chưa nhận phản hồi').slice(0,80))).replace('</span></div>','</span><button class="tk-b" onclick="ocInvResync('+x.id+',this)">Sync lại</button></div>');}).join(''):'<div class="sb-empty">Tất cả đơn đã duyệt đều đã đồng bộ.</div>');
+  h+='<div class="oc-sec">Đơn không có sản phẩm</div>'+(d.no_items.length?d.no_items.map(function(x){return _oiRow(x,' · '+ocEsc(x.approval_status));}).join(''):'<div class="sb-empty">Không có.</div>');
+  h+='<div class="oc-sec">Sửa đơn đã duyệt (30 gần nhất)</div>'+(d.revisions.length?d.revisions.map(function(v){
+    var ch=Object.keys(v.changes||{}).map(function(k){var c=v.changes[k]||{};return ocEsc(k)+': '+ocEsc(String(c.old==null?'∅':c.old))+' → '+ocEsc(String(c.new==null?'∅':c.new));}).join(' · ');
+    return '<div class="oc-line"><a href="javascript:void 0" onclick="openInvEdit('+v.invoice_id+')"><b>'+ocEsc(v.invoice_no||('#'+v.invoice_id))+'</b></a> · '+ocAgo(v.at)+' · '+ocEsc(ocName(v.actor))+'<br><small>'+ch+'</small></div>';}).join(''):'<div class="sb-empty">Chưa có.</div>');
+  return h;
+}
+window.ocInvResync=async function(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='...';}
+  var q=await sb.from('invoices').select('*').eq('id',id).single();
+  if(q.error||!q.data){alert('Không đọc được đơn');return;}
+  var r=await window._syncInvoiceToFinance(q.data,null);
+  _oi.d=null;
+  alert(r.ok?'Đã đồng bộ lại thành công.':'Vẫn lỗi: '+r.error);
+  ocLoad();
+};
+
+window._regPrint=function(){
+  var src=document.getElementById('reg-print-src');if(!src)return;
+  var w=window.open('','_blank');if(!w){alert('Trình duyệt đang chặn cửa sổ in. Hãy tải file Word thay thế.');return;}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Nội quy và quy định chung — Maison De KCT</title><style>body{font:12pt/1.5 "Times New Roman",serif;margin:2cm 2cm 2cm 3cm;color:#000}.reg-head{text-align:center}.reg-co{font-weight:bold;font-size:14pt}.reg-t{font-weight:bold;font-size:17pt;margin:8px 0 14px}.reg-ch{text-transform:uppercase;text-align:center;font-size:13pt;margin:18px 0 6px}.reg-art{font-size:12pt;margin:10px 0 3px}p{text-align:justify;margin:3px 0}ul,ol{margin:3px 0 5px 20px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #000;padding:3px 6px;font-size:11pt}.reg-ph{background:#fff3a0}</style></head><body>'+src.innerHTML+'</body></html>');
+  w.document.close();setTimeout(function(){w.focus();w.print();},400);
+};
 window.ocRunNow=async function(task){
   if(_oc.busy)return;_oc.busy=true;var btn=document.getElementById('oc-run');if(btn){btn.disabled=true;btn.textContent='Đang chạy…';}
   try{await ocRun(task);if(task==='recon')_oc.recon=null;else _oc.reports=null;_oc.sel=null;}catch(e){alert('Lỗi: '+e.message+'\n(Đã deploy function daily-ops chưa?)');}
@@ -4395,7 +4436,6 @@ async function initApp(user){
         })();
         const invNo=payload.new.invoice_no||'';
         showCrmToast('📋 Invoice mới cần duyệt',senderName+' vừa tạo '+invNo,'pending');
-        window._notifAdd&&window._notifAdd('📋 Invoice mới cần duyệt',senderName+' vừa tạo '+invNo,{page:'pending',invoiceId:payload.new.id});
       }
       // Invoice approved/rejected → notify sale
       if(!isM&&payload.eventType==='UPDATE'){
@@ -4403,10 +4443,8 @@ async function initApp(user){
           var _invNo=payload.new.invoice_no||'Invoice';
           var _amt=payload.new.total?'$'+Number(payload.new.total).toLocaleString('en-US'):'';
           showCrmToast('✅ Invoice được duyệt',_invNo+(_amt?' · '+_amt:''),'success');
-          window._notifAdd&&window._notifAdd('✅ Invoice được duyệt',_invNo+(_amt?' · '+_amt:''),{page:'closedeal',invoiceId:payload.new.id});
         } else if(payload.new.approval_status==='rejected'){
           showCrmToast('❌ Invoice bị từ chối',payload.new.invoice_no||'','error');
-          window._notifAdd&&window._notifAdd('❌ Invoice bị từ chối',payload.new.invoice_no||'',{page:'pending',invoiceId:payload.new.id});
         }
       }
       // Clear KPI cache khi INVOICES thay đổi để KPI luôn dùng data mới
@@ -5049,15 +5087,16 @@ function _renderArTotals(){
   if(!el)return;
   const inv=INVOICES.find(function(i){return i.id===_arInvoiceId;});
   const extraDiscount=inv?Math.max(0,inv.extra_discount||0):0;
-  const taxPct=inv?(inv.tax_pct||0):0;
+  const taxPct=inv?(inv.tax_pct||0):0;      // lưu số tiền $ (xem invoice.html)
+  const chargeFee=inv?(inv.charge_fee||0):0;
   const subtotal=_arItems.reduce(function(s,it){return s+(it.amount||0);},0);
-  const total=subtotal*(1+taxPct/100)-extraDiscount;
+  const total=subtotal+taxPct+chargeFee-extraDiscount;
   const deposit=inv?(inv.deposit||0):0;
   const balanceDue=total-deposit;
   el.innerHTML=
     'Subtotal: <b>$'+subtotal.toLocaleString('en-US',{minimumFractionDigits:2})+'</b>'
     +(extraDiscount>0?' &nbsp;|&nbsp; Extra Discount: <b style="color:var(--danger)">-$'+extraDiscount.toLocaleString('en-US',{minimumFractionDigits:2})+'</b>':'')
-    +(taxPct>0?' &nbsp;Tax: '+taxPct+'%':'')
+    +(taxPct>0?' &nbsp;Tax: $'+taxPct.toLocaleString('en-US'):'')+(chargeFee>0?' &nbsp;Fee: $'+chargeFee.toLocaleString('en-US'):'')
     +' &nbsp;|&nbsp; <b style="font-size:13px;color:var(--accent2)">Total: $'+total.toLocaleString('en-US',{minimumFractionDigits:2})+'</b>'
     +' &nbsp;|&nbsp; Deposit: $'+deposit.toLocaleString('en-US',{minimumFractionDigits:2})
     +' &nbsp;|&nbsp; <b style="color:var(--warn)">Balance Due: $'+balanceDue.toLocaleString('en-US',{minimumFractionDigits:2})+'</b>';
@@ -5065,71 +5104,23 @@ function _renderArTotals(){
 
 async function confirmApproveAfterReview(){
   const btn=document.getElementById('ar-confirm-btn');
-  if(btn){btn.disabled=true;btn.textContent='Đang lưu...';}
-  showLoading(true);
+  if(btn){btn.disabled=true;btn.textContent='Đang duyệt...';}
   try{
     const invId=_arInvoiceId;
     const inv=INVOICES.find(function(i){return i.id===invId;});
     if(!inv)throw new Error('Không tìm thấy đơn hàng');
-
-    // Lấy danh sách item gốc để biết dòng nào đã bị xoá trong modal
-    const {data:origItems}=await sb.from('invoice_items').select('id').eq('invoice_id',invId);
-    const origIds=(origItems||[]).map(function(o){return o.id;});
-    const keptIds=_arItems.filter(function(it){return it.id;}).map(function(it){return it.id;});
-    const deletedIds=origIds.filter(function(id){return keptIds.indexOf(id)<0;});
-
-    if(deletedIds.length>0){
-      await sb.from('invoice_items').delete().in('id',deletedIds);
-    }
-    // Update từng item còn lại (qty/unit_price/amount/is_gift)
-    for(const it of _arItems){
-      if(!it.id)continue;
-      await sb.from('invoice_items').update({
-        qty:it.qty,
-        unit_price:it.unit_price,
-        discount:it.discount||0,
-        amount:it.amount,
-        is_gift:it.is_gift||false
-      }).eq('id',it.id);
-    }
-
-    // Tính lại subtotal/total/balance_due theo dữ liệu đã sửa
-    const newSubtotal=_arItems.reduce(function(s,it){return s+(it.amount||0);},0);
-    const taxPct=inv.tax_pct||0;
-    const extraDiscount=inv.extra_discount||0;
-    const newTotal=newSubtotal*(1+taxPct/100)-extraDiscount;
-    const newBalanceDue=newTotal-(inv.deposit||0);
-
+    if(!_arItems.length)throw new Error('Đơn phải còn ít nhất 1 sản phẩm');
     var arSaleRepEl=document.getElementById('ar-sale-rep');
     var arSaleId=arSaleRepEl&&arSaleRepEl.value?arSaleRepEl.value:null;
-    var invUpdate={
-      subtotal:newSubtotal,
-      total:newTotal,
-      balance_due:newBalanceDue,
-      extra_discount:extraDiscount
-    };
-    if(arSaleId)invUpdate.sale_id=arSaleId;
-    await sb.from('invoices').update(invUpdate).eq('id',invId);
-    // Cập nhật local cache sale_id
-    if(arSaleId){
-      Object.assign(inv,{sale_id:arSaleId});
-      const iidx3=INVOICES.findIndex(function(i){return i.id===invId;});
-      if(iidx3>=0)INVOICES[iidx3].sale_id=arSaleId;
-    }
-
-    // Cập nhật state local để approveInvoice() bên dưới dùng đúng số liệu mới
-    Object.assign(inv,{subtotal:newSubtotal,total:newTotal,balance_due:newBalanceDue});
-    const iidx2=INVOICES.findIndex(function(i){return i.id===invId;});
-    if(iidx2>=0)Object.assign(INVOICES[iidx2],{subtotal:newSubtotal,total:newTotal,balance_due:newBalanceDue});
-
+    // Sửa dòng hàng + tính lại tổng + duyệt chạy trong MỘT giao dịch DB (khoá dòng) — không ghi dữ liệu trước khi chắc chắn duyệt được
+    var items=_arItems.filter(function(it){return it.id;}).map(function(it){return {id:it.id,qty:it.qty,unit_price:it.unit_price,discount:it.discount||0,amount:it.amount,is_gift:!!it.is_gift};});
     const m=document.getElementById('approve-review-modal');if(m)m.remove();
-    await approveInvoice(invId,'approved');
+    await approveInvoice(invId,'approved',{items:items,sale:arSaleId});
   }catch(e){
     showLoading(false);
     if(btn){btn.disabled=false;btn.textContent='Xác nhận duyệt';}
     console.error('[confirmApproveAfterReview] ERROR',e);
-    alert('Lỗi khi lưu thay đổi: '+e.message);
-    // Reload lại invoices từ DB để UI đồng bộ dù có lỗi
+    alert('Lỗi khi duyệt: '+e.message);
     try{await loadInvoices();render();}catch(e2){}
   }
 }
@@ -5139,7 +5130,7 @@ async function confirmApproveAfterReview(){
 window._vendorUnapprove=async function(id,invNo){
   const r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-vendor',{
     method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
+    headers:window._edgeHdr(),
     body:JSON.stringify({op:'unapprove',record:{id:id,invoice_no:invNo}})
   });
   const j=await r.json().catch(function(){return {};});
@@ -5192,7 +5183,7 @@ window._vendorSweep=async function(dry){
   if(!dry){
     for(var a of found.vendor)await window._vendorUnapprove(null,a);
     var FE='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance';
-    for(var b of found.ops)await fetch(FE,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},body:JSON.stringify({op:'delete',invoice_no:b})});
+    for(var b of found.ops)await fetch(FE,{method:'POST',headers:window._edgeHdr(),body:JSON.stringify({op:'delete',invoice_no:b})});
   }
   return found;
 };
@@ -5205,7 +5196,7 @@ window._cleanOrphan=async function(invNo){
   if(!r.data||!r.data.length)throw new Error('Không thấy '+invNo+' trong CRM');
   if(r.data[0].approval_status==='approved')throw new Error(invNo+' đang approved — dùng nút Revert ở tab Order');
   await window._vendorUnapprove(r.data[0].id,invNo);
-  var f=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},body:JSON.stringify({op:'delete',invoice_no:invNo})});
+  var f=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{method:'POST',headers:window._edgeHdr(),body:JSON.stringify({op:'delete',invoice_no:invNo})});
   if(!f.ok)throw new Error('Finance/OPS: HTTP '+f.status);
   return true;
 };
@@ -5244,99 +5235,43 @@ window._reconcileOpen=async function(){
 window.revertInvoice=async function(id){
   const inv=INVOICES.find(function(i){return i.id===id;});
   if(!inv||inv.approval_status!=='approved')return;
-  if(!(currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader'))){alert('Chỉ Manager mới được revert.');return;}
-  if(!confirm('Revert đơn '+(inv.invoice_no||'')+' về Pending?\n\n• Đơn sẽ bị XOÁ khỏi Finance/OPS (doanh số, KPI, bonus trừ theo).\n• Khi duyệt lại sẽ được cấp mã đơn MỚI.\n• Nếu đơn đã tất toán/chi hoa hồng, hãy xử lý tay trước.'))return;
+  if(!(currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader'))){alert('Chỉ Manager/Leader mới được revert.');return;}
+  if(!confirm('Revert đơn '+(inv.invoice_no||'')+' về Pending?\n\n• Đơn sẽ bị XOÁ khỏi Finance/OPS và Maison (doanh số, KPI, bonus trừ theo).\n• Khi duyệt lại sẽ được cấp mã đơn mới.'))return;
+  var why=prompt('Lý do hoàn duyệt (tuỳ chọn, sale sẽ nhận thông báo):');if(why===null)return;
   showLoading(true);
   try{
     if(inv.invoice_no){
-      const r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
-        body:JSON.stringify({op:'delete',invoice_no:inv.invoice_no})
-      });
+      const r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{method:'POST',headers:window._edgeHdr(),body:JSON.stringify({op:'delete',invoice_no:inv.invoice_no})});
       const j=await r.json().catch(function(){return {};});
       if(!r.ok||j.error||j.ok!==true)throw new Error(j.error||('HTTP '+r.status));
     }
-    // Maison Vendor Portal: DB trigger đã tự gửi 'unapprove'; gọi thêm ở đây chỉ là dự phòng, lỗi (CORS/chưa deploy v3) thì bỏ qua.
+    // Maison: trigger DB tự gửi 'unapprove' khi trạng thái đổi; gọi thêm ở đây chỉ để chắc chắn, lỗi thì bỏ qua.
     try{await window._vendorUnapprove(inv.id,inv.invoice_no);}catch(eV){console.warn('[Vendor] fallback cleanup skipped:',eV.message);}
-    const {error}=await sb.from('invoices').update({approval_status:'pending'}).eq('id',id);
-    if(error)throw error;
-    inv.approval_status='pending';
-    showLoading(false);
-    render();
+    const rr=await sb.rpc('revert_invoice',{p_id:id,p_reason:why||null});
+    if(rr.error)throw rr.error;
+    if(rr.data&&rr.data.ok===false&&rr.data.code==='not_approved')alert('Đơn này đã được người khác hoàn duyệt trước đó.');
+    try{await loadInvoices();}catch(e){}
+    showLoading(false);render();
   }catch(e){
     showLoading(false);
     alert('Revert thất bại, chưa đổi gì: '+e.message);
   }
 };
 
-async function approveInvoice(id,status){
-  showLoading(true);
-  const inv=INVOICES.find(function(i){return i.id===id;});
-  if(status==='approved'&&inv){
-    // Nếu invoice này ĐÃ TỪNG approved trước đó (đang duyệt lại sau khi bị
-    // revert) thì invoice_no cũ sắp bị thay bằng invoice_no mới — phải dọn
-    // record cũ bên Finance trước, nếu không sẽ để lại 1 dòng mồ côi vĩnh viễn.
-    const oldInvoiceNoBeforeReapprove=(inv.approval_status==='approved')?inv.invoice_no:null;
-    // Generate invoice_no: INV + profiles.code (mã NV) + YYMMDD + -seq
-    var now=new Date();
-    var ds=String(now.getFullYear()).slice(2)+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
-    // Lấy profiles.code của sale — ưu tiên từ PROFILES cache, fallback fetch DB
-    var saleIdForCode=inv.sale_id||inv.created_by||currentUser.id;
-    var empCode='??';
-    var profForCode=PROFILES.find(function(p){return p.id===saleIdForCode;});
-    if(profForCode&&profForCode.code){
-      empCode=profForCode.code;
-    }else{
-      try{
-        var {data:pd2}=await sb.from('profiles').select('code').eq('id',saleIdForCode).single();
-        if(pd2&&pd2.code)empCode=pd2.code;
-      }catch(e3){console.warn('[invoice_no] profile code fetch error',e3);}
+// ── Đồng bộ 1 invoice ĐÃ DUYỆT sang Finance/OPS (Maison do trigger DB tự đồng bộ). Trả {ok,error}.
+window._syncInvoiceToFinance=async function(inv,empCode){
+  try{
+    const {data:items}=await sb.from('invoice_items').select('*').eq('invoice_id',inv.id).order('id',{ascending:true});
+    const saleId=inv.sale_id||inv.created_by||null;
+    let saleRepName=inv.sale_rep||inv.submitted_by||'';
+    if(saleId){
+      let prof=PROFILES.find(function(p){return p.id===saleId;});
+      if(!prof){try{const {data:pd}=await sb.from('profiles').select('full_name').eq('id',saleId).single();if(pd)prof=pd;}catch(e2){}}
+      if(prof&&prof.full_name)saleRepName=prof.full_name;
     }
-    var newPrefix='INV'+empCode+ds;
-    // Count invoice đã có cùng prefix trong ngày để lấy sequence
-    var {data:todayInvcs}=await sb.from('invoices').select('invoice_no').like('invoice_no',newPrefix+'%').eq('approval_status','approved');
-    var newSeq=String(((todayInvcs||[]).length)+1).padStart(2,'0');
-    var newInvNo=newPrefix+'-'+newSeq;
-
-    // Batch update: đổi invoice_no + approval_status + ngày duyệt (created_at)
-    // + billing_month (tháng tính doanh số/target/bonus — PHẢI theo tháng
-    // DUYỆT, không phải tháng tạo báo giá) + update customer
-    const approvedAt=now.toISOString();
-    const newBillingMonth=approvedAt.slice(0,7); // YYYY-MM theo thời điểm duyệt
-    const [invRes,custRes]=await Promise.all([
-      sb.from('invoices').update({approval_status:'approved',invoice_no:newInvNo,created_at:approvedAt,billing_month:newBillingMonth}).eq('id',id),
-      sb.from('customers').update({lead_status:'Closedeal',latest_invoice_no:newInvNo,total_amount:inv.total}).eq('id',inv.customer_id)
-    ]);
-    // Update local state
-    const iidx=INVOICES.findIndex(function(i){return i.id===id;});
-    if(iidx>=0)Object.assign(INVOICES[iidx],{approval_status:'approved',invoice_no:newInvNo,created_at:approvedAt,billing_month:newBillingMonth});
-    inv.invoice_no=newInvNo; // Update ref for Edge Function below
-    inv.created_at=approvedAt;
-    inv.billing_month=newBillingMonth;
-    var cidx=CUSTOMERS.findIndex(function(c){return c.id===inv.customer_id;});
-    if(cidx>=0)Object.assign(CUSTOMERS[cidx],{lead_status:'Closedeal',latest_invoice_no:newInvNo,total_amount:inv.total});
-
-    // Gọi Edge Function sync sang Finance khi approved
-    try{
-      const {data:items}=await sb.from('invoice_items').select('*').eq('invoice_id',id).order('id',{ascending:true});
-      // Resolve sale_rep: lookup từ PROFILES, fetch từ DB nếu chưa có (race condition guard)
-      const saleId=inv.sale_id||inv.created_by||null;
-      let saleRepName=inv.sale_rep||inv.submitted_by||'';
-      if(saleId){
-        let prof=PROFILES.find(function(p){return p.id===saleId;});
-        if(!prof){
-          // PROFILES chưa load xong — fetch trực tiếp
-          try{
-            const {data:pd}=await sb.from('profiles').select('full_name').eq('id',saleId).single();
-            if(pd)prof=pd;
-          }catch(e2){console.warn('Profile fetch fallback error:',e2.message);}
-        }
-        if(prof&&prof.full_name)saleRepName=prof.full_name;
-      }
-
+    if(!empCode){var pf=PROFILES.find(function(p){return p.id===saleId;});if(pf&&pf.code)empCode=pf.code;}
       const payload={
-        invoice_id:     id,
+        invoice_id:     inv.id,
         invoice_no:     inv.invoice_no,
         invoice_date:   inv.date, // ngày Sale nhập (cột `date`) — dùng cho order_date hiển thị bên OPS, KHÔNG dùng để tính billing_month
         billing_month:  inv.billing_month, // tháng DUYỆT thật (đã set = created_at.slice(0,7) khi approve) — dùng riêng để tính doanh số/bonus, độc lập với invoice_date
@@ -5402,61 +5337,68 @@ async function approveInvoice(id,status){
           };
         }),
       };
-      const EDGE_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance';
-      const r=await fetch(EDGE_URL,{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
-        body:JSON.stringify(payload)
-      });
-      const result=await r.json();
-      if(!r.ok){console.warn('[Sync Finance] FAIL:',result);}
-      else{console.log('[Sync Finance] OK — sale_rep:'+saleRepName+' matched_profile:'+result.matched_profile,result);}
-
-      // Dọn record CŨ bên Finance nếu đây là lượt duyệt LẠI (invoice_no vừa đổi)
-      if(oldInvoiceNoBeforeReapprove&&oldInvoiceNoBeforeReapprove!==newInvNo){
-        try{
-          const delR=await fetch(EDGE_URL,{
-            method:'POST',
-            headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
-            body:JSON.stringify({op:'delete',invoice_no:oldInvoiceNoBeforeReapprove})
-          });
-          const delResult=await delR.json();
-          console.log('[Sync Finance] cleanup old invoice_no on re-approve:',oldInvoiceNoBeforeReapprove,delResult);
-        }catch(eDel){
-          console.warn('[Sync Finance] cleanup old invoice_no error (non-blocking):',eDel.message);
-        }
-      }
-    }catch(e){
-      console.warn('Sync Finance error (non-blocking):',e.message);
+      const r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance',{method:'POST',headers:window._edgeHdr(),body:JSON.stringify(payload)});
+    const result=await r.json().catch(function(){return {};});
+    if(!r.ok||result.error){
+      var em=result.error||('HTTP '+r.status);
+      try{await sb.rpc('invoice_sync_mark',{p_id:inv.id,p_ok:false,p_err:em});}catch(e3){}
+      return {ok:false,error:em};
     }
+    return {ok:true,result:result};
+  }catch(e){
+    try{await sb.rpc('invoice_sync_mark',{p_id:inv.id,p_ok:false,p_err:e.message});}catch(e4){}
+    return {ok:false,error:e.message};
   }
+};
 
-  // For rejected/pending: update invoices — nếu invoice này VỪA bị revert
-  // khỏi 'approved' (đã từng sync sang Finance) thì phải dọn record bên
-  // Finance theo, nếu không sẽ để lại "hàng ma" ảnh hưởng KPI/bonus.
-  if(status!=='approved'){
-    var wasApproved=inv&&inv.approval_status==='approved';
-    var invNoToClean=inv&&inv.invoice_no;
-    await sb.from('invoices').update({approval_status:status}).eq('id',id);
-    const iidx=INVOICES.findIndex(function(i){return i.id===id;});
-    if(iidx>=0)INVOICES[iidx].approval_status=status;
+function _fmtDT(v){try{var d=new Date(v);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}catch(e){return '';}}
 
-    if(wasApproved&&invNoToClean){
-      try{
-        const FIN_EDGE_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance';
-        const delR=await fetch(FIN_EDGE_URL,{
-          method:'POST',
-          headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
-          body:JSON.stringify({op:'delete',invoice_no:invNoToClean})
-        });
-        const delResult=await delR.json();
-        console.log('[Sync Finance] cleanup on unapprove:',invNoToClean,delResult);
-        try{await window._vendorUnapprove(id,invNoToClean);}catch(eV){console.warn('[Vendor] cleanup on unapprove error:',eV.message);}
-      }catch(eUnapprove){
-        console.warn('[Sync Finance] cleanup on unapprove error (non-blocking):',eUnapprove.message);
-      }
+// ── DUYỆT: toàn bộ logic nằm trong hàm DB approve_invoice (khoá dòng) → 2 người duyệt cùng lúc chỉ 1 người thành công ──
+async function approveInvoice(id,status,opts){
+  if(status==='rejected')return rejectInvoiceFlow(id);
+  if(status!=='approved')return;
+  showLoading(true);
+  try{
+    var r=await sb.rpc('approve_invoice',{p_id:id,p_items:(opts&&opts.items)||null,p_sale:(opts&&opts.sale)||null});
+    if(r.error){
+      if(/NO_ITEMS/.test(r.error.message)){alert('Đơn không có sản phẩm nào — không thể duyệt.');}
+      else alert('Không duyệt được: '+r.error.message);
+      try{await loadInvoices();}catch(e){} showLoading(false);render();return;
     }
-  }
+    var d=r.data||{};
+    if(!d.ok){
+      var msg={already_approved:'Đơn này đã được '+(d.by||'người khác')+' duyệt lúc '+_fmtDT(d.at)+(d.invoice_no?' (mã '+d.invoice_no+')':'')+'.\nKhông cần duyệt lại — danh sách đã được làm mới.',
+               no_items:'Đơn không có sản phẩm nào — không thể duyệt.',not_found:'Không tìm thấy đơn.'}[d.code]||('Không duyệt được ('+(d.code||'lỗi')+')');
+      alert(msg);try{await loadInvoices();}catch(e){} showLoading(false);render();return;
+    }
+    // Thành công: nạp lại đơn từ DB (số tiền/số đơn mới), cập nhật khách tại chỗ
+    var fr=await sb.from('invoices').select('*').eq('id',id).single();
+    var inv=fr.data||INVOICES.find(function(i){return i.id===id;});
+    var iidx=INVOICES.findIndex(function(i){return i.id===id;});
+    if(iidx>=0&&fr.data)Object.assign(INVOICES[iidx],fr.data);
+    var cidx=CUSTOMERS.findIndex(function(c){return c.id===inv.customer_id;});
+    if(cidx>=0)Object.assign(CUSTOMERS[cidx],{lead_status:'Closedeal',latest_invoice_no:d.invoice_no,total_amount:inv.total});
+    var sres=await window._syncInvoiceToFinance(inv,d.sale_code);
+    showLoading(false);
+    if(!sres.ok)alert('✅ Đã duyệt '+d.invoice_no+'\n⚠️ Nhưng CHƯA đồng bộ được sang Finance/OPS: '+sres.error+'\n\nVào Operations → Invoices, bấm "Sync lại" cho đơn này.');
+    render();
+  }catch(e){showLoading(false);alert('Lỗi: '+e.message);}
+}
+
+async function rejectInvoiceFlow(id){
+  var reason=prompt('Lý do từ chối (bắt buộc — sale sẽ nhận được thông báo kèm lý do):');
+  if(reason===null)return;
+  if(reason.trim().length<3){alert('Cần nhập lý do từ chối (tối thiểu 3 ký tự).');return;}
+  showLoading(true);
+  try{
+    var r=await sb.rpc('reject_invoice',{p_id:id,p_reason:reason.trim()});
+    if(r.error)throw r.error;
+    var d=r.data||{};
+    if(!d.ok){
+      alert({already_approved:'Đơn đã được '+(d.by||'người khác')+' DUYỆT — không thể từ chối. Nếu cần, dùng Revert ở tab Order.',already_rejected:'Đơn đã được '+(d.by||'người khác')+' từ chối trước đó'+(d.reason?': '+d.reason:'')+'.',reason_required:'Cần nhập lý do.'}[d.code]||'Không từ chối được.');
+    }
+    try{await loadInvoices();}catch(e){}
+  }catch(e){alert('Lỗi: '+e.message);}
   showLoading(false);render();
 }
 
@@ -5667,7 +5609,7 @@ async function syncDepositToFinance(inv,newDeposit,newDeposit2){
     const EDGE_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance';
     const r=await fetch(EDGE_URL,{
       method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
+      headers:window._edgeHdr(),
       body:JSON.stringify(payload)
     });
     const result=await r.json();
@@ -11540,7 +11482,7 @@ async function deleteCustomer(id){
       await Promise.all(approvedInvNos.map(function(invNo){
         return fetch(FIN_EDGE_URL,{
           method:'POST',
-          headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON},
+          headers:window._edgeHdr(),
           body:JSON.stringify({op:'delete',invoice_no:invNo})
         }).then(function(r){return r.json();}).then(function(res){
           console.log('[Sync Finance] cleanup on customer delete:',invNo,res);
@@ -13271,7 +13213,7 @@ S.html=function(){
   var tabs=[['plan','Kế hoạch hôm nay'],['shift','Ca trước'],['week','Tuần trước']].map(function(t){return '<button class="sb-tab'+(m===t[0]?' on':'')+'" onclick="_sbTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   var who=S.ids.length>1?'Cả team':((PROFILES.find(function(p){return p.id===S.ids[0];})||{}).full_name||'');
   var body=m==='plan'?planHtml():m==='shift'?shiftHtml():weekHtml();
-  return '<div class="sb-hd"><div><b>Sale Briefing</b> <small>'+E(who)+' · '+dayLbl(usDay(Date.now()))+'</small></div><button class="sb-cp" onclick="_sbCopy()"><i class="ti ti-copy"></i> Copy</button></div><div class="sb-tabs">'+tabs+'</div>'+body;
+  return '<div class="sb-hd"><div><b>Sale Briefing</b> <small>'+E(who)+' · '+dayLbl(usDay(Date.now()))+'</small></div><span style="display:flex;gap:6px"><button class="sb-cp" onclick="setPage(\'tasks\')"><i class="ti ti-list-check"></i> Tasks</button><button class="sb-cp" onclick="_sbCopy()"><i class="ti ti-copy"></i> Copy</button></span></div><div class="sb-tabs">'+tabs+'</div>'+body;
 };
 S.draw=function(){document.querySelectorAll('.sb-root').forEach(function(r){r.innerHTML=S.data?S.html():'<div class="sb-empty">Đang tạo báo cáo…</div>';});};
 window._sbRender=async function(){
@@ -14219,11 +14161,11 @@ window.addEventListener('resize',function(){
 <!-- HEADER -->
 <div style="background:linear-gradient(135deg,#1a1240 0%,#2d1b69 60%,#0f2a4a 100%);border-radius:14px;padding:22px 24px;margin-bottom:16px;border:1px solid rgba(162,155,254,0.2)">
   <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:4px;font-family:'Syne',sans-serif">Maison De KCT</div>
-  <div style="font-size:12px;color:rgba(255,255,255,0.55)">Tài liệu hướng dẫn & quy định sử dụng · v6.0 · 2026</div>
+  <div style="font-size:12px;color:rgba(255,255,255,0.55)">Tài liệu hướng dẫn & quy định sử dụng · v7.0 · 2026</div>
   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
     <span style="background:rgba(162,155,254,0.15);border:1px solid rgba(162,155,254,0.3);border-radius:20px;padding:3px 10px;font-size:11px;color:rgba(240,238,255,0.8)">📋 Nhân viên sales</span>
     <span style="background:rgba(0,206,201,0.1);border:1px solid rgba(0,206,201,0.25);border-radius:20px;padding:3px 10px;font-size:11px;color:rgba(0,206,201,0.9)">✅ Bắt buộc áp dụng</span>
-    <span style="background:rgba(253,203,110,0.1);border:1px solid rgba(253,203,110,0.25);border-radius:20px;padding:3px 10px;font-size:11px;color:rgba(253,203,110,0.9)">🔄 Cập nhật 5/2026</span>
+    <span style="background:rgba(253,203,110,0.1);border:1px solid rgba(253,203,110,0.25);border-radius:20px;padding:3px 10px;font-size:11px;color:rgba(253,203,110,0.9)">🔄 Cập nhật 12/2026</span>
     <button onclick="window.open('quiz.html','_blank')" style="background:linear-gradient(135deg,#6c5ce7,#4834d4);border:none;border-radius:20px;padding:4px 14px;font-size:11px;font-weight:700;color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:'Be Vietnam Pro',sans-serif">🎯 Làm bài kiểm tra</button>
   </div>
 </div>
@@ -14245,6 +14187,8 @@ window.addEventListener('resize',function(){
   <div class="g-card" onclick="gShow('s13',this)"><div class="g-card-icon">🤖</div><div class="g-card-label">Slian AI</div><div class="g-card-sub">Trợ lý AI</div></div>
   <div class="g-card" onclick="gShow('s14',this)"><div class="g-card-icon">💰</div><div class="g-card-label">Lương & Chính sách</div><div class="g-card-sub">Thu nhập & KPI</div></div>
   <div class="g-card" onclick="gShow('s15',this)"><div class="g-card-icon">🧮</div><div class="g-card-label">Tính thử lương</div><div class="g-card-sub">Ước tính thu nhập</div></div>
+  <div class="g-card" onclick="gShow('s16',this)"><div class="g-card-icon">✅</div><div class="g-card-label">Tasks</div><div class="g-card-sub">Việc cần làm mỗi ca</div></div>
+  <div class="g-card" onclick="gShow('s17',this)"><div class="g-card-icon">📜</div><div class="g-card-label">Quy định chung</div><div class="g-card-sub">Nội quy công ty</div></div>
   <div class="g-card" id="mgr-card" style="display:none" onclick="gShow('smgr',this)"><div class="g-card-icon">👑</div><div class="g-card-label">Quản lý</div><div class="g-card-sub">Dành cho Manager</div></div>
 </div>
 
@@ -14498,25 +14442,24 @@ window.addEventListener('resize',function(){
 
 <!-- ── SECTION 12: INVOICE ── -->
 <div class="g-section" id="g-s12">
-  <div class="g-title"><div class="g-title-icon" style="background:rgba(0,184,148,0.15)">📄</div>Invoice & Báo giá — Tạo và duyệt đơn</div>
-  <div class="rules" style="margin-bottom:20px">
-    <div class="rule"><div class="rule-icon info">1</div><div><div class="rule-title">Tạo Invoice / Báo giá</div><div class="rule-desc">Từ tab Closedeal → bấm nút tạo để mở trang invoice riêng. Chọn loại: <strong>Invoice</strong> (đơn hàng chính thức) hoặc <strong>Quotation</strong> (báo giá). Điền đầy đủ thông tin khách, sản phẩm, số lượng, giá.</div></div></div>
-    <div class="rule"><div class="rule-icon info">2</div><div><div class="rule-title">Mã đơn tự sinh</div><div class="rule-desc">Hệ thống tự tạo mã theo format: <strong>INVC[MãNV][YYMMDD]-[seq]</strong>. Ví dụ: INVC02260530-01. Không cần nhập thủ công.</div></div></div>
-    <div class="rule"><div class="rule-icon warn">!</div><div><div class="rule-title">Invoice → vào hàng chờ duyệt</div><div class="rule-desc">Sau khi tạo, invoice vào tab <strong>Chờ duyệt</strong> của Manager. Quotation được duyệt tự động (không cần Manager). Chỉ invoice approved mới tính doanh số và KPI.</div></div></div>
-    <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Sau khi Manager duyệt</div><div class="rule-desc">Lead Status tự động cập nhật <strong>Closedeal</strong>. Dữ liệu tự sync sang hệ thống Finance. Doanh số được tính vào báo cáo tháng.</div></div></div>
-    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Theo dõi trạng thái đơn hàng</div><div class="rule-desc">Tab Closedeal hiển thị <strong>Payment Status</strong> (Deposit Paid / Paid in Full / Pending) và <strong>Order Status</strong> (Đang sản xuất / Đã giao / Đã nhận hàng). Manager cập nhật sau khi xử lý thực tế.</div></div></div>
+  <div class="g-title"><div class="g-title-icon" style="background:rgba(230,168,23,0.2)">📄</div>INVOICE — Tạo và duyệt đơn</div>
+  <div class="g-flow"><span class="g-flow-step">Sale tạo đơn (Pending · mã BG…)</span><span class="g-flow-arrow">→</span><span class="g-flow-step">Manager/Leader duyệt</span><span class="g-flow-arrow">→</span><span class="g-flow-step">Approved · mã INV… · Closedeal</span><span class="g-flow-arrow">→</span><span class="g-flow-step">Đồng bộ Finance/OPS &amp; Maison</span></div>
+  <div class="rule-list">
+    <div class="rule"><div class="rule-icon info">1</div><div><div class="rule-title">Tạo Invoice</div><div class="rule-desc">Từ tab Order/Closedeal → nút tạo để mở trang Invoice. Chọn khách, thêm sản phẩm, số lượng, giá, Deposit và phương thức thanh toán rồi bấm lưu. Hệ thống lưu <b>cả đơn lẫn toàn bộ sản phẩm trong một lần</b> — nếu lỗi sẽ không lưu gì, bạn chỉ cần bấm lưu lại.</div></div></div>
+    <div class="rule"><div class="rule-icon info">2</div><div><div class="rule-title">Mã đơn</div><div class="rule-desc">Khi vừa tạo, đơn có mã tạm dạng <b>BGC[MãNV][YYMMDD]-[số]</b>. Khi Manager/Leader duyệt, hệ thống cấp mã chính thức <b>INV[MãNV][YYMMDD]-[số]</b>. Số thứ tự do hệ thống cấp, không bao giờ trùng, không cần nhập tay.</div></div></div>
+    <div class="rule"><div class="rule-icon warn">!</div><div><div class="rule-title">Chờ duyệt</div><div class="rule-desc">Đơn mới ở trạng thái <b>Pending</b> và chỉ tính doanh số/KPI/thưởng khi <b>Approved</b>. Manager/Leader sẽ nhận thông báo đơn chờ duyệt; đơn chờ quá 4 giờ hệ thống tự nhắc.</div></div></div>
+    <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Khi được duyệt</div><div class="rule-desc">Bạn nhận thông báo (kể cả khi đang offline). Lead Status của khách tự chuyển <b>Closedeal</b>; đơn được đồng bộ sang Finance/OPS và Maison Vendor Portal.</div></div></div>
+    <div class="rule"><div class="rule-icon no">✗</div><div><div class="rule-title">Khi bị từ chối</div><div class="rule-desc">Thông báo gửi cho bạn <b>kèm lý do</b> của người duyệt. Chỉnh sửa theo lý do rồi gửi lại, hoặc lập đơn mới. Lead Status của khách không đổi.</div></div></div>
+    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Sửa đơn</div><div class="rule-desc">Sale chỉ sửa được đơn <b>chưa duyệt</b> (hoặc bị từ chối). Đơn đã duyệt: chỉ Manager/Leader sửa số tiền, khách, nhân viên phụ trách; mọi thay đổi được lưu lịch sử. Sale vẫn cập nhật được Deposit, Payment Status, Order Status theo quy trình.</div></div></div>
+    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Theo dõi đơn</div><div class="rule-desc">Tab Order hiển thị Payment Status (Deposit Paid / Paid in Full / Partially Paid / Cancelled) và Order Status (Đang sản xuất / Đã ship / Đã nhận hàng / Hoàn thành).</div></div></div>
   </div>
-  <table class="def-table">
-    <thead><tr><th>Trạng thái</th><th>Ý nghĩa</th></tr></thead>
-    <tbody>
-      <tr><td><span class="badge" style="background:rgba(253,203,110,0.2);color:#fdcb6e;border:1px solid rgba(253,203,110,0.4)">Pending</span></td><td class="val">Chờ Manager duyệt</td></tr>
-      <tr><td><span class="badge b-won">Approved</span></td><td class="val">Đã duyệt — tính vào doanh số</td></tr>
-      <tr><td><span class="badge b-lost">Rejected</span></td><td class="val">Bị từ chối — cần tạo lại</td></tr>
-    </tbody>
-  </table>
+  <table class="def-table"><thead><tr><th>Trạng thái</th><th>Ý nghĩa</th></tr></thead><tbody>
+    <tr><td>Pending</td><td class="val">Chờ Manager/Leader duyệt</td></tr>
+    <tr><td>Approved</td><td class="val">Đã duyệt — tính vào doanh số, KPI, thưởng</td></tr>
+    <tr><td>Rejected</td><td class="val">Bị từ chối kèm lý do — chỉnh sửa và gửi lại hoặc tạo đơn mới</td></tr>
+  </tbody></table>
 </div>
 
-<!-- ── SECTION 13: SILAN AI ── -->
 <div class="g-section" id="g-s13">
   <div class="g-title"><div class="g-title-icon" style="background:rgba(108,92,231,0.2)">🤖</div>Trợ lý AI Slian — Hướng dẫn sử dụng</div>
   <div style="background:rgba(108,92,231,0.08);border:1px solid rgba(108,92,231,0.2);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text2);line-height:1.7">
@@ -14969,6 +14912,35 @@ window.addEventListener('resize',function(){
   </script>
 </div>
 
+<div class="g-section" id="g-s16">
+  <div class="g-title"><div class="g-title-icon" style="background:rgba(16,185,129,0.2)">✅</div>TASKS — Việc cần làm mỗi ca <span class="g-new">MỚI</span></div>
+  <div class="g-flow"><span class="g-flow-step">21:00 hệ thống sinh task</span><span class="g-flow-arrow">→</span><span class="g-flow-step">Bạn gọi khách</span><span class="g-flow-arrow">→</span><span class="g-flow-step">Task tự đóng</span><span class="g-flow-arrow">→</span><span class="g-flow-step">07:00 chốt ca · task chưa xong chuyển ca sau</span></div>
+  <div class="rule-list">
+    <div class="rule"><div class="rule-icon info">1</div><div><div class="rule-title">Vào tab Tasks</div><div class="rule-desc">Badge số đỏ là số task <b>bắt buộc</b> đang mở. Thanh tiến độ cho biết đã xong bao nhiêu trên tổng số task bắt buộc của ca. Task chia 3 nhóm: <b>Required</b> (bắt buộc), <b>Should do</b> (nên làm), <b>Suggestions</b> (gợi ý, không chuyển ca).</div></div></div>
+    <div class="rule"><div class="rule-icon info">2</div><div><div class="rule-title">Các loại task</div><div class="rule-desc"><b>Callback</b>: khách đã hẹn gọi lại · <b>Deadline</b>: khách sắp hết hạn quản lý · <b>Quote</b>: báo giá/invoice chờ khách phản hồi ≥2 ngày · <b>Suggestion</b>: khách tiềm năng lâu chưa gọi · <b>Assigned</b>: Manager/Leader giao tay.</div></div></div>
+    <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Task tự đóng — bạn không cần tick</div><div class="rule-desc">Gọi khách và ghi Call Log (bắt máy), đặt hẹn gọi lại mới, đổi trạng thái/deadline, khách Closedeal/Lost, hoặc invoice được duyệt/từ chối là task tự hoàn thành. Gọi <b>3 lần qua ít nhất 2 ca</b> mà khách không bắt máy → task tự đóng với kết quả "Unreachable".</div></div></div>
+    <div class="rule"><div class="rule-icon warn">!</div><div><div class="rule-title">Task chưa xong</div><div class="rule-desc">Chuyển sang ca sau, hiện nhãn <b>Carried ×N</b>. Chuyển từ 3 ca trở lên sẽ báo đỏ cho Manager/Leader theo dõi. Nhãn <b>Tries n/3</b> cho biết số lần đã gọi.</div></div></div>
+    <div class="rule"><div class="rule-icon no">✗</div><div><div class="rule-title">Muốn bỏ qua task</div><div class="rule-desc">Bấm <b>Skip</b> và chọn lý do: Wrong number · Closed down · Do not call · Duplicate contact · No need · Other, kèm ghi chú rõ ràng. Wrong number (sau ≥2 lần gọi) và Duplicate được hệ thống tự xác minh. Lý do còn lại <b>chờ Manager/Leader duyệt</b> — nếu bị từ chối, task mở lại và tính "Rejected".</div></div></div>
+    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Handled elsewhere</div><div class="rule-desc">Dùng khi bạn đã xử lý ngoài CRM (ví dụ nhắn Zalo, khách ghé trực tiếp). Bắt buộc ghi rõ đã làm gì; Manager/Leader duyệt trước khi tính hoàn thành.</div></div></div>
+    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Thông báo</div><div class="rule-desc">21:00: "Ca mới — N task" (bắt buộc, chuyển từ ca trước, nên làm). 07:00: tổng kết task đã xong, chuyển ca và chờ duyệt. Bấm thông báo để mở thẳng tab Tasks.</div></div></div>
+    <div class="rule"><div class="rule-icon warn">!</div><div><div class="rule-title">Nguyên tắc</div><div class="rule-desc">Ghi Call Log trung thực. Dữ liệu giả hoặc "gọi cho có" để đóng task là vi phạm nội quy (xem tab Quy định chung). Hiện tại task chỉ dùng để theo dõi; việc gắn với đánh giá/thưởng sẽ được thông báo sau.</div></div></div>
+  </div>
+</div>
+
+<div class="g-section" id="g-s17">
+  <div class="g-title"><div class="g-title-icon" style="background:rgba(108,92,231,0.2)">📜</div>QUY ĐỊNH CHUNG CỦA CÔNG TY</div>
+  <style>
+  .reg-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.reg-bar a,.reg-bar button{background:linear-gradient(135deg,#6c5ce7,#4834d4);color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}
+  .reg-doc{max-width:860px;font-size:13px;line-height:1.65;color:var(--text)}.reg-head{text-align:center;margin-bottom:12px}.reg-co{font-weight:800;font-size:15px}.reg-t{font-weight:800;font-size:17px;margin-top:6px}
+  .reg-ch{font-size:14px;margin:20px 0 6px;text-transform:uppercase;text-align:center;border-top:1px solid var(--border);padding-top:14px}.reg-art{font-size:13px;margin:12px 0 4px}
+  .reg-doc ul,.reg-doc ol{margin:4px 0 6px 20px}.reg-doc li{margin-bottom:3px}.reg-doc p{margin:4px 0;text-align:justify}.reg-ph{background:rgba(253,203,110,.35);color:inherit;border-radius:3px;padding:0 2px}
+  .reg-meta td:first-child{width:38%}
+  </style>
+  <div class="note" style="margin-bottom:12px"><strong>Dùng khi thanh tra/kiểm tra:</strong> bấm <b>Tải file Word</b> để lấy bản có thể chỉnh sửa, ký và đóng dấu; hoặc <b>In / Lưu PDF</b>. Các mục tô vàng cần Công ty điền/xác nhận trước khi ban hành.</div>
+  <div class="reg-bar"><a href="quy-dinh-chung-maison-de-kct.docx" download>⬇ Tải file Word (.docx)</a><button onclick="window._regPrint&&window._regPrint()">🖨 In / Lưu PDF</button></div>
+  <div id="reg-print-src"><div class="reg-doc"><div class="reg-head"><div class="reg-co">CÔNG TY TNHH MAISON DE KCT</div><div class="reg-t">NỘI QUY VÀ QUY ĐỊNH CHUNG CỦA CÔNG TY</div></div><table class="def-table reg-meta"><tbody><tr><td><b>Mã số thuế</b></td><td>0319594911</td></tr><tr><td><b>Người đại diện theo pháp luật</b></td><td>Nguyễn Thị Mỹ Tiên</td></tr><tr><td><b>Trụ sở</b></td><td><mark class="reg-ph">[điền: địa chỉ trụ sở]</mark></td></tr><tr><td><b>Phiên bản</b></td><td>1.0</td></tr><tr><td><b>Ngày ban hành</b></td><td><mark class="reg-ph">[điền: ngày/tháng/năm]</mark></td></tr><tr><td><b>Phạm vi</b></td><td>Toàn bộ người lao động của Công ty</td></tr></tbody></table><h3 class="reg-ch">Chương I. QUY ĐỊNH CHUNG</h3><h4 class="reg-art">Điều 1. Mục đích và phạm vi áp dụng</h4><p>Nội quy này quy định thời giờ làm việc, nghỉ ngơi, trật tự tại nơi làm việc, an toàn lao động, bảo vệ tài sản và bí mật kinh doanh, quy trình nghiệp vụ trên hệ thống thông tin, tiền lương – thưởng – bảo hiểm, xử lý vi phạm và trách nhiệm vật chất tại Công ty TNHH Maison De KCT (sau đây gọi là “Công ty”).</p><p>Nội quy áp dụng cho mọi người lao động đang làm việc tại Công ty, kể cả người lao động thử việc, thời vụ, học việc; áp dụng tại nơi làm việc và khi làm việc từ xa hoặc thao tác trên hệ thống của Công ty.</p><h4 class="reg-art">Điều 2. Căn cứ pháp lý</h4><ul><li>Bộ luật Lao động 2019 (Luật số 45/2019/QH14) và Nghị định 145/2020/NĐ-CP hướng dẫn thi hành;</li><li>Luật Bảo hiểm xã hội, Luật Bảo hiểm y tế, Luật Việc làm và các văn bản hướng dẫn;</li><li>Luật An toàn, vệ sinh lao động 2015;</li><li>Luật Thuế thu nhập cá nhân và các văn bản hướng dẫn;</li><li>Nghị định 13/2023/NĐ-CP và các quy định hiện hành về bảo vệ dữ liệu cá nhân;</li><li>Các văn bản sửa đổi, bổ sung, thay thế các văn bản nêu trên (nếu có).</li></ul><h4 class="reg-art">Điều 3. Giải thích từ ngữ</h4><ul><li>“Hệ thống”: các phần mềm nội bộ của Công ty gồm CRM (quản lý khách hàng, cuộc gọi, task, invoice), OPS (chấm công, lương, KPI), Finance (đối soát tài chính), Cổng Maison Vendor Portal (đơn hàng với nhà cung cấp) và công cụ lập Invoice.</li><li>“Ca làm việc”: khoảng thời gian làm việc theo lịch phân công của Công ty.</li><li>“Manager/Leader”: người được Công ty giao quyền quản lý, duyệt và giám sát nghiệp vụ trên Hệ thống.</li><li>“Dữ liệu khách hàng”: toàn bộ thông tin về khách hàng, lịch sử liên hệ, báo giá, đơn hàng do Công ty thu thập hoặc tạo lập.</li></ul><h3 class="reg-ch">Chương II. THỜI GIỜ LÀM VIỆC, THỜI GIỜ NGHỈ NGƠI</h3><h4 class="reg-art">Điều 4. Thời giờ làm việc</h4><p>Bộ phận kinh doanh làm việc theo ca đêm từ 21:00 đến 07:00 (giờ Việt Nam), các ca bắt đầu từ tối thứ Hai đến tối thứ Sáu theo lịch phân công, phù hợp múi giờ của khách hàng tại Hoa Kỳ. Thứ Bảy và Chủ nhật là ngày nghỉ hằng tuần, trừ khi Công ty có thông báo khác.</p><p>Thời giờ làm việc thực tế không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần (Điều 105 Bộ luật Lao động). <mark class="reg-ph">[điền: thời giờ làm việc thực tế/ca và thời gian nghỉ giữa ca của từng bộ phận]</mark>.</p><p>Các bộ phận khác làm việc theo thời gian quy định tại hợp đồng lao động hoặc thông báo của Công ty: <mark class="reg-ph">[điền]</mark>.</p><h4 class="reg-art">Điều 5. Làm việc ban đêm và làm thêm giờ</h4><p>Giờ làm việc ban đêm được tính từ 22:00 đến 06:00 sáng hôm sau (Điều 106). Người lao động làm việc ban đêm được trả tiền lương theo quy định của pháp luật và Quy chế lương, thưởng của Công ty (Phụ lục A).</p><p>Làm thêm giờ chỉ thực hiện khi được Công ty phân công hoặc đồng ý trước và được người lao động đồng ý; số giờ làm thêm không vượt giới hạn pháp luật (Điều 107): không quá 50% số giờ làm việc bình thường trong 01 ngày, không quá 40 giờ trong 01 tháng và 200 giờ trong 01 năm (trừ trường hợp pháp luật cho phép). Tiền lương làm thêm giờ được trả theo Điều 98.</p><h4 class="reg-art">Điều 6. Nghỉ giữa ca và nghỉ hằng tuần</h4><p>Người lao động làm việc liên tục được nghỉ giữa ca ít nhất 30 phút; làm việc ban đêm được nghỉ ít nhất 45 phút liên tục (Điều 109).</p><p>Mỗi tuần người lao động được nghỉ ít nhất 24 giờ liên tục (Điều 111).</p><h4 class="reg-art">Điều 7. Nghỉ lễ, Tết</h4><p>Người lao động được nghỉ làm việc, hưởng nguyên lương vào các ngày lễ, Tết theo Điều 112 Bộ luật Lao động. Lịch nghỉ cụ thể, kể cả ngày nghỉ bù, được Công ty thông báo trước và được cập nhật trên Hệ thống chấm công.</p><h4 class="reg-art">Điều 8. Nghỉ hằng năm (phép năm)</h4><ul><li>Người lao động làm việc đủ 12 tháng được nghỉ 12 ngày làm việc hưởng nguyên lương; thâm niên 05 năm được cộng thêm 01 ngày (Điều 113).</li><li>Công ty tính quỹ phép trong chu kỳ 12 tháng kể từ ngày được ký hợp đồng chính thức; số ngày phép chưa nghỉ hết không cộng dồn sang chu kỳ sau, trừ khi hai bên có thỏa thuận bằng văn bản.</li><li>Khi chấm dứt hợp đồng lao động mà chưa nghỉ hết phép năm, Công ty thanh toán tiền lương cho số ngày chưa nghỉ theo khoản 3 Điều 113.</li><li>Người lao động đăng ký nghỉ phép trước <mark class="reg-ph">[điền: số ngày]</mark> ngày làm việc; việc đăng ký, theo dõi quỹ phép được thực hiện trên Hệ thống chấm công; số ngày nghỉ vượt quỹ phép được xử lý như nghỉ không hưởng lương.</li></ul><h4 class="reg-art">Điều 9. Nghỉ việc riêng, nghỉ không hưởng lương, nghỉ ốm</h4><p>Người lao động được nghỉ việc riêng có hưởng lương hoặc nghỉ không hưởng lương trong các trường hợp quy định tại Điều 115. Khi nghỉ ốm, người lao động phải báo cho quản lý trực tiếp trước giờ bắt đầu ca (trừ trường hợp bất khả kháng) và nộp giấy tờ chứng minh để hưởng chế độ bảo hiểm xã hội theo quy định.</p><h4 class="reg-art">Điều 10. Chấm công</h4><p>Việc chấm công thực hiện trên Hệ thống OPS. Người lao động phải tự chấm công, trung thực và chính xác; nghiêm cấm chấm công hộ, sửa dữ liệu chấm công trái phép. Mọi điều chỉnh công phải có người có thẩm quyền xác nhận và được lưu vết.</p><h3 class="reg-ch">Chương III. TRẬT TỰ, ỨNG XỬ TẠI NƠI LÀM VIỆC</h3><h4 class="reg-art">Điều 11. Trật tự và tác phong</h4><ul><li>Có mặt đúng giờ, sẵn sàng làm việc tại thời điểm bắt đầu ca; không rời vị trí khi chưa được phép.</li><li>Giữ gìn trật tự, vệ sinh; trang phục, tác phong phù hợp môi trường làm việc.</li><li>Không sử dụng rượu, bia, chất kích thích; không đánh bạc; không gây gổ, xúc phạm, quấy rối đồng nghiệp hoặc khách hàng.</li><li>Không sử dụng thời giờ làm việc và thiết bị của Công ty cho mục đích cá nhân hoặc công việc riêng, trừ khi được cho phép.</li></ul><h4 class="reg-art">Điều 12. Ứng xử với khách hàng và đối tác</h4><ul><li>Cung cấp thông tin sản phẩm, giá, chính sách bảo hành trung thực, đầy đủ; không cam kết vượt thẩm quyền.</li><li>Không nhận hoặc đòi hỏi bất kỳ khoản tiền, quà tặng, lợi ích riêng nào từ khách hàng, nhà cung cấp, đối tác để thực hiện hoặc không thực hiện công việc.</li><li>Tôn trọng quyền riêng tư của khách hàng; chỉ liên hệ qua các kênh và vào thời điểm phù hợp với quy định.</li></ul><h3 class="reg-ch">Chương IV. AN TOÀN, VỆ SINH LAO ĐỘNG VÀ PHÒNG CHÁY CHỮA CHÁY</h3><h4 class="reg-art">Điều 13. Quy định về an toàn, vệ sinh lao động</h4><ul><li>Người lao động tuân thủ quy trình, quy chuẩn an toàn; sử dụng đúng thiết bị được giao; báo ngay cho quản lý khi phát hiện nguy cơ mất an toàn hoặc xảy ra sự cố, tai nạn.</li><li>Do làm việc ban đêm, Công ty khuyến khích và tạo điều kiện bảo đảm ánh sáng, nghỉ ngơi hợp lý, tư thế làm việc, và an toàn đi lại; người lao động tự bảo đảm an toàn trên đường đến và rời nơi làm việc.</li><li>Công ty tổ chức khám sức khỏe định kỳ và thực hiện các biện pháp phòng cháy chữa cháy tại nơi làm việc theo quy định: <mark class="reg-ph">[điền: tần suất khám sức khỏe, nội quy PCCC và phương án thoát hiểm tại địa điểm làm việc]</mark>.</li></ul><h3 class="reg-ch">Chương V. BẢO VỆ TÀI SẢN, BÍ MẬT KINH DOANH VÀ DỮ LIỆU</h3><h4 class="reg-art">Điều 14. Tài sản của Công ty</h4><p>Người lao động có trách nhiệm giữ gìn, sử dụng đúng mục đích và hoàn trả tài sản, thiết bị, tài liệu được giao khi chấm dứt hợp đồng hoặc khi Công ty yêu cầu. Nghiêm cấm làm mất, hư hỏng do cố ý hoặc do sử dụng sai quy trình.</p><h4 class="reg-art">Điều 15. Bí mật kinh doanh và dữ liệu khách hàng</h4><ul><li>Dữ liệu khách hàng, bảng giá, giá vốn, chi phí nhà cung cấp, doanh số, thông tin lương và các tài liệu nội bộ là tài sản và bí mật kinh doanh của Công ty.</li><li>Nghiêm cấm sao chép, chụp, xuất, chuyển, đăng tải hoặc cung cấp cho bên thứ ba khi chưa được Công ty cho phép bằng văn bản; không sử dụng dữ liệu của Công ty cho mục đích cá nhân hoặc cho tổ chức khác.</li><li>Việc xuất dữ liệu ra tệp chỉ do Manager/Admin thực hiện; mọi lần xuất được ghi nhật ký trên Hệ thống.</li><li>Nghĩa vụ giữ bí mật vẫn có hiệu lực sau khi chấm dứt hợp đồng lao động trong thời hạn <mark class="reg-ph">[điền: số năm]</mark> hoặc theo thỏa thuận bảo mật đã ký.</li><li>Việc thu thập, xử lý dữ liệu cá nhân của khách hàng và người lao động thực hiện đúng mục đích, phạm vi và theo quy định pháp luật về bảo vệ dữ liệu cá nhân.</li></ul><h4 class="reg-art">Điều 16. Sử dụng Hệ thống và tài khoản</h4><ul><li>Mỗi người lao động được cấp một tài khoản và mã nhân viên riêng; không chia sẻ mật khẩu, không đăng nhập hộ; phải đăng xuất khi rời thiết bị dùng chung.</li><li>Mọi thao tác quan trọng trên Hệ thống (tạo, sửa, xoá, duyệt, chuyển khách, xuất dữ liệu) được ghi nhật ký (audit log) và có thể được truy xuất để kiểm tra, đối soát.</li><li>Nghiêm cấm ghi nhận dữ liệu không đúng sự thật (cuộc gọi, kết quả cuộc gọi, trạng thái khách hàng, task, doanh số) hoặc thao tác nhằm đạt chỉ tiêu một cách gian dối.</li><li>Khi người lao động nghỉ việc, tài khoản bị khóa hoặc bàn giao cho người kế nhiệm theo quy trình; dữ liệu và lịch sử của người cũ được lưu trữ riêng để phục vụ báo cáo tài chính, thuế và kiểm tra; số liệu của các tháng đã chốt lương không bị thay đổi.</li><li>Công ty thực hiện sao lưu dữ liệu định kỳ và giám sát sự cố hệ thống; người lao động có trách nhiệm báo ngay khi phát hiện lỗi, truy cập bất thường hoặc nghi ngờ lộ thông tin.</li></ul><h3 class="reg-ch">Chương VI. QUY TRÌNH NGHIỆP VỤ BÁN HÀNG TRÊN HỆ THỐNG</h3><h4 class="reg-art">Điều 17. Quản lý khách hàng và cuộc gọi</h4><ul><li>Mỗi cuộc liên hệ phải được ghi nhận đúng kết quả; không ghi nhận cuộc gọi chưa thực hiện.</li><li>Trạng thái, trạng thái phụ và Lead Status phản ánh đúng tiến độ làm việc với khách hàng.</li><li>Chỉ chuyển khách sang trạng thái hoàn tất (Completed) khi có Lead Status và lý do (Reason) tương ứng, đồng thời đủ số lần liên hệ tối thiểu theo hướng dẫn nghiệp vụ hiện hành của Công ty (ít nhất 03 lần liên hệ vào 03 ngày khác nhau).</li><li>Khách hàng thuộc quyền quản lý của người được phân công; việc thu hồi, chuyển giao khách hàng do Manager thực hiện và được ghi nhật ký.</li></ul><h4 class="reg-art">Điều 18. Task công việc theo ca</h4><ol><li>Đầu mỗi ca, Hệ thống tự sinh danh sách task cho từng nhân viên kinh doanh dựa trên kế hoạch làm việc (khách hẹn gọi lại, khách sắp đến hạn, báo giá chờ phản hồi, khách tiềm năng lâu chưa liên hệ) và các task do Manager/Leader giao.</li><li>Task được ghi nhận hoàn thành tự động khi người lao động thực hiện hành động tương ứng trên Hệ thống (ghi cuộc gọi, cập nhật trạng thái, chốt/đóng đơn…). Không tự đánh dấu hoàn thành khi chưa thực hiện công việc.</li><li>Task chưa hoàn thành được chuyển sang ca kế tiếp. Task bị chuyển nhiều ca được đánh dấu để Manager/Leader theo dõi.</li><li>Muốn bỏ qua một task, người lao động phải chọn lý do và ghi chú rõ ràng (hoặc ghi nhận “đã xử lý ngoài hệ thống” kèm mô tả). Manager/Leader xem xét và duyệt hoặc từ chối; nếu bị từ chối, task được mở lại.</li><li>Manager/Leader không được tự duyệt task của chính mình. Task xin bỏ qua phải được xử lý trong thời gian hợp lý (Hệ thống cảnh báo khi quá 12 giờ).</li><li>Kết quả task được dùng làm dữ liệu theo dõi hiệu suất; việc gắn với đánh giá, thưởng sẽ được Công ty thông báo riêng.</li></ol><h4 class="reg-art">Điều 19. Lập, duyệt và điều chỉnh Invoice</h4><ol><li>Nhân viên kinh doanh lập Invoice trên công cụ Invoice. Đơn mới có trạng thái Pending (chờ duyệt) và mã tạm; Hệ thống lưu đồng thời đơn và toàn bộ sản phẩm trong cùng một giao dịch, nếu lỗi thì không lưu.</li><li>Chỉ Manager hoặc Leader được duyệt hoặc từ chối Invoice. Khi duyệt, Hệ thống cấp mã đơn chính thức, cập nhật Lead Status của khách thành Closedeal và đồng bộ sang Finance/OPS và Maison Vendor Portal. Chỉ Invoice đã duyệt mới được tính doanh số, KPI và thưởng.</li><li>Mỗi Invoice chỉ được duyệt một lần. Khi nhiều người cùng thao tác trên một đơn, Hệ thống chỉ chấp nhận thao tác đến trước và thông báo cho người đến sau biết đơn đã được ai xử lý, vào lúc nào.</li><li>Từ chối Invoice phải ghi lý do; nhân viên kinh doanh nhận thông báo kèm lý do, chỉnh sửa và gửi lại hoặc lập đơn mới.</li><li>Sau khi duyệt, chỉ Manager/Leader được sửa các thông tin về số tiền, khách hàng, nhân viên phụ trách. Mọi thay đổi trên đơn đã duyệt được lưu lịch sử (giá trị cũ – mới, người thực hiện, thời điểm).</li><li>Việc hoàn duyệt (revert) chỉ do Manager/Leader thực hiện; đơn bị xóa khỏi Finance/OPS và Maison Vendor Portal và phải duyệt lại để có mã mới.</li><li>Hệ thống theo dõi đơn chờ duyệt quá 04 giờ và đơn đã duyệt nhưng chưa đồng bộ thành công để xử lý kịp thời.</li></ol><h4 class="reg-art">Điều 20. Đối soát, nhật ký và sao lưu</h4><ul><li>Hệ thống đối soát định kỳ số liệu giữa CRM, Finance/OPS và Maison Vendor Portal; chênh lệch được báo cho Manager xử lý.</li><li>Nhật ký thao tác (audit log) được lưu và chỉ Manager/Admin được xem.</li><li>Dữ liệu CRM được sao lưu hằng ngày; bản sao lưu được giữ tối thiểu 14 ngày.</li></ul><h4 class="reg-art">Điều 21. Mục tiêu kinh doanh</h4><p>Mục tiêu doanh số và số đơn của từng vị trí được Công ty thông báo bằng văn bản hoặc trên Hệ thống. Tại thời điểm ban hành, mục tiêu tháng của nhân viên kinh doanh là 23.500 USD doanh số và 05 đơn đã duyệt; nhân viên thử việc áp dụng 85% mục tiêu. Công ty có thể điều chỉnh mục tiêu và sẽ thông báo trước khi áp dụng.</p><h3 class="reg-ch">Chương VII. TIỀN LƯƠNG, THƯỞNG, BẢO HIỂM VÀ THUẾ</h3><h4 class="reg-art">Điều 22. Tiền lương</h4><ul><li>Tiền lương được xác định theo hợp đồng lao động và Quy chế lương, thưởng của Công ty (Phụ lục A), được trả bằng chuyển khoản vào tài khoản của người lao động vào kỳ hạn <mark class="reg-ph">[điền: ngày trả lương hằng tháng]</mark> (Điều 94, 97).</li><li>Mỗi kỳ lương người lao động được cung cấp phiếu lương chi tiết các khoản thu nhập, khấu trừ.</li><li>Công ty chỉ khấu trừ tiền lương trong các trường hợp pháp luật cho phép; mức khấu trừ không quá 30% tiền lương hằng tháng sau khi trừ các khoản đóng bảo hiểm và thuế thu nhập cá nhân (Điều 102).</li><li>Tiền lương thử việc ít nhất bằng 85% mức lương của công việc đó; thời gian thử việc áp dụng theo Điều 25 và Điều 26.</li></ul><h4 class="reg-art">Điều 23. Thưởng, hoa hồng</h4><p>Các khoản thưởng, hoa hồng và phụ cấp được tính và chi trả theo điều kiện, tỷ lệ, thời điểm quy định tại Quy chế lương, thưởng (Phụ lục A). Số liệu doanh số làm căn cứ tính thưởng được lấy từ Hệ thống và chỉ gồm các đơn hàng đã được duyệt. Đơn bị hoàn duyệt hoặc hủy sau khi duyệt không được tính vào doanh số và thưởng.</p><h4 class="reg-art">Điều 24. Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp</h4><p>Công ty và người lao động tham gia và đóng các loại bảo hiểm bắt buộc theo quy định pháp luật hiện hành đối với người lao động thuộc diện tham gia (không áp dụng trong thời gian thử việc). Mức đóng, căn cứ đóng và quyền lợi thực hiện theo quy định của pháp luật tại từng thời điểm.</p><h4 class="reg-art">Điều 25. Thuế thu nhập cá nhân</h4><p>Công ty khấu trừ thuế thu nhập cá nhân từ tiền lương, tiền công của người lao động và nộp ngân sách nhà nước theo quy định. Người lao động có trách nhiệm cung cấp thông tin mã số thuế, người phụ thuộc (nếu đăng ký giảm trừ gia cảnh) trung thực và kịp thời.</p><h4 class="reg-art">Điều 26. Tạm ứng</h4><p>Việc tạm ứng lương được thực hiện theo đề nghị và sự chấp thuận của Công ty; số tạm ứng được trừ vào kỳ lương tương ứng và được ghi nhận trên phiếu lương.</p><h3 class="reg-ch">Chương VIII. VI PHẠM, XỬ LÝ KỶ LUẬT VÀ TRÁCH NHIỆM VẬT CHẤT</h3><h4 class="reg-art">Điều 27. Các hành vi vi phạm</h4><p>Các hành vi sau đây bị coi là vi phạm kỷ luật lao động (mức độ xử lý tùy tính chất, mức độ và hậu quả):</p><ul><li>Đi làm trễ, về sớm, vắng mặt không có lý do chính đáng hoặc không báo cáo; chấm công hộ hoặc gian lận chấm công.</li><li>Ghi nhận dữ liệu giả trên Hệ thống (cuộc gọi, kết quả, task, trạng thái, doanh số); thao tác nhằm đạt chỉ tiêu một cách gian dối.</li><li>Tiết lộ bí mật kinh doanh, sao chép/xuất/chuyển dữ liệu khách hàng trái phép; chia sẻ tài khoản, mật khẩu.</li><li>Lạm dụng quyền duyệt, quyền truy cập; tự duyệt hoặc can thiệp vào đơn hàng, task của chính mình hoặc vì lợi ích riêng.</li><li>Nhận tiền, quà hoặc lợi ích riêng từ khách hàng, nhà cung cấp; làm việc cho đối thủ cạnh tranh trong thời gian làm việc tại Công ty khi chưa được đồng ý.</li><li>Gây thiệt hại tài sản, uy tín của Công ty; hành vi bạo lực, quấy rối, xúc phạm; vi phạm quy định an toàn lao động.</li></ul><h4 class="reg-art">Điều 28. Hình thức xử lý kỷ luật</h4><ol><li>Khiển trách;</li><li>Kéo dài thời hạn nâng lương không quá 06 tháng;</li><li>Cách chức;</li><li>Sa thải trong các trường hợp quy định tại Điều 125 Bộ luật Lao động (gồm trộm cắp, tham ô, tiết lộ bí mật kinh doanh, hành vi gây thiệt hại nghiêm trọng, tự ý bỏ việc từ 05 ngày cộng dồn trong 30 ngày hoặc 20 ngày cộng dồn trong 365 ngày…).</li></ol><h4 class="reg-art">Điều 29. Nguyên tắc và trình tự xử lý kỷ luật</h4><ul><li>Chỉ xử lý kỷ luật khi chứng minh được lỗi của người lao động; người lao động có quyền tự bào chữa hoặc nhờ người khác bào chữa; cuộc họp xử lý kỷ luật được lập biên bản (Điều 122).</li><li>Thời hiệu xử lý kỷ luật là 06 tháng kể từ ngày xảy ra vi phạm; 12 tháng đối với vi phạm liên quan đến tài chính, tài sản, tiết lộ bí mật kinh doanh (Điều 123).</li><li>Không xử lý kỷ luật người lao động đang nghỉ ốm, điều dưỡng, nghỉ việc được người sử dụng lao động đồng ý, đang bị tạm giữ, tạm giam, đang chờ kết quả điều tra, nữ mang thai, nghỉ thai sản hoặc nuôi con dưới 12 tháng tuổi.</li><li>Không áp dụng nhiều hình thức kỷ luật đối với một hành vi vi phạm.</li></ul><h4 class="reg-art">Điều 30. Trách nhiệm vật chất</h4><p>Người lao động làm hư hỏng thiết bị, dụng cụ, tài sản hoặc làm mất tài sản của Công ty, hoặc tiêu hao vật tư vượt định mức thì phải bồi thường theo quy định tại Điều 129 và Điều 130 Bộ luật Lao động và theo quy định của Công ty. Việc xem xét bồi thường được lập biên bản, có sự tham gia của người lao động.</p><h3 class="reg-ch">Chương IX. KHIẾU NẠI, CHẤM DỨT HỢP ĐỒNG VÀ BÀN GIAO</h3><h4 class="reg-art">Điều 31. Quyền lợi và kênh phản ánh</h4><p>Người lao động có quyền được trả lương đầy đủ, đúng hạn, được bảo đảm an toàn lao động, được đóng bảo hiểm theo quy định, được đối thoại và phản ánh ý kiến. Kênh phản ánh, khiếu nại: <mark class="reg-ph">[điền: người/bộ phận tiếp nhận, địa chỉ email/số điện thoại]</mark>. Công ty có trách nhiệm xem xét và phản hồi trong thời hạn <mark class="reg-ph">[điền: số ngày làm việc]</mark>.</p><h4 class="reg-art">Điều 32. Chấm dứt hợp đồng lao động</h4><p>Người lao động đơn phương chấm dứt hợp đồng phải báo trước theo Điều 35: ít nhất 45 ngày đối với hợp đồng không xác định thời hạn; 30 ngày đối với hợp đồng xác định thời hạn từ 12 đến 36 tháng; 03 ngày làm việc đối với hợp đồng dưới 12 tháng (trừ trường hợp được nghỉ không cần báo trước theo luật). Công ty thanh toán đầy đủ các khoản liên quan quyền lợi của người lao động trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt (Điều 48) và hoàn tất sổ bảo hiểm xã hội theo quy định.</p><h4 class="reg-art">Điều 33. Bàn giao khi nghỉ việc</h4><ul><li>Bàn giao khách hàng, đơn hàng đang xử lý, tài liệu, thiết bị, tài khoản cho người được chỉ định trước ngày nghỉ.</li><li>Không xóa, sao chép hoặc mang đi dữ liệu của Công ty; tài khoản được khóa hoặc cấp cho người kế nhiệm, dữ liệu lịch sử được lưu trữ riêng.</li><li>Hoàn tất quyết toán lương, phép năm, thuế thu nhập cá nhân và các khoản tạm ứng (nếu có).</li></ul><h3 class="reg-ch">Chương X. ĐIỀU KHOẢN THI HÀNH</h3><h4 class="reg-art">Điều 34. Hiệu lực và sửa đổi</h4><ul><li>Nội quy có hiệu lực kể từ ngày ban hành ghi ở phần đầu hoặc ngày khác theo thông báo của Công ty; được phổ biến đến toàn bộ người lao động và niêm yết/đăng tải trên Hệ thống.</li><li>Công ty sử dụng từ 10 người lao động trở lên thực hiện đăng ký nội quy lao động với cơ quan chuyên môn về lao động thuộc UBND cấp tỉnh trong thời hạn 10 ngày kể từ ngày ban hành (Điều 118 – 120), sau khi tham khảo ý kiến tổ chức đại diện người lao động tại cơ sở (nếu có).</li><li>Việc sửa đổi, bổ sung nội quy do Công ty quyết định và thông báo trước khi áp dụng; các quy trình chi tiết trên Hệ thống có thể được cập nhật trong Tài liệu hướng dẫn mà không làm trái Nội quy này.</li><li>Điều khoản nào của Nội quy trái với quy định pháp luật hiện hành thì áp dụng theo pháp luật.</li></ul><h3 class="reg-ch">Phụ lục A. Quy chế lương, thưởng</h3><p>Đính kèm bản Quy chế lương, thưởng và chính sách phúc lợi hiện hành của Công ty (nguồn: hệ thống OPS, mục chính sách lương thưởng). <mark class="reg-ph">[điền: đính kèm bản đã được Công ty phê duyệt]</mark>.</p><h3 class="reg-ch">Phụ lục B. Phân quyền trên Hệ thống (tóm tắt)</h3><table class="def-table"><thead><tr><th>Chức năng</th><th>Sale</th><th>Leader</th><th>Manager / Admin</th></tr></thead><tbody><tr><td>Xem &amp; chăm sóc khách hàng được phân công</td><td>Có</td><td>Có</td><td>Có (toàn bộ)</td></tr><tr><td>Ghi cuộc gọi, làm task, lập Invoice</td><td>Có</td><td>Có</td><td>Có</td></tr><tr><td>Duyệt / từ chối Invoice, hoàn duyệt</td><td>Không</td><td>Có</td><td>Có</td></tr><tr><td>Duyệt task xin bỏ qua, giao task thủ công</td><td>Không</td><td>Có</td><td>Có</td></tr><tr><td>Thu hồi, chuyển giao khách hàng; tạo Campaign</td><td>Không</td><td>Theo phân quyền</td><td>Có</td></tr><tr><td>Xuất dữ liệu, xem nhật ký, đối soát, sao lưu</td><td>Không</td><td>Không</td><td>Có</td></tr><tr><td>Quản lý nhân viên, lương, chấm công (OPS)</td><td>Không</td><td>Không</td><td>Có (theo vai trò)</td></tr></tbody></table><h3 class="reg-ch">Phụ lục C. Nhật ký phiên bản</h3><table class="def-table"><thead><tr><th>Phiên bản</th><th>Ngày</th><th>Nội dung</th></tr></thead><tbody><tr><td>1.0</td><td><mark class="reg-ph">[điền]</mark></td><td>Ban hành lần đầu</td></tr></tbody></table></div></div>
+</div>
+
 <div class="g-section" id="g-smgr">
   <div id="mgr-lock-new">
     <div style="background:linear-gradient(135deg,rgba(108,92,231,0.12),rgba(162,155,254,0.06));border:1px solid rgba(108,92,231,0.25);border-radius:16px;padding:28px 32px;text-align:center">
@@ -15033,8 +15005,10 @@ window.addEventListener('resize',function(){
       <div class="section-header"><div class="section-num" style="background:linear-gradient(135deg,#FDCB6E,#e17055)">M4</div><div><div class="section-title">Duyệt Invoice & Chờ duyệt KH</div></div></div>
       <div class="rules">
         <div class="rule"><div class="rule-icon info">1</div><div><div class="rule-title">Tab Chờ duyệt</div><div class="rule-desc">Badge số đỏ hiển thị tổng cả invoice lẫn KH mới chờ duyệt. Invoice pending (trên) và KH trùng SĐT (dưới) hiển thị cùng tab.</div></div></div>
-        <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Duyệt invoice</div><div class="rule-desc">Bấm <b>✓ Duyệt</b> → invoice chuyển approved, Lead Status tự Closedeal, doanh thu sync sang Finance.</div></div></div>
-        <div class="rule"><div class="rule-icon no">✗</div><div><div class="rule-title">Từ chối invoice</div><div class="rule-desc">Bấm <b>✗ Từ chối</b> → invoice bị hủy. Không ảnh hưởng Lead Status. Sale cần tạo lại nếu muốn submit lại.</div></div></div>
+        <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Duyệt invoice</div><div class="rule-desc">Bấm <b>✓ Duyệt</b> → hệ thống cấp mã INV…, đơn chuyển approved, Lead Status tự Closedeal, doanh thu sync sang Finance/OPS và Maison. Có thể sửa dòng hàng/Sale phụ trách trong cửa sổ kiểm tra — mọi thứ lưu cùng lúc với việc duyệt. <b>Nếu 2 người bấm duyệt cùng 1 đơn</b>, chỉ người đến trước thành công; người sau nhận thông báo "đã được X duyệt lúc …" và không có gì bị ghi đè.</div></div></div>
+        <div class="rule"><div class="rule-icon no">✗</div><div><div class="rule-title">Từ chối invoice</div><div class="rule-desc">Bấm <b>✗ Từ chối</b> → <b>bắt buộc nhập lý do</b>; sale nhận thông báo kèm lý do để sửa và gửi lại. Không ảnh hưởng Lead Status. Đơn đã duyệt không từ chối được — dùng <b>Revert</b> (xoá khỏi Finance/OPS/Maison, đơn về Pending).</div></div></div>
+        <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Task center</div><div class="rule-desc"><b>Review</b>: duyệt/từ chối task sale xin bỏ qua hoặc "handled elsewhere" (duyệt từng cái hoặc hàng loạt; không tự duyệt task của mình; quá 12 giờ hệ thống nhắc). <b>Assign</b>: giao task thủ công — chọn khách theo sale/bộ lọc hoặc dán mã KH, đặt tiêu đề, mức Required/Should, hạn; xem lô đã giao và huỷ phần chưa xong. <b>Dashboard</b>: % hoàn thành, đúng ca, chuyển ca, skip/từ chối, kết quả ra hẹn/chốt theo sale và loại task; mọi số xanh bấm được để xem danh sách.</div></div></div>
+        <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Operations</div><div class="rule-desc">Tab <b>Invoices</b>: đơn chờ duyệt &gt;4h, đơn đã duyệt chưa đồng bộ Finance/OPS (nút Sync lại), đơn không có sản phẩm, lịch sử sửa đơn đã duyệt. Tab Duplicates: gộp khách trùng trong 1 giao dịch (lỗi thì không đổi gì). Cảnh báo tự động mỗi 4 giờ gửi tới Manager/Leader.</div></div></div>
         <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Duyệt KH mới trùng SĐT</div><div class="rule-desc">Xem thông tin → bấm <b>Duyệt</b> để thêm chính thức hoặc <b>Từ chối</b> nếu thực sự trùng.</div></div></div>
       </div>
     </div>
