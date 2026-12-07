@@ -3074,20 +3074,22 @@ async function ocLoad(){
   var tb=document.getElementById('oc-tabs'),b=document.getElementById('oc-body');if(!tb||!b)return;
   tb.innerHTML=[['report','Daily report','ti-report'],['recon','Reconciliation','ti-arrows-diff'],['audit','Audit log','ti-history'],['dups','Duplicates','ti-copy'],['move','Reassign','ti-users-group'],['sys','System','ti-heartbeat']].map(function(t){return '<button class="gm-tab'+(_oc.tab===t[0]?' on':'')+'" onclick="ocTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"><\/i> '+t[1]+'<\/button>';}).join('');
   if(_oc.tab==='report'){
-    if(!_oc.reports){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r=await sb.from('daily_reports').select('*').order('report_date',{ascending:false}).limit(30);if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.reports=r.data||[];}
+    if(!_oc.reports){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var rr=await Promise.all([sb.from('daily_reports').select('report_date').order('report_date',{ascending:false}).limit(30),sb.from('daily_reports').select('*').order('report_date',{ascending:false}).limit(1)]);var r=rr[0];if(r.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}var full=(rr[1].data||[])[0];_oc.reports=(r.data||[]).map(function(x){return full&&full.report_date===x.report_date?full:{report_date:x.report_date,data:null};});}
     b.innerHTML=ocReportHtml();
   }else if(_oc.tab==='recon'){
-    if(!_oc.recon){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r2=await sb.from('recon_runs').select('*').order('run_at',{ascending:false}).limit(10);if(r2.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r2.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.recon=r2.data||[];}
+    if(!_oc.recon){b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';var r2=await sb.from('recon_runs').select('*').order('run_at',{ascending:false}).limit(5);if(r2.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r2.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}_oc.recon=r2.data||[];}
     b.innerHTML=ocReconHtml();
   }else if(_oc.tab==='dups'){b.innerHTML=ocDupHtml();
   }else if(_oc.tab==='move'){b.innerHTML=ocMoveHtml();
   }else if(_oc.tab==='sys'){await ocSysLoad(b);
   }else{
+    var _ak=_oc.aT+'|'+_oc.aO;
+    if(_oc.audit&&_oc.auditKey===_ak&&Date.now()-(_oc.auditTs||0)<30000){b.innerHTML=ocAuditHtml();return;}
     b.innerHTML='<div class="gm-skel"><i><\/i><i><\/i><\/div>';
-    var q=sb.from('audit_log').select('*').order('at',{ascending:false}).limit(300);
+    var q=sb.from('audit_log').select('at,actor,table_name,row_id,op,label,changes').order('at',{ascending:false}).limit(150);
     if(_oc.aT!=='all')q=q.eq('table_name',_oc.aT);if(_oc.aO!=='all')q=q.eq('op',_oc.aO);
     var r3=await q;if(r3.error){b.innerHTML='<div class="gm-empty">'+ocEsc(r3.error.message)+'<br>Chạy ops-pack.sql trước.<\/div>';return;}
-    _oc.audit=r3.data||[];b.innerHTML=ocAuditHtml();
+    _oc.audit=r3.data||[];_oc.auditKey=_ak;_oc.auditTs=Date.now();b.innerHTML=ocAuditHtml();
   }
 }
 // ═══ Operations tools: Duplicates · Reassign · System ═══
@@ -3189,9 +3191,11 @@ window.ocMoveRun=async function(){
 
 var _sys={d:null,ex:null};
 async function ocSysLoad(b){
-  b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
-  var r=await sb.rpc('ops_health');var e=await sb.from('audit_log').select('at,label,changes').eq('table_name','export').order('at',{ascending:false}).limit(10);
-  _sys.d=r.error?null:r.data;_sys.err=r.error?r.error.message:null;_sys.ex=e.data||[];
+  if(!_sys.d||Date.now()-(_sys.ts||0)>60000){
+    b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+    var rr=await Promise.all([sb.rpc('ops_health'),sb.from('audit_log').select('at,label,changes').eq('table_name','export').order('at',{ascending:false}).limit(10)]);
+    var r=rr[0],e=rr[1];_sys.d=r.error?null:r.data;_sys.err=r.error?r.error.message:null;_sys.ex=e.data||[];_sys.ts=r.error?0:Date.now();
+  }
   b.innerHTML=ocSysHtml();
 }
 function ocAgo(v){if(!v)return '—';var m=Math.round((Date.now()-new Date(v).getTime())/60000);return m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước';}
@@ -3214,13 +3218,19 @@ window.ocRunNow=async function(task){
 };
 // ── Báo cáo ──
 function ocTile(label,val,sub,color,click){return '<div class="oc-tile'+(click?' oc-click':'')+'"'+(click?' onclick="'+click+'"':'')+'><div class="oc-tl">'+label+'<\/div><div class="oc-tv"'+(color?' style="color:'+color+'"':'')+'>'+val+'<\/div><div class="oc-ts">'+(sub||'&nbsp;')+'<\/div><\/div>';}
+window.ocRepPick=async function(v){
+  _oc.sel=v;var b=document.getElementById('oc-body');var r=(_oc.reports||[]).filter(function(x){return x.report_date===v;})[0];
+  if(r&&!r.data){b.innerHTML=ocReportHtml();var q=await sb.from('daily_reports').select('data').eq('report_date',v).limit(1);r.data=(q.data&&q.data[0]&&q.data[0].data)||null;if(!r.data){b.innerHTML='<div class="gm-empty">Không tải được báo cáo '+ocEsc(v)+'<\/div>';return;}}
+  b.innerHTML=ocReportHtml();
+};
 function ocReportHtml(){
   var rs=_oc.reports||[];
   var head='<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><div class="gm-sub" style="flex:1">Tự động tạo lúc 8:00 sáng (giờ VN). Số 24h tính theo 24 giờ gần nhất tại thời điểm chạy.<\/div>'
-    +(rs.length?'<select class="fsel" onchange="_oc.sel=this.value;document.getElementById(\'oc-body\').innerHTML=ocReportHtml()">'+rs.map(function(r){return '<option value="'+r.report_date+'"'+((_oc.sel||rs[0].report_date)===r.report_date?' selected':'')+'>'+r.report_date.split('-').reverse().join('/')+'<\/option>';}).join('')+'<\/select>':'')
+    +(rs.length?'<select class="fsel" onchange="ocRepPick(this.value)">'+rs.map(function(r){return '<option value="'+r.report_date+'"'+((_oc.sel||rs[0].report_date)===r.report_date?' selected':'')+'>'+r.report_date.split('-').reverse().join('/')+'<\/option>';}).join('')+'<\/select>':'')
     +'<button class="btn" id="oc-run" onclick="ocRunNow(\'report\')"><i class="ti ti-refresh"><\/i> Run report now<\/button><\/div>';
   if(!rs.length)return head+'<div class="gm-empty">Chưa có báo cáo nào. Bấm “Tạo báo cáo ngay” hoặc chờ 8:00 sáng.<\/div>';
   var cur=rs.filter(function(r){return r.report_date===(_oc.sel||rs[0].report_date);})[0]||rs[0],d=cur.data;
+  if(!d)return head+'<div class="gm-skel"><i><\/i><i><\/i><\/div>';
   var m=d.month,delta=m.prev_revenue?Math.round((m.revenue-m.prev_revenue)/m.prev_revenue*100):null;
   var tiles='<div class="oc-tiles">'
     +ocTile('New invoices 24h',d.last24.new_invoices,ocMoney(d.last24.new_invoice_total),'',d.lists?"ocRepList('new24','New invoices 24h')":'')
@@ -3527,22 +3537,30 @@ window.tcTab=function(t){_tc.tab=t;tcLoad();};
 async function tcLoad(){
   var tb=document.getElementById('tc-tabs'),b=document.getElementById('tc-body');if(!tb||!b)return;
   tb.innerHTML=[['review','Review','ti-checklist'],['assign','Assign','ti-send'],['dash','Dashboard','ti-chart-bar']].map(function(t){return '<button class="gm-tab'+(_tc.tab===t[0]?' on':'')+'" onclick="tcTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"></i> '+t[1]+(t[0]==='review'&&_tc.rev?' ('+_tc.rev.length+')':'')+'</button>';}).join('');
+  var COLS='id,kind,type,priority,customer_id,sale_id,title,status,due_shift,created_shift,created_at,carry_count,attempts,resolution,outcome,resolved_shift,skip_kind,skip_reason,skip_note,skip_at,auto_verified,review_note,rejected_count,batch_id,detail';
   if(_tc.tab==='review'){
-    b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
-    var r=await sb.from('sale_tasks').select('*').eq('status','review').order('skip_at',{ascending:true}).limit(500);
-    if(r.error){b.innerHTML='<div class="gm-empty">'+_cwEsc(r.error.message)+'<br>Chạy tasks-pack.sql trước.</div>';return;}
-    var a=await sb.from('sale_tasks').select('*').eq('status','skipped').eq('auto_verified',true).gte('resolved_shift',tkAdd(tkDay(),-1)).order('id',{ascending:false}).limit(100);
-    _tc.rev=r.data||[];_tc.auto=a.data||[];tcBadge();b.innerHTML=tcReviewHtml();tb.querySelector('.gm-tab').innerHTML='<i class="ti ti-checklist"></i> Review'+(_tc.rev.length?' ('+_tc.rev.length+')':'');
+    var ck=window._qcGet('tc_rev',20000);
+    if(ck){_tc.rev=ck[0];_tc.auto=ck[1];}
+    else{
+      b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+      var rv=await Promise.all([sb.from('sale_tasks').select(COLS).eq('status','review').order('skip_at',{ascending:true}).limit(500),sb.from('sale_tasks').select(COLS).eq('status','skipped').eq('auto_verified',true).gte('resolved_shift',tkAdd(tkDay(),-1)).order('id',{ascending:false}).limit(60)]);
+      if(rv[0].error){b.innerHTML='<div class="gm-empty">'+_cwEsc(rv[0].error.message)+'<br>Chạy tasks-pack.sql trước.</div>';return;}
+      _tc.rev=rv[0].data||[];_tc.auto=rv[1].data||[];window._qcSet('tc_rev',[_tc.rev,_tc.auto]);
+    }
+    tcBadge();b.innerHTML=tcReviewHtml();var f=tb.querySelector('.gm-tab');if(f)f.innerHTML='<i class="ti ti-checklist"></i> Review'+(_tc.rev.length?' ('+_tc.rev.length+')':'');
   }else if(_tc.tab==='assign'){
-    b.innerHTML='<div class="gm-skel"><i></i></div>';
-    var m=await sb.from('sale_tasks').select('*').eq('kind','manual').order('id',{ascending:false}).limit(600);
-    _tc.batches=m.data||[];b.innerHTML=tcAssignHtml();
+    var cb=window._qcGet('tc_batch',30000);
+    if(!cb){b.innerHTML='<div class="gm-skel"><i></i></div>';var m=await sb.from('sale_tasks').select('id,title,status,batch_id,created_at').eq('kind','manual').order('id',{ascending:false}).limit(400);cb=window._qcSet('tc_batch',m.data||[]);}
+    _tc.batches=cb;b.innerHTML=tcAssignHtml();
   }else{
-    b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
-    var from=tkAdd(tkDay(),-_tc.days);
-    var rr=await window._sbPaged(function(){return sb.from('sale_tasks').select('*').gte('created_shift',from).in('priority',['must','should']).order('id');});
-    var sn=await sb.from('task_snapshots').select('*').gte('shift_date',from).order('shift_date');
-    _tc.all=(rr&&rr.data)||[];_tc.snap=(sn&&sn.data)||[];b.innerHTML=tcDashHtml();
+    var key='tc_dash'+_tc.days,cd=window._qcGet(key,45000);
+    if(!cd){
+      b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';
+      var from=tkAdd(tkDay(),-_tc.days);
+      var rs=await Promise.all([window._sbPaged(function(){return sb.from('sale_tasks').select('id,type,priority,sale_id,customer_id,status,carry_count,attempts,resolution,outcome,rejected_count,resolved_shift,created_shift,kind,title,detail,skip_reason,skip_kind,skip_note,review_note').gte('created_shift',from).in('priority',['must','should']);}),sb.from('task_snapshots').select('shift_date,must_planned,must_done').gte('shift_date',from).order('shift_date')]);
+      cd=window._qcSet(key,[(rs[0]&&rs[0].data)||[],(rs[1]&&rs[1].data)||[]]);
+    }
+    _tc.all=cd[0];_tc.snap=cd[1];b.innerHTML=tcDashHtml();
   }
 }
 function tcBadge(){var e=document.getElementById('badge-taskc'),n=(_tc.rev||[]).length;if(e){e.textContent=n;e.style.display=n?'inline-block':'none';}}
@@ -3564,7 +3582,7 @@ window.tcReview=async function(id,ok){
   else if(!ok){note=prompt('Reason for rejecting (optional)');if(note===null)return;}
   showLoading(true);var r=await sb.rpc('task_review',{p_ids:ids,p_approve:ok,p_note:note});showLoading(false);
   if(r.error){alert(r.error.message);return;}
-  tcLoad();
+  window._qc={};tcLoad();
 };
 function tcAssignList(){
   var A=_tc.as,toks=A.list.split(/[\s,;]+/).map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
@@ -3612,13 +3630,13 @@ window.tcAssignRun=async function(){
     var args={p_customer_ids:ids.slice(i,i+300),p_priority:A.prio,p_due:A.due||null,p_title:title};if(batch)args.p_batch=batch;
     var r=await sb.rpc('task_assign',args);if(r.error){err=r.error.message;break;}made+=r.data.created;dup+=r.data.duplicate;noo+=r.data.no_owner;
   }
-  showLoading(false);tcLoad();
+  showLoading(false);window._qc={};tcLoad();
   alert(err?('Stopped: '+err+'\nCreated so far: '+made):('Created '+made+' tasks'+(dup?' · '+dup+' duplicates skipped':'')+(noo?' · '+noo+' without owner':'')+'.'));
 };
 window.tcBatchCancel=async function(k){
   var ids=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k&&(t.status==='open'||t.status==='review');}).map(function(t){return t.id;});
   if(!ids.length||!confirm('Cancel '+ids.length+' open tasks in this batch?'))return;
-  var r=await sb.rpc('task_cancel',{p_ids:ids});if(r.error){alert(r.error.message);return;}tcLoad();
+  var r=await sb.rpc('task_cancel',{p_ids:ids});if(r.error){alert(r.error.message);return;}window._qc={};tcLoad();
 };
 window.tcBatchList=function(k){tcListModal('Assigned batch',(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k;}));};
 function tcListModal(title,L){
@@ -13106,18 +13124,27 @@ window._dailyOpenCustList=async function(saleId,type){
 
 // Page through a PostgREST query (server caps each response at 1000 rows). build() must return a fresh query each call.
 window._sbPaged=async function(build,SZ){
-  SZ=SZ||1000;var out=[],from=0,ordered=true;
+  // Tải song song: bắn 4 trang cùng lúc, dừng khi gặp trang chưa đầy (nhanh gấp ~3-4 lần so với tuần tự)
+  SZ=SZ||1000;var out=[],page=0,ordered=true,PAR=4;
   while(true){
-    var q=build();if(ordered)q=q.order('id',{ascending:true});
-    var r=await q.range(from,from+SZ-1);
-    if(r.error&&ordered&&from===0){ordered=false;continue;}
-    if(r.error)return {data:out,error:r.error};
-    var d=r.data||[];out=out.concat(d);
-    if(d.length<SZ||from>500000)break;
-    from+=SZ;
+    var ps=[];for(var i=0;i<PAR;i++){(function(pi){var q=build();if(ordered)q=q.order('id',{ascending:true});ps.push(q.range(pi*SZ,pi*SZ+SZ-1));})(page+i);}
+    var rs=await Promise.all(ps);
+    if(rs[0].error&&ordered&&page===0){ordered=false;continue;}
+    var last=false;
+    for(var j=0;j<rs.length;j++){
+      if(rs[j].error)return {data:out,error:rs[j].error};
+      var d=rs[j].data||[];out=out.concat(d);
+      if(d.length<SZ){last=true;break;}
+    }
+    if(last||(page+PAR)*SZ>500000)break;
+    page+=PAR;
   }
   return {data:out,error:null};
 };
+// Cache ngắn cho truy vấn nặng (key → {ts,v}); dùng ở Task center
+window._qc=window._qc||{};
+window._qcGet=function(k,ttl){var x=window._qc[k];return x&&Date.now()-x.ts<(ttl||45000)?x.v:null;};
+window._qcSet=function(k,v){window._qc[k]=({ts:Date.now(),v:v});return v;};
 // ═══ Sale Briefing (Daily tab + auto popup each shift) ═══
 (function(){
 var US=7*3600000,DAY=86400000;
@@ -13346,7 +13373,7 @@ async function renderDailyData(){
   var _dcKey=fromDt+'|'+toDt+'|'+salesToShow.map(function(x){return x.id;}).join(',');
   var _dc=window._dailyCache[_dcKey];
   var _fetched;
-  if(_dc&&Date.now()-_dc.ts<60000)_fetched=_dc.v;
+  if(_dc&&Date.now()-_dc.ts<120000)_fetched=_dc.v;
   else{
     _fetched=await Promise.all([
       potHistQ(), invQ(),
