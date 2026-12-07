@@ -3707,7 +3707,13 @@ window.tcBatchCancel=async function(k){
   if(!ids.length||!confirm('Cancel '+ids.length+' open tasks in this batch?'))return;
   var r=await sb.rpc('task_cancel',{p_ids:ids});if(r.error){alert(r.error.message);return;}window._qc={};tcLoad();
 };
-window.tcBatchList=function(k){tcListModal('Assigned batch',(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k;}));};
+window.tcBatchList=async function(k){
+  var ids=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k;}).map(function(t){return t.id;}),rows=[];
+  showLoading(true);
+  for(var i=0;i<ids.length;i+=200){var r=await sb.from('sale_tasks').select('*').in('id',ids.slice(i,i+200));if(r.data)rows=rows.concat(r.data);}
+  showLoading(false);
+  tcListModal('Assigned batch',rows.sort(function(x,y){return x.id-y.id;}));
+};
 function tcListModal(title,L){
   var old=document.getElementById('tc-list');if(old)old.remove();
   var m=document.createElement('div');m.id='tc-list';m.className='sb-modal';
