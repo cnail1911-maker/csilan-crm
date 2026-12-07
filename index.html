@@ -3572,7 +3572,7 @@ window._tkBadgeInit=function(){
 };
 
 // ── Manager/Leader: Task Center ──
-var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:''},batches:null};
+var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{}},batches:null};
 window.renderTaskCenter=function(){setTimeout(tcLoad,0);return '<div class="topbar"><div class="topbar-title">Task center</div></div><div class="content"><div class="gm-tabs" id="tc-tabs"></div><div id="tc-body"></div></div>';};
 window.tcTab=function(t){_tc.tab=t;tcLoad();};
 async function tcLoad(){
@@ -3625,7 +3625,7 @@ window.tcReview=async function(id,ok){
   if(r.error){alert(r.error.message);return;}
   window._qc={};tcLoad();
 };
-function tcAssignList(){
+function tcAssignBase(skipState){
   var A=_tc.as,toks=A.list.split(/[\s,;]+/).map(function(x){return x.trim().toUpperCase();}).filter(Boolean);
   var now=Date.now();
   return CUSTOMERS.filter(function(c){
@@ -3637,24 +3637,52 @@ function tcAssignList(){
     var hp=!!(c.potential&&String(c.potential).trim());
     if(A.pot==='has'&&!hp)return false;if(A.pot==='none'&&hp)return false;
     if(A.days){var lc=c.last_contacted?new Date(c.last_contacted).getTime():0;if(lc&&now-lc<A.days*86400000)return false;}
-    if(A.state&&String(c.state||'').toLowerCase().indexOf(A.state.toLowerCase())<0)return false;
+    if(!skipState&&A.state&&String(c.state||'').trim().toLowerCase()!==A.state.toLowerCase())return false;
     return true;
   });
 }
+function tcAssignList(){var ex=_tc.as.ex||{};return tcAssignBase().filter(function(c){return !ex[c.id];});}
+window.tcAs=function(k,v){_tc.as[k]=v;_tc.as.ex={};tcLoad();};
+window.tcAsToggle=function(id,on){var ex=_tc.as.ex=_tc.as.ex||{};if(on)delete ex[id];else ex[id]=1;tcAsRefresh();};
+window.tcAsAll=function(on){var ex=_tc.as.ex={};if(!on)tcAssignBase().forEach(function(c){ex[c.id]=1;});tcAsRefresh(true);};
+function tcAsPanelHtml(){
+  var A=_tc.as,base=tcAssignBase(),ex=A.ex||{},n=base.filter(function(c){return !ex[c.id];}).length,now=Date.now();
+  var h='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13px">Customers to assign</b><span style="font-size:12px;color:var(--text3)">'+n.toLocaleString()+' selected / '+base.length.toLocaleString()+'</span><span style="flex:1"></span>'
+    +'<button class="oc-btn" onclick="tcAsAll(true)">Select all</button><button class="oc-btn" onclick="tcAsAll(false)">Clear</button></div>';
+  if(!base.length)return h+'<div class="gm-empty">Choose a sale (or paste customer codes) to see the list here.</div>';
+  h+='<div style="max-height:72vh;overflow:auto;border:1px solid var(--border);border-radius:10px">'+base.slice(0,500).map(function(c){
+    var lc=c.last_contacted?Math.floor((now-new Date(c.last_contacted).getTime())/86400000):null;
+    return '<label style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px"><input type="checkbox" '+(ex[c.id]?'':'checked')+' onchange="tcAsToggle('+c.id+',this.checked)">'
+      +'<span style="min-width:0;flex:1"><b>'+_cwEsc(c.business_name||c.customer_name||'—')+'</b> <span style="color:var(--text3);font-family:monospace;font-size:11px">'+_cwEsc(c.ma_kh||'')+'</span><br><span style="color:var(--text3);font-size:11px">'
+      +_cwEsc(c.state||'—')+' · '+_cwEsc(c.lead_status||c.sub_status||'New')+' · '+(lc===null?'never contacted':lc+'d ago')+(c.potential&&String(c.potential).trim()?' · ⭐ '+_cwEsc(c.potential):'')+'</span></span></label>';}).join('')
+    +(base.length>500?'<div style="padding:8px 10px;font-size:11px;color:var(--text3)">Showing first 500 — the rest are still included while checked.</div>':'')+'</div>';
+  return h;
+}
+window.tcAsRefresh=function(){
+  var pn=document.getElementById('tc-as-panel'),n=tcAssignList().length;
+  if(pn){var sc=pn.querySelector('div[style*="overflow:auto"]'),st=sc?sc.scrollTop:0;pn.innerHTML=tcAsPanelHtml();var s2=pn.querySelector('div[style*="overflow:auto"]');if(s2)s2.scrollTop=st;}
+  var t=document.getElementById('tc-as-n');if(t)t.textContent=n.toLocaleString();
+  var b=document.getElementById('tc-as-btn');if(b){b.disabled=!n;b.innerHTML='<i class="ti ti-send"></i> Create '+(n||'')+' tasks';}
+};
 function tcAssignHtml(){
   var A=_tc.as,sales=PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader';}),n=(A.from||A.list.trim())?tcAssignList().length:0;
-  var h='<div class="gm-sub" style="margin-bottom:12px">Create a task for each selected customer. The task goes to the sale who currently owns the customer. Customers without an owner are skipped.</div>'
-   +'<div class="oc-form"><label>Pick customers from sale<select onchange="_tc.as.from=this.value;tcLoad()"><option value="">-- Select --</option>'+sales.map(function(p){return '<option value="'+p.id+'"'+(A.from===p.id?' selected':'')+'>'+_cwEsc(p.full_name||'')+'</option>';}).join('')+'</select></label>'
-   +'<label class="oc-ck"><input type="checkbox" '+(A.lead?'checked':'')+' onchange="_tc.as.lead=this.checked;tcLoad()"> Exclude Closedeal / Lost / Invalid</label>'
-   +'<label>Potential<select onchange="_tc.as.pot=this.value;tcLoad()"><option value="any"'+(A.pot==='any'?' selected':'')+'>Any</option><option value="has"'+(A.pot==='has'?' selected':'')+'>Has potential</option><option value="none"'+(A.pot==='none'?' selected':'')+'>No potential</option></select></label>'
-   +'<label>Not contacted for at least (days)<input type="number" min="0" value="'+_cwEsc(A.days)+'" onchange="_tc.as.days=this.value;tcLoad()" style="height:38px"></label>'
-   +'<label>State contains<input value="'+_cwEsc(A.state)+'" onchange="_tc.as.state=this.value;tcLoad()" style="height:38px"></label>'
-   +'<label>…or paste customer codes (KH0000123, …)<textarea rows="2" onchange="_tc.as.list=this.value;tcLoad()">'+_cwEsc(A.list)+'</textarea></label>'
+  var cnt={};tcAssignBase(true).forEach(function(c){var k=String(c.state||'').trim();if(k)cnt[k]=(cnt[k]||0)+1;});
+  var states=Object.keys(cnt).sort();
+  var sel=function(v,cur,label){return '<option value="'+_cwEsc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+label+'</option>';};
+  var h='<style>.tc-as{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:18px;align-items:start}@media(max-width:900px){.tc-as{grid-template-columns:1fr}}</style>'
+   +'<div class="gm-sub" style="margin-bottom:12px">Create a task for each selected customer. The task goes to the sale who currently owns the customer. Customers without an owner are skipped.</div><div class="tc-as"><div>'
+   +'<div class="oc-form"><label>Pick customers from sale<select onchange="tcAs(\'from\',this.value)"><option value="">-- Select --</option>'+sales.map(function(p){return '<option value="'+p.id+'"'+(A.from===p.id?' selected':'')+'>'+_cwEsc(p.full_name||'')+'</option>';}).join('')+'</select></label>'
+   +'<label class="oc-ck"><input type="checkbox" '+(A.lead?'checked':'')+' onchange="tcAs(\'lead\',this.checked)"> Exclude Closedeal / Lost / Invalid</label>'
+   +'<label>Potential<select onchange="tcAs(\'pot\',this.value)">'+sel('any',A.pot,'Any')+sel('has',A.pot,'Has potential')+sel('none',A.pot,'No potential')+'</select></label>'
+   +'<label>Not contacted for at least<select onchange="tcAs(\'days\',this.value)">'+sel('',A.days,'Any')+[3,7,14,30,60,90].map(function(d){return sel(String(d),A.days,d+' days');}).join('')+'</select></label>'
+   +'<label>State<select onchange="tcAs(\'state\',this.value)">'+sel('',A.state,'All states'+(A.from?' ('+Object.keys(cnt).reduce(function(a,k){return a+cnt[k];},0)+')':''))+states.map(function(k){return sel(k,A.state,_cwEsc(k)+' ('+cnt[k]+')');}).join('')+'</select></label>'
+   +'<label>…or paste customer codes (KH0000123, …)<textarea rows="2" onchange="tcAs(\'list\',this.value)">'+_cwEsc(A.list)+'</textarea></label>'
    +'<label>Task title<input id="tc-title" value="'+_cwEsc(A.title)+'" placeholder="e.g. Call back October Furniture leads" onchange="_tc.as.title=this.value" style="height:38px"></label>'
-   +'<label>Priority<select onchange="_tc.as.prio=this.value"><option value="must"'+(A.prio==='must'?' selected':'')+'>Required (counts toward completion)</option><option value="should"'+(A.prio==='should'?' selected':'')+'>Should do</option></select></label>'
+   +'<label>Priority<select onchange="_tc.as.prio=this.value">'+sel('must',A.prio,'Required (counts toward completion)')+sel('should',A.prio,'Should (does not count)')+'</select></label>'
    +'<label>Due shift (empty = this shift)<input type="date" value="'+_cwEsc(A.due)+'" onchange="_tc.as.due=this.value" style="height:38px"></label></div>'
-   +'<div class="oc-tiles" style="margin:10px 0">'+ocTile('Customers selected',n.toLocaleString(),n?'will receive a task':'choose a sale or paste codes','#3b82f6')+'</div>'
-   +'<button class="oc-btn pri" '+(n?'':'disabled')+' onclick="tcAssignRun()"><i class="ti ti-send"></i> Create '+(n||'')+' tasks</button>';
+   +'<div class="oc-tiles" style="margin:10px 0"><div class="oc-tile"><div class="oc-tl">Customers selected</div><div class="oc-tv" id="tc-as-n" style="color:#3b82f6">'+n.toLocaleString()+'</div><div class="oc-ts">'+(n?'will receive a task':'choose a sale or paste codes')+'</div></div></div>'
+   +'<button class="oc-btn pri" id="tc-as-btn" '+(n?'':'disabled')+' onclick="tcAssignRun()"><i class="ti ti-send"></i> Create '+(n||'')+' tasks</button></div>'
+   +'<div id="tc-as-panel">'+tcAsPanelHtml()+'</div></div>';
   // batches
   var by={};(_tc.batches||[]).forEach(function(t){var k=t.batch_id||'x';(by[k]=by[k]||[]).push(t);});
   var ks=Object.keys(by).slice(0,10);
