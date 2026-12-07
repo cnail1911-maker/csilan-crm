@@ -4820,7 +4820,7 @@ function renderPotential(){
   });
 
   return '<div class="topbar"><div class="topbar-title">Tiềm năng<\/div>'
-    +'<div style="font-size:12px;color:var(--text2)">Khách đã tạo Invoice / Báo giá<\/div>'+saleFilter+(isManager?'<button class="btn" onclick="exportPotential()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')+'<\/div>'
+    +'<div style="font-size:12px;color:var(--text2)">Khách đã tạo Invoice / Báo giá<\/div>'+saleFilter+(_isMgrAdm()?'<button class="btn" onclick="exportPotential()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')+'<\/div>'
     +'<div class="stats-row stats-row-compact" style="grid-template-columns:repeat('+visiblePotCards+',1fr)">'+statsHtml+'<\/div>'
     +'<div class="content">'
     +'<div class="panel"><div class="panel-header"><h2>Danh sách <span style="color:var(--brand2)">'+potData.length+'<\/span> khách tiềm năng<\/h2><\/div>'
@@ -4935,7 +4935,7 @@ function renderClosedeal(){
       +'<\/tr>';
   });
 
-  let html='<div class="topbar"><div class="topbar-title">Order<\/div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+cdSearchHtml+_fpWrap('cd',filterHtml,[cdFilterPayment,cdFilterOrder,cdFilterMonth,cdFilterYear,fSale])+(isManager?'<button class="btn" onclick="exportClosedeal()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button><button class="btn" onclick="_reconcileOpen()" title="Đối soát Dashboard / Order / Maison"><i class="ti ti-checklist"><\/i> Đối soát<\/button>':'')+'<\/div><\/div>'
+  let html='<div class="topbar"><div class="topbar-title">Order<\/div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+cdSearchHtml+_fpWrap('cd',filterHtml,[cdFilterPayment,cdFilterOrder,cdFilterMonth,cdFilterYear,fSale])+(_isMgrAdm()?'<button class="btn" onclick="exportClosedeal()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button><button class="btn" onclick="_reconcileOpen()" title="Đối soát Dashboard / Order / Maison"><i class="ti ti-checklist"><\/i> Đối soát<\/button>':'')+'<\/div><\/div>'
     +(window._cdCamp?'<div style="margin:8px 20px 0;padding:8px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:10px;font-size:12px"><i class="ti ti-filter"><\/i> Đang lọc theo '+window._cdCamp.n+' campaign ('+(window._cdCamp.kind==='pending'?'đơn chờ duyệt':'đơn đã duyệt')+')<button class="btn" style="margin-left:auto;padding:3px 10px;font-size:11px" onclick="window._cdCamp=null;render()">✕ Bỏ lọc<\/button><\/div>':'')
     +'<div class="stats-row">'
     +'<div class="stat-card sc2" style="cursor:pointer;border:'+(cdFilterOrder==='all'&&cdFilterPayment==='all'?'2px solid var(--accent2)':'1px solid var(--border)')+'" onclick="cdFilterOrder=\'all\';cdFilterPayment=\'all\';cdPage=1;render()"><div class="stat-label">Đơn đã duyệt<\/div><div class="stat-val" style="color:var(--accent2)">'+enriched.length+'<\/div>'+(cdFilterOrder==='all'&&cdFilterPayment==='all'?'<div style="font-size:9px;color:var(--accent2)">▼ Tất cả<\/div>':'')+'<\/div>'
@@ -6339,7 +6339,7 @@ function renderCampaign(){
     +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:12px">'
     +'<div class="panel" style="margin:0;padding:10px 14px;cursor:pointer" onclick="window._campShowDetail(\'__active_pool__\')"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:18px">🌱<\/div><div style="flex:1"><div style="font-size:13px;font-weight:700">Active Pool<\/div><div style="font-size:10px;color:var(--text3)">KH Potential giữ lại — không expire<\/div><\/div><div style="font-size:20px;font-weight:700;color:var(--accent2)">'+activePool.length+'<\/div><i class="ti ti-chevron-right" style="color:var(--text3)"><\/i><\/div><\/div>'
     +'<div class="panel" style="margin:0;padding:10px 14px;border-left:3px solid var(--danger);cursor:pointer" onclick="window._campShowDetail(&quot;Invalid&quot;)" title="'+_campEsc(recentInvalid.map(function(c){return (c.business_name||c.customer_name||'—')+' '+(c.state||'');}).join(' | '))+'"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:18px">⛔<\/div><div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--danger)">Invalid Lead<\/div><div style="font-size:10px;color:var(--text3)">Tự động cập nhật · Không deadline<\/div><\/div><div style="font-size:20px;font-weight:700;color:var(--danger)">'+invalidCount+'<\/div>'
-    +'<button class="btn" style="font-size:11px;padding:3px 10px" onclick="event.stopPropagation();window._campExportExcel(&quot;Invalid&quot;)"><i class="ti ti-table-export"><\/i> Excel<\/button><i class="ti ti-chevron-right" style="color:var(--text3)"><\/i><\/div><\/div>'
+    +(_isMgrAdm()?'<button class="btn" style="font-size:11px;padding:3px 10px" onclick="event.stopPropagation();window._campExportExcel(&quot;Invalid&quot;)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')+'<i class="ti ti-chevron-right" style="color:var(--text3)"><\/i><\/div><\/div>'
     +'<\/div>'
     // Thanh công cụ + khu vực danh sách
     +'<div id="camp-toolbar">'+_campToolbarHtml()+'<\/div>'
@@ -6459,7 +6459,7 @@ function _campCardHtml(s,isManager){
 function _campActionsHtml(en,isManager){
   return (isManager?'<button class="btn" style="font-size:11px;padding:3px 10px;border-color:rgba(33,88,232,0.4);color:var(--brand2)" onclick="event.stopPropagation();window._cwOpenAs(&quot;'+en+'&quot;)" title="Mở giao diện làm việc của sale cho campaign này"><i class="ti ti-phone-call"><\/i> Detail<\/button>':'')+'<button class="btn" style="font-size:11px;padding:3px 10px;border-color:rgba(0,206,201,0.4);color:var(--accent)" onclick="event.stopPropagation();window._campShowReport(&quot;'+en+'&quot;)" title="Báo cáo"><i class="ti ti-chart-bar"><\/i> Báo cáo<\/button>'
     +(isManager?'<button class="btn" style="font-size:11px;padding:3px 10px;border-color:gold;color:gold" onclick="event.stopPropagation();window._campAssignGolden(&quot;'+en+'&quot;)" title="Gắn Lucky Ticket ngẫu nhiên"><i class="ti ti-ticket"><\/i> Lucky Ticket<\/button>':'')
-    +(isManager?'<button class="btn" style="font-size:11px;padding:3px 10px" onclick="event.stopPropagation();window._campExportExcel(&quot;'+en+'&quot;)" title="Xuất Excel"><i class="ti ti-table-export"><\/i> Excel<\/button>':'');
+    +(_isMgrAdm()?'<button class="btn" style="font-size:11px;padding:3px 10px" onclick="event.stopPropagation();window._campExportExcel(&quot;'+en+'&quot;)" title="Xuất Excel"><i class="ti ti-table-export"><\/i> Excel<\/button>':'');
 }
 function _campListVisibleNames(){return window._campShownNames||[];}
 (window._sfRefresh=window._sfRefresh||{}).camp=function(){var a=document.getElementById('camp-list-area');if(a)a.innerHTML=_campListHtml();};
@@ -6832,14 +6832,15 @@ window._campShowReport=async function(encodedName){
     +(isManager?'<select id="cr-f-sale" onchange="window._crApplyFilter()" style="background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:5px 10px;font-size:11px;color:var(--text)">'+saleOpts+'</select>':'')
     +'<select id="cr-f-state" onchange="window._crApplyFilter()" style="background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:5px 10px;font-size:11px;color:var(--text)">'+stateOpts+'</select>'
     +'<button class="btn" data-crkey="__all__" style="font-size:11px;border-color:rgba(108,92,231,0.4);color:var(--brand2)"><i class="ti ti-list"></i> Xem tất cả</button>'
-    +(isManager?'<button class="btn" onclick="window._crExportExcel()" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')
+    +(_isMgrAdm()?'<button class="btn" onclick="window._crExportExcel()" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')
     +'<button onclick="document.getElementById(\'camp-report-modal\').remove()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;padding:5px 10px">✕</button>'
     +'</div>'
-    +'<div style="padding:14px 16px;overflow-y:auto;max-height:calc(92vh - 60px)" id="cr-dashboard">'+buildDashboard(allCusts)+'</div>'
+    +'<div style="padding:14px 16px;overflow-y:auto;max-height:calc(92vh - 60px)" id="cr-dashboard">'+'<div id="cr-analytics"></div>'+buildDashboard(allCusts)+'</div>'
     +'</div>';
 
   modal.innerHTML=innerHtml;
   document.body.appendChild(modal);
+  window._campAnalytics(campName);
   modal.onclick=function(e){if(e.target===modal)modal.remove();};
   modal.addEventListener('click',function(e){
     var row=e.target.closest('[data-crkey]');
@@ -6859,7 +6860,7 @@ window._campShowReport=async function(encodedName){
     var lbl=document.getElementById('cr-count-label');
     if(lbl)lbl.textContent=filtered.length+' data (đã lọc) · '+new Date().toLocaleDateString('vi-VN');
     var dash=document.getElementById('cr-dashboard');
-    if(dash)dash.innerHTML=buildDashboard(filtered);
+    if(dash){dash.innerHTML='<div id="cr-analytics"></div>'+buildDashboard(filtered);window._crAnPaint();}
     // Re-attach event delegation after re-render
     dash&&dash.querySelectorAll('[data-crkey]').forEach(function(el){
       el.addEventListener('click',function(e){e.stopPropagation();window._crShowList(el.getAttribute('data-crkey'));});
@@ -6975,6 +6976,7 @@ window._crOpenCust=function(id){
 };
 
 window._crExportExcel=async function(){
+  if(!window._exportGuard('campaign_report',window._crD&&window._crD.allCusts&&window._crD.allCusts.length))return;
   var d=window._crD;if(!d||!window.ExcelJS){alert('Không có dữ liệu.');return;}
   showLoading(true);
   try{
@@ -7028,6 +7030,7 @@ window._crExportExcel=async function(){
 
 window._campExportExcel=async function(encodedName){
   var campName=decodeURIComponent(encodedName);
+  if(!window._exportGuard('campaign:'+campName))return;
   showLoading(true);
   try{
     // Lấy danh sách khách
@@ -7604,6 +7607,9 @@ window._campOpenCreate=function(prefillName){
     +'<\/div>'
     +'<div><label style="font-size:10px;color:var(--text3);text-transform:uppercase;display:block;margin-bottom:3px">Deadline *<\/label>'
     +'<input type="date" id="camp-deadline" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;color:var(--text);outline:none;box-sizing:border-box"><\/div>'
+    +'<div><label style="font-size:10px;color:var(--text3);text-transform:uppercase;display:block;margin-bottom:3px">Goal (optional)<\/label>'
+    +'<div style="display:flex;gap:6px"><input type="number" min="0" id="camp-goal-n" placeholder="Customers" style="flex:1;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 8px;font-size:12px;color:var(--text);outline:none;box-sizing:border-box"><input type="number" min="0" id="camp-goal-rev" placeholder="Revenue $" style="flex:1;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 8px;font-size:12px;color:var(--text);outline:none;box-sizing:border-box"><\/div>'
+    +'<select id="camp-mode" style="margin-top:6px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:6px 8px;font-size:11px;color:var(--text)"><option value="load">Distribute by current workload (fair)<\/option><option value="even">Distribute evenly (round-robin)<\/option><\/select><\/div>'
     +'<div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Sale tham gia<\/div>'
     +'<div id="camp-sale-chips" style="display:flex;flex-wrap:wrap;gap:5px;min-height:34px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:6px 8px;align-items:center;margin-bottom:6px">'
     +'<span style="color:var(--text3);font-size:11px;font-style:italic" id="camp-no-sale-msg">No sale selected (data stays unassigned)<\/span>'
@@ -7835,65 +7841,6 @@ window._campReassignOpen=function(name){
   document.getElementById('cra-cancel').onclick=function(){ov.remove();};
   document.getElementById('cra-run').onclick=function(){window._campReassignRun(name,mv);};
 };
-window._campReassignRun=async function(name,mv){
-  var ov=document.getElementById('camp-reassign-ov');if(!ov)return;
-  var ids=[].slice.call(ov.querySelectorAll('.cra-sale:checked')).map(function(x){return x.value;});
-  var sales=PROFILES.filter(function(p){return ids.indexOf(p.id)>=0;});
-  if(!sales.length){alert('Select at least one sale.');return;}
-  var keep=document.getElementById('cra-keep').checked;
-  if(!confirm('Reassign '+mv.length.toLocaleString()+' customers to '+sales.length+' sale(s)?\n\n- Campaign and deadline are kept\n- '+(keep?'Potential customers keep their progress; others':'ALL')+' get a fresh start\n- Old state is saved to history'))return;
-  showLoading(true);
-  try{await window._campLogHistory(mv,name,true);}catch(e){}
-  var groups={};
-  mv.forEach(function(c,i){var sl=sales[i%sales.length];(groups[sl.id]||(groups[sl.id]={sale:sl,keep:[],fresh:[]}))[(keep&&c.potential&&String(c.potential).trim())?'keep':'fresh'].push(c.id);});
-  var FR={potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null};
-  try{
-    var ks=Object.keys(groups);
-    for(var k=0;k<ks.length;k++){
-      var g=groups[ks[k]];
-      var parts=[[g.keep,{assigned_to:g.sale.id,is_recalled:false}],[g.fresh,Object.assign({assigned_to:g.sale.id,is_recalled:false},FR)]];
-      for(var q=0;q<parts.length;q++){
-        var arr=parts[q][0],upd=parts[q][1];
-        for(var c=0;c<arr.length;c+=500){
-          var chunk=arr.slice(c,c+500);
-          var u=await sb.from('customers').update(upd).in('id',chunk);
-          if(u.error)throw u.error;
-          var set=new Set(chunk);
-          CUSTOMERS.forEach(function(x){if(set.has(x.id)){Object.assign(x,upd);x.assigned_profile={id:g.sale.id,full_name:g.sale.full_name,role:g.sale.role};}});
-        }
-      }
-    }
-  }catch(e){showLoading(false);alert('Reassign failed part-way: '+(e.message||e)+'\nRun Reassign again to finish the rest.');return;}
-  showLoading(false);ov.remove();
-  window._campCloseCreate();
-  alert('Reassigned '+mv.length.toLocaleString()+' customers.');
-  render();
-  setTimeout(function(){if(window._campShowDetail)window._campShowDetail(encodeURIComponent(name));},50);
-};
-window._campRecallRun=async function(name){
-  var sel=window._campCreateSelected;
-  var list=CUSTOMERS.filter(function(c){return sel&&sel.has(c.id)&&c.campaign_name===name;});
-  if(!list.length){alert('Select at least one customer to recall (use the filters, then "Select all").');return;}
-  var withPot=list.filter(function(c){return c.potential&&String(c.potential).trim();}).length;
-  var won=list.filter(function(c){return c.lead_status==='Closedeal';}).length;
-  if(!confirm('Recall '+list.length+' customer(s) from "'+name+'"?\n\n- Removed from the campaign and from their sale\n- Returned to the pool (no campaign)'+(withPot?'\n- '+withPot+' with Potential go to Active Pool':'')+(won?'\n- WARNING: '+won+' are Closedeal':'')))return;
-  showLoading(true);
-  var ids=list.map(function(c){return c.id;});
-  try{
-    for(var i=0;i<ids.length;i+=500){
-      var r=await sb.from('customers').update({assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true}).in('id',ids.slice(i,i+500));
-      if(r.error)throw r.error;
-    }
-  }catch(e){showLoading(false);alert('Recall error: '+(e.message||e));return;}
-  var set=new Set(ids);
-  CUSTOMERS.forEach(function(c){if(set.has(c.id))Object.assign(c,{assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,assigned_profile:null});});
-  showLoading(false);
-  window._campCloseCreate();
-  alert('Recalled '+ids.length+' customer(s) to the pool.');
-  render();
-};
-
-
 window._loadPrevCamp=async function(cid){
   var el=document.getElementById('d-prevcamp');if(!el||String(el.getAttribute('data-cid'))!==String(cid))return;
   function e(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -7939,33 +7886,13 @@ window._campExtendOpen=function(name){
     +'<div style="font-size:11px;color:var(--text3);margin:2px 0 10px">'+_campEsc(name)+' · <b>'+list.length.toLocaleString()+'</b> customers · current deadline: <b>'+(cur||'none')+'</b></div>'
     +'<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn cex-q" data-n="7" style="font-size:11px">+7 days</button><button class="btn cex-q" data-n="14" style="font-size:11px">+14 days</button><button class="btn cex-q" data-n="30" style="font-size:11px">+30 days</button></div>'
     +'<input type="date" id="cex-date" class="fsel" style="width:100%;padding:8px" value="'+add(base,7)+'">'
+    +'<input id="cex-reason" class="fsel" placeholder="Reason for extension (required)" style="width:100%;padding:8px;margin-top:8px;box-sizing:border-box">'
     +'<div style="font-size:10px;color:var(--text3);margin-top:6px">Applies to all customers in this campaign. Sale, status and potential are not changed.</div>'
     +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="cex-cancel">Cancel</button><button class="btn btn-primary" id="cex-run">Extend</button></div></div>';
   document.body.appendChild(ov);
   ov.querySelectorAll('.cex-q').forEach(function(b){b.onclick=function(){document.getElementById('cex-date').value=add(base,parseInt(b.dataset.n,10));};});
   document.getElementById('cex-cancel').onclick=function(){ov.remove();};
   document.getElementById('cex-run').onclick=function(){window._campExtendRun(name,list,cur);};
-};
-window._campExtendRun=async function(name,list,cur){
-  var d=document.getElementById('cex-date').value;
-  if(!d){alert('Pick a date.');return;}
-  if(cur&&d<=cur){alert('New deadline must be after the current one ('+cur+').');return;}
-  if(!confirm('Extend "'+name+'" to '+d+' for '+list.length.toLocaleString()+' customers?'))return;
-  showLoading(true);
-  var ids=list.map(function(c){return c.id;});
-  try{
-    for(var i=0;i<ids.length;i+=500){
-      var r=await sb.from('customers').update({assigned_deadline:d}).in('id',ids.slice(i,i+500));
-      if(r.error)throw r.error;
-    }
-  }catch(e){showLoading(false);alert('Extend failed part-way: '+(e.message||e)+'\nRun Extend deadline again to finish.');return;}
-  var set=new Set(ids);
-  CUSTOMERS.forEach(function(c){if(set.has(c.id))c.assigned_deadline=d;});
-  showLoading(false);
-  var ov=document.getElementById('camp-extend-ov');if(ov)ov.remove();
-  alert('Deadline extended to '+d+' ('+ids.length.toLocaleString()+' customers).');
-  render();
-  setTimeout(function(){if(window._campShowDetail)window._campShowDetail(encodeURIComponent(name));},50);
 };
 window._campUnassignRun=async function(name){
   var safe=CUSTOMERS.filter(function(c){return c.campaign_name===name&&c.assigned_to;});
@@ -8112,7 +8039,7 @@ window._campShowDetail=function(campName){
   box.innerHTML='<div id="cdh" style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0">'
     +'<div><div style="font-size:15px;font-weight:700">'+(isPool?'🌱 Active Pool':decoded)+'<\/div>'
     +'<div style="font-size:11px;color:var(--text3)">'+total+' khách'+(_un?' · <span style="color:var(--danger)">'+_un+' unassigned<\/span>':'')+'<\/div><\/div>'
-    +'<div id="cdh-btns" style="display:flex;gap:8px">'+((isPool||decoded==='Invalid')?'':'<button class="btn" onclick="window._campRecallOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(255,118,117,0.5);color:var(--danger)"><i class="ti ti-arrow-back-up"><\/i> Recall<\/button><button class="btn" onclick="window._campUnassignRun(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(253,203,110,0.6);color:#e6a700"><i class="ti ti-user-off"><\/i> Unassign sale<\/button><button class="btn" onclick="window._campExtendOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(108,92,231,0.5);color:var(--brand2)"><i class="ti ti-calendar-plus"><\/i> Extend deadline<\/button><button class="btn btn-primary" onclick="window._campAddData(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px"><i class="ti ti-database-plus"><\/i> Add data<\/button>'+(_un?'<button class="btn btn-primary" onclick="window._campAssignOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;background:var(--danger);border-color:var(--danger)"><i class="ti ti-user-plus"><\/i> Assign sale ('+_un+')<\/button>':''))+'<button class="btn" onclick="window._campExportExcel(encodeURIComponent(\''+campName+'\'))" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"></i> Export Excel<\/button>'
+    +'<div id="cdh-btns" style="display:flex;gap:8px">'+((isPool||decoded==='Invalid')?'':'<button class="btn" onclick="window._campRecallOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(255,118,117,0.5);color:var(--danger)"><i class="ti ti-arrow-back-up"><\/i> Recall<\/button><button class="btn" onclick="window._campUnassignRun(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(253,203,110,0.6);color:#e6a700"><i class="ti ti-user-off"><\/i> Unassign sale<\/button><button class="btn" onclick="window._campExtendOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;border-color:rgba(108,92,231,0.5);color:var(--brand2)"><i class="ti ti-calendar-plus"><\/i> Extend deadline<\/button><button class="btn btn-primary" onclick="window._campAddData(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px"><i class="ti ti-database-plus"><\/i> Add data<\/button>'+(_un?'<button class="btn btn-primary" onclick="window._campAssignOpen(decodeURIComponent(\''+encodeURIComponent(decoded)+'\'))" style="font-size:11px;background:var(--danger);border-color:var(--danger)"><i class="ti ti-user-plus"><\/i> Assign sale ('+_un+')<\/button>':''))+(_isMgrAdm()?'<button class="btn" onclick="window._campExportExcel(encodeURIComponent(\''+campName+'\'))" style="font-size:11px;border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"></i> Export Excel<\/button>':'')
     +'<button onclick="document.getElementById(\'camp-detail-modal\').style.display=\'none\'" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;padding:5px 10px">×<\/button><\/div><\/div>'
     // Stat cards — clickable as filters
     +'<div id="camp-stat-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;padding:12px;flex-shrink:0">'
@@ -8315,6 +8242,7 @@ window._campDetailRenderPage=function(pg){
 };
 
 window._campExportCSV=function(campName){
+  if(!window._exportGuard('campaign_csv:'+campName))return;
   var isPool=campName==='__active_pool__';
   var decoded=decodeURIComponent(campName);
   var custs=isPool?CUSTOMERS.filter(function(c){return !c.campaign_name&&c.potential&&c.potential.trim();}):CUSTOMERS.filter(function(c){return c.campaign_name===decoded;});
@@ -8578,169 +8506,251 @@ function toggleAddToCampDropdown(btn){
   },0);
 }
 
-async function addToCampaign(campName){
-  const deadline=document.getElementById('camp-deadline')&&document.getElementById('camp-deadline').value;
-  if(!deadline){alert('Vui lòng chọn Deadline!');return;}
-  // Đọc sale từ chip UI (giống createCampaign) thay vì checkbox cũ không còn tồn tại
-  var _chipSales=window._campSelectedSales&&window._campSelectedSales.size>0
-    ?[...window._campSelectedSales]:null;
-  var _noSaleA=!!(document.getElementById('camp-no-sale')&&document.getElementById('camp-no-sale').checked)||!_chipSales;
-  var salesList=_noSaleA?[]:PROFILES.filter(function(p){return _chipSales.includes(p.id);});
-  // Dùng KH đã tick checkbox, nếu không có thì dùng filter
-  var _selIds=window._campCreateSelected&&window._campCreateSelected.size>0?window._campCreateSelected:null;
-  const dataPool=_selIds?CUSTOMERS.filter(function(c){return _selIds.has(c.id);}):campGetFiltered();
-  if(dataPool.length===0){alert('Không có KH nào được chọn!');return;}
-  if(!confirm((_noSaleA?'Thêm '+dataPool.length+' khách vào Campaign "'+campName+'" CHƯA giao sale (deadline '+deadline+')?':'Thêm '+dataPool.length+' khách vào Campaign "'+campName+'" cho '+salesList.length+' sale với deadline '+deadline+'?')+window._campSourceNote(dataPool,campName)))return;
-  showLoading(true);
-  var _hist=await window._campLogHistory(dataPool,campName);
-  if(_hist&&!_hist.ok)alert('Lưu vết campaign trước KHÔNG thành công ('+_hist.err+'). Hãy chạy file SQL customer_campaign_history.sql. Việc thêm khách vẫn tiếp tục.');
-  var mgrName=currentProfile?currentProfile.full_name:'';
-  // Gom nhóm theo sale
-  var saleGroups={};
-  if(salesList.length>0){
-    for(var i=0;i<dataPool.length;i++){
-      var sale=salesList[i%salesList.length];
-      if(!saleGroups[sale.id])saleGroups[sale.id]={sale:sale,ids:[]};
-      saleGroups[sale.id].ids.push(dataPool[i].id);
-    }
-  } else {
-    saleGroups['__unassigned__']={sale:null,ids:dataPool.map(function(c){return c.id;})};
+/* ===== CAMPAIGN V2 — mọi thao tác ghi đi qua RPC nguyên khối (campaign-pack.sql) ===== */
+window._campOv=function(id,w,html){
+  var ex=document.getElementById(id);if(ex)ex.remove();
+  var ov=document.createElement('div');ov.id=id;
+  ov.style.cssText='position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
+  ov.innerHTML='<div style="background:var(--bg2,#fff);color:var(--text);border:1px solid var(--border);border-radius:14px;width:min('+w+'px,100%);max-height:90vh;overflow:auto;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.4)">'+html+'</div>';
+  document.body.appendChild(ov);return ov;
+};
+window._campRefetch=async function(ids){
+  ids=(ids||[]).slice();
+  for(var i=0;i<ids.length;i+=200){
+    var r=await sb.from('customers').select('*, assigned_profile:profiles!assigned_to(id,full_name,role), last_contacted, campaign_name').in('id',ids.slice(i,i+200));
+    if(r.error||!r.data)continue;
+    r.data.forEach(function(row){var ix=CUSTOMERS.findIndex(function(x){return x.id===row.id;});if(ix>=0)CUSTOMERS[ix]=row;else CUSTOMERS.push(row);});
   }
-  // Lưu potential_history cho khách có potential
-  var historyRows=[];
-  dataPool.forEach(function(c,i){
-    if(c.potential){
-      var sale=salesList.length>0?salesList[i%salesList.length]:null;
-      var oldSaleName='';
-      if(c.assigned_to){var os=PROFILES.find(function(p){return p.id===c.assigned_to;});oldSaleName=os?os.full_name:'';}
-      historyRows.push({customer_id:c.id,campaign_name:c.campaign_name||null,potential:c.potential,assigned_to_name:oldSaleName,assigned_to_id:c.assigned_to||null,recalled_by_name:mgrName});
-    }
-  });
-  if(historyRows.length>0){
-    for(var h=0;h<historyRows.length;h+=100){
-      await sb.from('potential_history').insert(historyRows.slice(h,h+100));
-    }
-  }
-  // Batch update theo từng sale
-  var saleIds=Object.keys(saleGroups);
-  for(var s=0;s<saleIds.length;s++){
-    var grp=saleGroups[saleIds[s]];
-    for(var c=0;c<grp.ids.length;c+=500){
-      var chunk=grp.ids.slice(c,c+500);
-      await sb.from('customers').update({assigned_to:grp.sale?grp.sale.id:null,campaign_name:campName,assigned_deadline:deadline,is_recalled:false,potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null}).in('id',chunk);
-      chunk.forEach(function(cid){
-        var idx=CUSTOMERS.findIndex(function(x){return x.id===cid;});
-        if(idx>=0){Object.assign(CUSTOMERS[idx],{assigned_to:grp.sale?grp.sale.id:null,campaign_name:campName,assigned_deadline:deadline,is_recalled:false,potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null});CUSTOMERS[idx].assigned_profile=grp.sale?{id:grp.sale.id,full_name:grp.sale.full_name,role:grp.sale.role}:null;}
-      });
-    }
-  }
-  showLoading(false);
-  alert('Đã thêm '+dataPool.length+' khách vào Campaign "'+campName+'"!');
-  render();
-}
-
-async function createCampaign(){
-  const name=document.getElementById('camp-name')&&document.getElementById('camp-name').value.trim();
-  const deadline=document.getElementById('camp-deadline')&&document.getElementById('camp-deadline').value;
+  window.CUSTOMERS=CUSTOMERS;
+};
+window._campErr=function(res){
+  var m={name_required:'Nhập tên Campaign.',bad_deadline:'Deadline phải từ hôm nay trở đi.',no_customers:'Chưa chọn khách nào.',too_many:'Tối đa 20.000 khách mỗi lần.',
+    campaign_closed:'Campaign này đã đóng/lưu trữ — mở lại trước khi thêm khách.',nothing_to_add:'Không còn khách nào để thêm (đều bị bỏ qua theo tuỳ chọn).',
+    no_valid_sale:'Không có sale hợp lệ (đã nghỉ hoặc không tồn tại).',reason_required:'Cần nhập lý do (≥ 3 ký tự).',nothing_to_recall:'Không có khách nào cần thu hồi.',
+    nothing_to_extend:'Không có khách nào cần gia hạn.',nothing_to_reassign:'Không có khách nào cần giao lại.'};
+  return m[res&&res.code]||(res&&res.message)||'Lỗi không xác định';
+};
+window._campRpc=async function(fn,args){
+  try{var r=await sb.rpc(fn,args);if(r.error)return {ok:false,message:r.error.message};return r.data||{ok:false,message:'Empty response'};}
+  catch(e){return {ok:false,message:e.message||String(e)};}
+};
+window._campSubmit=async function(existing){
+  if(window._campBusy)return;
+  var q=function(id){return document.getElementById(id);};
+  var name=(existing||(q('camp-name')&&q('camp-name').value)||'').replace(/\s+/g,' ').trim();
+  var deadline=q('camp-deadline')&&q('camp-deadline').value;
   if(!name){alert('Vui lòng nhập tên Campaign!');return;}
   if(!deadline){alert('Vui lòng chọn Deadline!');return;}
-  // Get sales from chip UI (if none selected → use all)
-  var _chipSales=window._campSelectedSales&&window._campSelectedSales.size>0
-    ?[...window._campSelectedSales]
-    :null;
-  var _noSale=!!(document.getElementById('camp-no-sale')&&document.getElementById('camp-no-sale').checked)||!_chipSales;
-  let salesList=_noSale?[]:PROFILES.filter(function(p){return _chipSales.includes(p.id);});
-  // Agent optional - cho phép tạo campaign không có sale
-  var _selIds=window._campCreateSelected&&window._campCreateSelected.size>0?window._campCreateSelected:null;
-  const dataPool=_selIds?CUSTOMERS.filter(function(c){return _selIds.has(c.id);}):campGetFiltered();
-  if(dataPool.length===0){alert('Không có KH nào được chọn!');return;}
-  if(!confirm((_noSale?('Tạo '+dataPool.length+' khách vào Campaign "'+name+'" CHƯA giao sale (deadline '+deadline+'). Giao sale sau trong chi tiết campaign?'):('Phân công '+dataPool.length+' khách cho Campaign "'+name+'" cho '+salesList.length+' sale với deadline '+deadline+'?'))+window._campSourceNote(dataPool,name)))return;
-  showLoading(true);
-  var _hist=await window._campLogHistory(dataPool,name);
-  if(_hist&&!_hist.ok)alert('Lưu vết campaign trước KHÔNG thành công ('+_hist.err+'). Hãy chạy file SQL customer_campaign_history.sql. Việc thêm khách vẫn tiếp tục.');
-  var mgrName=currentProfile?currentProfile.full_name:'';
-  // Gom nhóm từng sale để batch update
-  var saleGroups={};
-  if(salesList.length>0){
-    for(var i=0;i<dataPool.length;i++){
-      var sale=salesList[i%salesList.length];
-      if(!saleGroups[sale.id])saleGroups[sale.id]={sale:sale,ids:[]};
-      saleGroups[sale.id].ids.push(dataPool[i].id);
-    }
-  } else {
-    saleGroups['__unassigned__']={sale:null,ids:dataPool.map(function(c){return c.id;})};
+  var sel=window._campCreateSelected&&window._campCreateSelected.size>0?window._campCreateSelected:null;
+  var pool=sel?CUSTOMERS.filter(function(c){return sel.has(c.id);}):campGetFiltered();
+  if(!pool.length){alert('Không có KH nào được chọn!');return;}
+  var ids=pool.map(function(c){return c.id;});
+  var chip=window._campSelectedSales&&window._campSelectedSales.size>0?[...window._campSelectedSales]:null;
+  var noSale=!!(q('camp-no-sale')&&q('camp-no-sale').checked)||!chip;
+  var sales=noSale?null:chip;
+  var mode=(q('camp-mode')&&q('camp-mode').value)||'load';
+  var golden=parseInt(q('camp-golden-count')&&q('camp-golden-count').value)||0;
+  var meta={goal_customers:(q('camp-goal-n')&&q('camp-goal-n').value)||'',goal_revenue:(q('camp-goal-rev')&&q('camp-goal-rev').value)||''};
+  var opts={mode:mode,skip_closedeal:true,skip_invoice:true,skip_potential:false,skip_in_other:false,skip_same:true,golden:golden};
+  var ov=window._campOv('camp-prev-ov',480,'<div style="font-size:15px;font-weight:700">Kiểm tra trước khi thêm</div><div id="cpv-body" style="font-size:12px;color:var(--text3);margin-top:8px">Đang kiểm tra…</div>');
+  async function load(){
+    var body=document.getElementById('cpv-body');if(!body)return;
+    var p=await window._campRpc('campaign_preview',{p_name:name,p_ids:ids,p_sales:sales,p_opts:opts});
+    if(!p.ok){body.innerHTML='<div style="color:var(--danger)">'+window._campEsc(window._campErr(p))+'</div><div style="text-align:right;margin-top:12px"><button class="btn" id="cpv-x">Đóng</button></div>';document.getElementById('cpv-x').onclick=function(){ov.remove();};return;}
+    var f=p.found,row=function(key,label,def,warn){return '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border);cursor:pointer"><input type="checkbox" data-k="'+key+'" '+(opts[key]?'checked':'')+' style="margin-top:2px"><span><b>'+label+'</b> — <b style="color:'+(warn&&f[def]>0?'var(--danger)':'inherit')+'">'+f[def]+'</b> khách<br><span style="font-size:10px;color:var(--text3)">'+(opts[key]?'Sẽ bỏ qua':'Vẫn thêm (bị reset về New)')+'</span></span></label>';};
+    body.style.color='var(--text)';
+    body.innerHTML='<div style="font-size:11px;color:var(--text3);margin-bottom:6px">'+window._campEsc(p.canonical_name)+(p.exists?' · <b>đã tồn tại</b> (thêm tiếp)':' · <b>campaign mới</b>')+' · deadline '+deadline+'</div>'
+      +(p.canonical_name!==name?'<div style="font-size:11px;color:var(--warn,#d97706);margin-bottom:6px">Tên được chuẩn hoá theo campaign hiện có: "'+window._campEsc(p.canonical_name)+'"</div>':'')
+      +'<div style="display:flex;gap:8px;margin-bottom:8px"><div style="flex:1;padding:8px;border-radius:8px;background:rgba(108,92,231,.12);text-align:center"><div style="font-size:18px;font-weight:800">'+p.selected+'</div><div style="font-size:10px;color:var(--text3)">đã chọn</div></div>'
+      +'<div style="flex:1;padding:8px;border-radius:8px;background:rgba(46,204,113,.14);text-align:center"><div style="font-size:18px;font-weight:800;color:var(--success,#16a34a)">'+p.will_add+'</div><div style="font-size:10px;color:var(--text3)">sẽ thêm</div></div></div>'
+      +row('skip_closedeal','Bỏ qua khách Closedeal','closedeal',true)
+      +row('skip_invoice','Bỏ qua khách đã có invoice','invoice',true)
+      +row('skip_potential','Bỏ qua khách Potential','potential',true)
+      +row('skip_in_other','Bỏ qua khách đang ở campaign khác','in_other',true)
+      +(f.same?'<div style="font-size:11px;color:var(--text3);padding:6px 0;border-top:1px solid var(--border)">'+f.same+' khách đã ở campaign này (tự bỏ qua)</div>':'')
+      +(p.dropped_sales&&p.dropped_sales.length?'<div style="font-size:11px;color:var(--danger);padding:6px 0">Sale không hợp lệ bị loại: '+p.dropped_sales.map(function(d){return window._campEsc(d.name||d.id);}).join(', ')+'</div>':'')
+      +(p.per_sale&&p.per_sale.length?'<div style="margin-top:8px;font-size:11px;font-weight:700">Phân bổ ('+(mode==='even'?'chia đều':'cân theo tải hiện tại')+')</div>'+p.per_sale.map(function(s){return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span>'+window._campEsc(s.name||'')+' <span style="color:var(--text3)">(đang có '+s.load_before+')</span></span><b>+'+s.n+'</b></div>';}).join(''):'<div style="font-size:11px;color:var(--text3);margin-top:8px">Chưa giao sale (giao sau trong chi tiết campaign)</div>')
+      +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="cpv-x">Huỷ</button><button class="btn btn-primary" id="cpv-ok" '+(p.will_add?'':'disabled')+'>Thêm '+p.will_add+' khách</button></div>';
+    body.querySelectorAll('input[data-k]').forEach(function(cb){cb.onchange=function(){opts[cb.dataset.k]=cb.checked;load();};});
+    document.getElementById('cpv-x').onclick=function(){ov.remove();};
+    document.getElementById('cpv-ok').onclick=async function(){
+      if(window._campBusy)return;window._campBusy=true;this.disabled=true;this.textContent='Đang thêm…';
+      var res=await window._campRpc('campaign_add',{p_name:name,p_deadline:deadline,p_ids:ids,p_sales:sales,p_opts:opts,p_meta:meta});
+      window._campBusy=false;
+      if(!res.ok){alert('Không thêm được: '+window._campErr(res));load();return;}
+      ov.remove();
+      await window._campRefetch(ids);
+      window._campCreateSelected=new Set();
+      window._campAddedCount=(window._campAddedCount||0)+res.added;
+      window._campGoldenTotal=(window._campGoldenTotal||0)+(res.golden||0);
+      var sk=res.skipped||{},skn=(sk.closedeal||0)+(sk.invoice||0)+(sk.potential||0)+(sk.in_other||0)+(sk.same||0);
+      showCrmToast('✅ Đã thêm '+res.added+' khách'+(res.golden?' · 🎫 '+res.golden+' Lucky Ticket':''),'Campaign "'+res.name+'"'+(skn?' · bỏ qua '+skn:''),'success');
+      var t=document.querySelector('.camp-slide-title');if(t)t.textContent='Campaign "'+res.name+'" — đã thêm '+window._campAddedCount+' khách (tiếp tục lọc & thêm)';
+      var a=document.getElementById('camp-added-total');if(a)a.innerHTML='<i class="ti ti-circle-check"></i> Đã thêm '+window._campAddedCount+' khách'+(window._campGoldenTotal>0?' · 🎫 '+window._campGoldenTotal+' Lucky Ticket':'')+' — lọc tiếp để thêm KH khác';
+      var b=document.getElementById('camp-create-btn');if(b)b.innerHTML='<i class="ti ti-folder-plus"></i> Thêm tiếp vào Campaign này';
+      var nm=document.getElementById('camp-name');if(nm&&!existing)nm.value=res.name;
+      if(window._notifRender)window._notifRender();
+      _campRefreshList();render();
+    };
   }
-  // Lưu potential_history cho khách có potential
-  var historyRows=[];
-  dataPool.forEach(function(c,i){
-    if(c.potential){
-      var sale=salesList.length>0?salesList[i%salesList.length]:null;
-      var oldSaleName='';
-      if(c.assigned_to){var os=PROFILES.find(function(p){return p.id===c.assigned_to;});oldSaleName=os?os.full_name:'';}
-      historyRows.push({customer_id:c.id,campaign_name:c.campaign_name||null,potential:c.potential,assigned_to_name:oldSaleName,assigned_to_id:c.assigned_to||null,recalled_by_name:mgrName});
-    }
-  });
-  if(historyRows.length>0){
-    for(var h=0;h<historyRows.length;h+=100){
-      await sb.from('potential_history').insert(historyRows.slice(h,h+100));
-    }
-  }
-  // Batch update theo từng sale
-  var saleIds=Object.keys(saleGroups);
-  for(var s=0;s<saleIds.length;s++){
-    var grp=saleGroups[saleIds[s]];
-    for(var c=0;c<grp.ids.length;c+=500){
-      var chunk=grp.ids.slice(c,c+500);
-      await sb.from('customers').update({assigned_to:grp.sale?grp.sale.id:null,campaign_name:name,assigned_deadline:deadline,is_recalled:false,potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null}).in('id',chunk);
-      chunk.forEach(function(cid){
-        var idx=CUSTOMERS.findIndex(function(x){return x.id===cid;});
-        if(idx>=0){Object.assign(CUSTOMERS[idx],{assigned_to:grp.sale?grp.sale.id:null,campaign_name:name,assigned_deadline:deadline,is_recalled:false,potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null});CUSTOMERS[idx].assigned_profile=grp.sale?{id:grp.sale.id,full_name:grp.sale.full_name,role:grp.sale.role}:null;}
-      });
-    }
-  }
-  // Lucky Ticket — random gắn cờ N khách TRONG ĐÚNG đợt vừa thêm (không đụng khách
-  // của đợt trước/campaign khác), N tự nhập ở ô "Lucky Ticket cho đợt này"
-  var goldenN=parseInt(document.getElementById('camp-golden-count')&&document.getElementById('camp-golden-count').value)||0;
-  var goldenAssignedCount=0;
-  if(goldenN>0){
-    var shuffled=dataPool.slice().sort(function(){return Math.random()-0.5;});
-    var goldenIds=shuffled.slice(0,Math.min(goldenN,shuffled.length)).map(function(c){return c.id;});
-    for(var g=0;g<goldenIds.length;g+=500){
-      var gChunk=goldenIds.slice(g,g+500);
-      await sb.from('customers').update({is_golden_ticket:true}).in('id',gChunk);
-      gChunk.forEach(function(cid){
-        var gi=CUSTOMERS.findIndex(function(x){return x.id===cid;});
-        if(gi>=0)CUSTOMERS[gi].is_golden_ticket=true;
-      });
-    }
-    goldenAssignedCount=goldenIds.length;
-  }
-  showLoading(false);
-  // Giữ modal MỞ — không đóng, để tạo tiếp nhiều lần cho CÙNG 1 đợt campaign này
-  // (chia nhiều lần lọc data khác nhau để add dần). Chỉ reset phần chọn KH, giữ
-  // nguyên Tên Campaign/Deadline/Sale tham gia đã nhập.
-  window._campCreateSelected=new Set();
-  window._campAddedCount=(window._campAddedCount||0)+dataPool.length;
-  window._campGoldenTotal=(window._campGoldenTotal||0)+goldenAssignedCount;
-  showCrmToast('✅ Đã thêm '+dataPool.length+' khách'+(goldenAssignedCount>0?' · 🎫 '+goldenAssignedCount+' Lucky Ticket':''),'Campaign "'+name+'" · tổng đã thêm: '+window._campAddedCount,'success');
-  // Notify each sale in campaign via DB
-  Object.values(saleGroups).forEach(function(grp){
-    if(!grp.sale||!grp.sale.id)return;
-    var notifMsg=grp.ids.length+' KH trong campaign "'+name+'"';
-    if(window._notifPush)window._notifPush(grp.sale.id,'📋 Campaign mới: '+name,notifMsg,'campaign');
-  });
-  if(window._notifRender)window._notifRender();
-  // Cập nhật tiêu đề modal + làm mới danh sách KH theo bộ lọc hiện tại (KH vừa thêm
-  // sẽ tự rớt khỏi filter "Chưa thuộc chiến dịch" nếu đang lọc theo đó)
-  var titleEl=document.querySelector('.camp-slide-title');
-  if(titleEl)titleEl.textContent='Campaign "'+name+'" — đã thêm '+window._campAddedCount+' khách (tiếp tục lọc & thêm)';
-  var addedEl=document.getElementById('camp-added-total');
-  if(addedEl)addedEl.innerHTML='<i class="ti ti-circle-check"></i> Đã thêm '+window._campAddedCount+' khách'+(window._campGoldenTotal>0?' · 🎫 '+window._campGoldenTotal+' Lucky Ticket':'')+' — lọc tiếp để thêm KH khác';
-  var btnEl=document.getElementById('camp-create-btn');
-  if(btnEl)btnEl.innerHTML='<i class="ti ti-folder-plus"></i> Thêm tiếp vào Campaign này';
-  _campRefreshList();
-  render();
+  load();
+};
+async function addToCampaign(campName){return window._campSubmit(campName);}
+async function createCampaign(){return window._campSubmit(null);}
+
+/* Thu hồi — bắt buộc lý do */
+window._campRecallIds=async function(ids,title,onDone){
+  ids=(ids||[]).filter(function(x,i,a){return a.indexOf(x)===i;});
+  if(!ids.length){alert('Chưa chọn khách nào!');return;}
+  var set=new Set(ids),list=CUSTOMERS.filter(function(c){return set.has(c.id);});
+  var won=list.filter(function(c){return c.lead_status==='Closedeal';}).length;
+  var pot=list.filter(function(c){return c.potential&&String(c.potential).trim();}).length;
+  var ov=window._campOv('camp-recall-ov',420,'<div style="font-size:15px;font-weight:700">Thu hồi '+ids.length.toLocaleString()+' khách</div>'
+    +'<div style="font-size:11px;color:var(--text3);margin:2px 0 8px">'+window._campEsc(title||'')+'</div>'
+    +(won?'<div style="font-size:12px;color:var(--danger);margin-bottom:6px">⚠ '+won+' khách đã Closedeal</div>':'')
+    +(pot?'<div style="font-size:12px;margin-bottom:6px">'+pot+' khách có Potential — được lưu vào lịch sử Potential</div>':'')
+    +'<select id="crc-reason" class="fsel" style="width:100%;padding:8px;margin-bottom:6px"><option value="">— Chọn lý do —</option><option>Sale nghỉ / chuyển bộ phận</option><option>Sale không xử lý (quá hạn)</option><option>Khách không phù hợp / sai data</option><option>Chuyển sang campaign khác</option><option>Cân lại tải giữa các sale</option><option value="__o">Lý do khác…</option></select>'
+    +'<input id="crc-note" class="fsel" placeholder="Ghi chú (bắt buộc nếu chọn lý do khác)" style="width:100%;padding:8px;box-sizing:border-box">'
+    +'<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;cursor:pointer"><input type="checkbox" id="crc-clr"> Xoá luôn Potential của các khách này</label>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="crc-x">Huỷ</button><button class="btn" id="crc-ok" style="border-color:rgba(255,118,117,.6);color:var(--danger)">Thu hồi</button></div>');
+  document.getElementById('crc-x').onclick=function(){ov.remove();};
+  document.getElementById('crc-ok').onclick=async function(){
+    var rs=document.getElementById('crc-reason').value,note=document.getElementById('crc-note').value.trim();
+    if(rs==='__o'){rs=note;note='';}
+    if(!rs||rs.length<3){alert('Chọn hoặc nhập lý do thu hồi.');return;}
+    if(window._campBusy)return;window._campBusy=true;this.disabled=true;
+    var res=await window._campRpc('campaign_recall',{p_ids:ids,p_reason:rs,p_note:note||null,p_clear_potential:document.getElementById('crc-clr').checked});
+    window._campBusy=false;
+    if(!res.ok){alert('Không thu hồi được: '+window._campErr(res));this.disabled=false;return;}
+    ov.remove();await window._campRefetch(ids);
+    if(window._campSelected)ids.forEach(function(i){window._campSelected.delete(i);});
+    showCrmToast('↩️ Đã thu hồi '+res.recalled+' khách',(res.tasks_cancelled?res.tasks_cancelled+' task đã huỷ · ':'')+'đã báo cho sale','success');
+    if(onDone)onDone(res);else render();
+  };
+};
+async function campRecallOne(id){return window._campRecallIds([id],'1 khách');}
+async function campRecallBySale(saleId,saleName){
+  var ids=campGetFiltered().filter(function(c){return c.assigned_to===saleId;}).map(function(c){return c.id;});
+  return window._campRecallIds(ids,'Của sale '+(saleName||''));
 }
+async function campRecallSelected(){return window._campRecallIds([...window._campSelected],'Các khách đã chọn');}
+
+/* Gia hạn / giao lại — qua RPC */
+window._campExtendRun=async function(name,list,cur){
+  var d=document.getElementById('cex-date').value,rs=(document.getElementById('cex-reason')||{value:''}).value.trim();
+  if(!d){alert('Pick a date.');return;}
+  if(cur&&d<=cur){alert('New deadline must be after the current one ('+cur+').');return;}
+  if(rs.length<3){alert('Nhập lý do gia hạn.');return;}
+  if(window._campBusy)return;window._campBusy=true;
+  var res=await window._campRpc('campaign_extend',{p_name:name,p_ids:null,p_date:d,p_reason:rs});
+  window._campBusy=false;
+  if(!res.ok){alert('Không gia hạn được: '+window._campErr(res));return;}
+  await window._campRefetch(list.map(function(c){return c.id;}));
+  var ov=document.getElementById('camp-extend-ov');if(ov)ov.remove();
+  showCrmToast('⏰ Đã gia hạn '+res.extended+' khách','đến '+d+' · đã báo sale','success');
+  render();
+  setTimeout(function(){if(window._campShowDetail)window._campShowDetail(encodeURIComponent(name));},50);
+};
+window._campReassignRun=async function(name,mv){
+  var ov=document.getElementById('camp-reassign-ov');if(!ov)return;
+  var ids=[].slice.call(ov.querySelectorAll('.cra-sale:checked')).map(function(x){return x.value;});
+  if(!ids.length){alert('Select at least one sale.');return;}
+  var keep=document.getElementById('cra-keep').checked;
+  if(!confirm('Giao lại '+mv.length.toLocaleString()+' khách cho '+ids.length+' sale?'))return;
+  if(window._campBusy)return;window._campBusy=true;
+  var cids=mv.map(function(c){return c.id;});
+  var res=await window._campRpc('campaign_reassign',{p_ids:cids,p_sales:ids,p_reason:'Giao lại từ chi tiết campaign',p_opts:{fresh:true,keep_potential:keep,mode:'load'}});
+  window._campBusy=false;
+  if(!res.ok){alert('Không giao lại được: '+window._campErr(res));return;}
+  await window._campRefetch(cids);
+  ov.remove();window._campCloseCreate();
+  showCrmToast('✅ Đã giao lại '+res.reassigned+' khách','cân theo tải hiện tại','success');
+  render();
+};
+window._campRecallRun=async function(name){
+  var sel=window._campCreateSelected;
+  var ids=CUSTOMERS.filter(function(c){return sel&&sel.has(c.id)&&c.campaign_name===name;}).map(function(c){return c.id;});
+  if(!ids.length){alert('Select at least one customer to recall (use the filters, then "Select all").');return;}
+  window._campRecallIds(ids,name,function(){window._campCloseCreate();render();});
+};
+
+/* Báo cáo phân tích campaign */
+window._crAnPaint=function(){
+  var el=document.getElementById('cr-analytics'),a=window._crAn;if(!el)return;
+  if(!a){el.innerHTML='<div style="font-size:11px;color:var(--text3);padding:8px">Đang tải phân tích…</div>';return;}
+  if(!a.ok){el.innerHTML='';return;}
+  var E=window._campEsc,t=a.totals||{},pct=function(x,y){return y?Math.round(100*x/y):0;};
+  var money=function(n){return '$'+Number(n||0).toLocaleString('en-US');};
+  var tile=function(l,v,c){return '<div style="flex:1;min-width:92px;padding:8px;border-radius:10px;background:var(--surface);text-align:center"><div style="font-size:17px;font-weight:800;color:'+(c||'var(--text)')+'">'+v+'</div><div style="font-size:10px;color:var(--text3)">'+l+'</div></div>';};
+  var bar=function(l,v,m,c){var p=Math.min(100,pct(v,m));return '<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>'+l+'</span><b>'+p+'%</b></div><div style="height:6px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+p+'%;background:'+c+'"></div></div></div>';};
+  var h='<div style="background:var(--surface);border-radius:12px;padding:12px;margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13px">📈 Phân tích</b>'
+    +'<span style="font-size:10px;padding:2px 8px;border-radius:20px;background:'+(a.status==='running'?'rgba(46,204,113,.2)':'rgba(255,255,255,.12)')+'">'+E(a.status==='running'?'Đang chạy':a.status==='closed'?'Đã đóng':a.status==='archived'?'Lưu trữ':'—')+'</span><span style="flex:1"></span>';
+  if(a.lead){
+    h+='<button class="btn" data-an="status" style="font-size:11px">'+(a.status==='running'?'Đóng campaign':'Mở lại')+'</button>';
+  }
+  h+='</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'
+    +tile('Khách',t.customers)+tile('Đã liên hệ',t.contacted+' ('+pct(t.contacted,t.assigned)+'%)','var(--accent)')+tile('Chưa chạm',t.never_contacted,t.never_contacted?'var(--danger)':'')
+    +tile('TB cuộc gọi',t.avg_calls)+tile('Closedeal',t.closedeal,'var(--accent2)');
+  if(a.lead)h+=tile('Doanh thu',money(t.revenue),'var(--brand2)')+tile('Quá hạn',t.expired,t.expired?'var(--danger)':'');
+  h+='</div>';
+  if(!a.lead){
+    h+=(a.rank&&a.rank.of?'<div style="font-size:12px">Thứ hạng liên hệ của bạn: <b>#'+a.rank.pos+'/'+a.rank.of+'</b></div>':'')+'</div>';
+    el.innerHTML=h;return;
+  }
+  if(a.goal_customers)h+=bar('Mục tiêu khách ('+t.customers+'/'+a.goal_customers+')',t.customers,a.goal_customers,'var(--brand2)');
+  if(a.goal_revenue)h+=bar('Mục tiêu doanh thu ('+money(t.revenue)+'/'+money(a.goal_revenue)+')',t.revenue,a.goal_revenue,'var(--accent2)');
+  var r=a.response||{};
+  if(r.measured){
+    h+='<div style="font-size:11px;color:var(--text2);margin:6px 0">⏱ Phản hồi lần đầu: TB <b>'+r.avg_hours+'h</b> · trung vị <b>'+r.median_hours+'h</b> · <b>'+r.within_24h_pct+'%</b> trong 24h</div>';
+  }
+  if(r.aging_0_2!=null)h+='<div style="font-size:11px;color:var(--text2);margin-bottom:8px">Chưa chạm: ≤2 ngày <b>'+(r.aging_0_2||0)+'</b> · 3–6 ngày <b style="color:var(--warn)">'+(r.aging_3_6||0)+'</b> · ≥7 ngày <b style="color:var(--danger)">'+(r.aging_7p||0)+'</b></div>';
+  var d=a.daily||[],mx=Math.max.apply(null,d.map(function(x){return x.calls;}).concat([1])),W=300,H=60,bw=W/Math.max(1,d.length);
+  h+='<svg viewBox="0 0 '+W+' '+(H+14)+'" style="width:100%;height:auto;max-height:110px"><title>Cuộc gọi 30 ngày</title>'+d.map(function(x,i){var bh=Math.round(H*x.calls/mx);return '<rect x="'+(i*bw+1)+'" y="'+(H-bh)+'" width="'+(bw-2)+'" height="'+bh+'" rx="1.5" fill="#6c5ce7"><title>'+x.d+': '+x.calls+' cuộc gọi · '+x.customers+' khách'+(x.revenue?' · '+money(x.revenue):'')+'</title></rect>';}).join('')
+    +'<text x="0" y="'+(H+11)+'" font-size="8" fill="#888">'+(d[0]?d[0].d.slice(5):'')+'</text><text x="'+W+'" y="'+(H+11)+'" text-anchor="end" font-size="8" fill="#888">'+(d.length?d[d.length-1].d.slice(5):'')+'</text></svg>';
+  var s=a.sales||[];
+  if(s.length){
+    h+='<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;font-size:11px;border-collapse:collapse;min-width:420px"><thead><tr style="color:var(--text3);text-align:left"><th>Sale</th><th>Giao</th><th>Liên hệ</th><th>Chưa chạm</th><th>Deal</th><th>Quá hạn</th><th>Doanh thu</th></tr></thead><tbody>'
+      +s.map(function(x){return '<tr class="cr-clickrow" data-crkey="sale__'+x.id+'" style="cursor:pointer;border-top:1px solid var(--border)"><td style="padding:5px 0"><b>'+E(x.name)+'</b></td><td>'+x.assigned+'</td><td>'+x.contacted+' <span style="color:var(--text3)">('+pct(x.contacted,x.assigned)+'%)</span></td><td style="color:'+(x.never_contacted?'var(--danger)':'inherit')+'">'+x.never_contacted+'</td><td>'+x.closedeal+'</td><td style="color:'+(x.overdue?'var(--danger)':'inherit')+'">'+x.overdue+'</td><td>'+money(x.revenue)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  }
+  if(t.expired){
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span style="font-size:11px;color:var(--danger)">⚠ '+t.expired+' khách quá hạn chưa xong</span>'
+      +'<button class="btn" data-an="recall-exp" style="font-size:11px;border-color:rgba(255,118,117,.5);color:var(--danger)">Thu hồi quá hạn</button><button class="btn" data-an="extend" style="font-size:11px">Gia hạn deadline</button></div>';
+  }
+  h+='<div style="margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;color:var(--text3)">So sánh với:</span><select id="cr-cmp" class="fsel" style="font-size:11px;padding:4px 8px"><option value="">—</option>'
+    +(window._campNamesAll||[]).filter(function(n){return n!==a.name;}).map(function(n){return '<option>'+E(n)+'</option>';}).join('')+'</select><div id="cr-cmp-out" style="font-size:11px;width:100%"></div></div></div>';
+  el.innerHTML=h;
+  el.querySelectorAll('[data-an]').forEach(function(b){b.onclick=function(e){e.stopPropagation();window._crAnAct(b.dataset.an);};});
+  var cs=document.getElementById('cr-cmp');
+  if(cs)cs.onchange=async function(){
+    var o=document.getElementById('cr-cmp-out');if(!cs.value){o.innerHTML='';return;}
+    o.textContent='Đang tải…';var b=await window._campRpc('campaign_analytics',{p_name:cs.value});
+    if(!b.ok){o.textContent=window._campErr(b);return;}
+    var A=a.totals,B=b.totals,row=function(l,x,y,f){f=f||function(v){return v;};return '<tr><td style="padding:3px 6px 3px 0">'+l+'</td><td><b>'+f(x)+'</b></td><td><b>'+f(y)+'</b></td></tr>';};
+    o.innerHTML='<table style="font-size:11px;margin-top:4px"><tr style="color:var(--text3)"><td></td><td>'+E(a.name)+'</td><td>'+E(b.name)+'</td></tr>'
+      +row('Khách',A.customers,B.customers)+row('% liên hệ',pct(A.contacted,A.assigned)+'%',pct(B.contacted,B.assigned)+'%')+row('Closedeal',A.closedeal,B.closedeal)
+      +row('Tỉ lệ deal',pct(A.closedeal,A.customers)+'%',pct(B.closedeal,B.customers)+'%')+row('Doanh thu',A.revenue,B.revenue,money)+'</table>';
+  };
+};
+window._crAnAct=async function(act){
+  var a=window._crAn;if(!a)return;
+  var today=new Date().toISOString().slice(0,10);
+  if(act==='status'){
+    var to=a.status==='running'?'closed':'running';
+    if(!confirm(to==='closed'?'Đóng campaign "'+a.name+'"? Sẽ không thêm khách mới được nữa (khách hiện có không đổi).':'Mở lại campaign "'+a.name+'"?'))return;
+    var r=await window._campRpc('campaign_set_status',{p_name:a.name,p_status:to});
+    if(!r.ok){alert(window._campErr(r));return;}
+    window._crAn=null;window._crAnPaint();window._campAnalytics(a.name);render();return;
+  }
+  var exp=CUSTOMERS.filter(function(c){return c.campaign_name===a.name&&c.assigned_deadline&&String(c.assigned_deadline).slice(0,10)<today&&['Closedeal','Lost','Invalid Lead'].indexOf(c.lead_status||'')<0;});
+  if(act==='recall-exp')window._campRecallIds(exp.map(function(c){return c.id;}),a.name+' · quá hạn',function(){window._crAn=null;window._campAnalytics(a.name);render();});
+  if(act==='extend'){var m=document.getElementById('camp-report-modal');if(m)m.remove();window._campExtendOpen(a.name);}
+};
+window._campAnalytics=async function(name){
+  window._crAn=null;window._crAnPaint();
+  if(!window._campNamesAll){try{var l=await sb.from('campaigns').select('name').order('created_at',{ascending:false});window._campNamesAll=(l.data||[]).map(function(x){return x.name;});}catch(e){window._campNamesAll=[];}}
+  var r=await window._campRpc('campaign_analytics',{p_name:name});
+  window._crAn=r;window._crAnPaint();
+};
 
 // ============================================================
 // RENDER PRODUCTS (Manager only)
@@ -9000,7 +9010,7 @@ function renderProducts(){
     +'<div class="search-wrap"><i class="ti ti-search"></i><input id="prod-mg-search" placeholder="Tìm SKU, tên sản phẩm..." oninput="clearTimeout(_searchTimer);_searchTimer=setTimeout(function(){prodMgFilter(document.getElementById(&quot;prod-mg-search&quot;).value);},120)" value="'+prodSearch+'"><\/div>'
     +vendorFilter
     +'<div style="display:flex;gap:0"><button class="btn" style="border-radius:8px 0 0 8px;'+(prodView==='grid'?'background:var(--brand2);color:#fff':'')+'" onclick="sessionStorage.setItem(\'prodView\',\'grid\');render()"><i class="ti ti-layout-list"></i> Grid</button><button class="btn" style="border-radius:0 8px 8px 0;'+(prodView==='gallery'?'background:var(--brand2);color:#fff':'')+'" onclick="sessionStorage.setItem(\'prodView\',\'gallery\');render()"><i class="ti ti-carousel-horizontal"></i> Gallery</button></div>'
-    +(isManagerProd?'<button class="btn" onclick="exportProducts()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')+'<\/div>'
+    +(_isMgrAdm()?'<button class="btn" onclick="exportProducts()" style="border-color:rgba(0,184,148,0.4);color:var(--accent2)"><i class="ti ti-table-export"><\/i> Excel<\/button>':'')+'<\/div>'
     // Row 1: Vendor stat cards
     +'<div class="stats-row" style="grid-template-columns:repeat('+(VENDOR_OPTS.length+1)+',1fr)">'+statsHtml+'<\/div>'
     // Row 2: SKU prefix cards (scroll ngang, chỉ hiện khi chọn vendor)
@@ -12022,6 +12032,7 @@ window._doSavePw=async function(userId){
 // EXPORT EXCEL CHUNG (ExcelJS)
 // ══════════════════════════════════════════════════════════
 async function exportToExcel(sheetName, columns, rows, fileName){
+  if(!window._exportGuard(fileName||sheetName,rows&&rows.length))return;
   if(sheetName!=='Sản phẩm'&&!_isMgrAdm()){alert('Chỉ Manager/Admin được xuất dữ liệu khách hàng.');return;}
   try{sb.from('audit_log').insert({actor:currentUser&&currentUser.id,table_name:'export',op:'EXPORT',label:fileName,changes:{sheet:sheetName,rows:(rows||[]).length,by:currentProfile&&currentProfile.full_name}}).then(function(){},function(){});}catch(e){}
   if(!window.ExcelJS){alert('ExcelJS chưa load, thử lại sau vài giây.');return;}
@@ -12062,6 +12073,13 @@ async function exportToExcel(sheetName, columns, rows, fileName){
 // ══════════════════════════════════════════════════════════
 // HELPERS DÙNG CHUNG: quyền manager + tải song song theo trang
 // ══════════════════════════════════════════════════════════
+/* Xuất file: chỉ Manager/Admin. Ghi nhật ký qua RPC log_export (campaign-pack.sql). */
+window._exportGuard=function(what,rows){
+  var ok=!!(currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'));
+  if(!ok){if(window.showCrmToast)showCrmToast('⛔ Không có quyền','Chỉ Manager/Admin được xuất file.','error');else alert('Chỉ Manager/Admin được xuất file.');return false;}
+  try{var r=sb.rpc('log_export',{p_what:String(what||'export'),p_rows:(rows==null?null:rows)});if(r&&r.then)r.then(function(){},function(){});}catch(e){}
+  return true;
+};
 function _isMgrAdm(){return currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin');}
 async function _fetchAllPaged(select,total,onProg){
   var pages=Math.ceil(total/1000),out=new Array(pages),next=0,done=0;
@@ -12082,6 +12100,7 @@ async function _fetchAllPaged(select,total,onProg){
   return [].concat.apply([],out);
 }
 async function _xlsDownload(wb,fileName){
+  if(!window._exportGuard(fileName))return;
   var buf=await wb.xlsx.writeBuffer();
   var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   var url=URL.createObjectURL(blob);
@@ -12403,6 +12422,7 @@ window._dxImport=async function(){
 
 // Export Tiềm năng
 async function exportPotential(){
+  if(!window._exportGuard('potential'))return;
   showLoading(true);
   try{
     var {data}=await sb.from('invoices')
@@ -12431,6 +12451,7 @@ async function exportPotential(){
 
 // Export Closedeal (Order)
 async function exportClosedeal(){
+  if(!window._exportGuard('closedeal'))return;
   showLoading(true);
   try{
     var {data}=await sb.from('invoices')
@@ -12465,6 +12486,7 @@ async function exportClosedeal(){
 
 // Export Sản phẩm
 async function exportProducts(){
+  if(!window._exportGuard('products'))return;
   showLoading(true);
   try{
     var data=window._PROD_CACHE||[];
@@ -12783,21 +12805,6 @@ window._campSelectAll=function(checked){
   else window._campSelected.clear();
   render();
 };
-async function campRecallOne(id){
-  if(!confirm('Thu hồi khách này khỏi chiến dịch?'))return;
-  showLoading(true);
-  var cust=CUSTOMERS.find(function(c){return c.id===id;});
-  if(cust&&(cust.potential||cust.campaign_name)){
-    var mgrName=currentProfile?currentProfile.full_name:'';
-    var saleName=cust.assigned_profile?cust.assigned_profile.full_name:'';
-    await sb.from('potential_history').insert({customer_id:id,campaign_name:cust.campaign_name||null,potential:cust.potential||null,assigned_to_name:saleName,assigned_to_id:cust.assigned_to||null,recalled_by_name:mgrName});
-  }
-  await sb.from('customers').update({assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,potential:null}).eq('id',id);
-  const idx=CUSTOMERS.findIndex(function(c){return c.id===id;});
-  if(idx>=0)Object.assign(CUSTOMERS[idx],{assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,potential:null,assigned_profile:null});
-  window._campSelected.delete(id);
-  showLoading(false);render();
-}
 function campRecallDropdown(btn){
   var existing=document.getElementById('recall-dropdown');
   if(existing){existing.remove();return;}
@@ -12834,125 +12841,6 @@ function campRecallDropdown(btn){
   },0);
 }
 
-async function campRecallBySale(saleId,saleName){
-  var fData=campGetFiltered();
-  var targets=fData.filter(function(c){return String(c.assigned_to)===String(saleId);});
-  if(targets.length===0){alert('Không có khách nào của '+saleName+' trong bộ lọc hiện tại!');return;}
-  if(!confirm('Thu hồi '+targets.length+' khách của '+saleName+' trong bộ lọc hiện tại?'))return;
-  showLoading(true);
-  var mgrName=currentProfile?currentProfile.full_name:'';
-  var ids=targets.map(function(c){return c.id;});
-  // Lưu potential_history
-  var historyRows=[];
-  targets.forEach(function(c){
-    if(c.potential){
-      historyRows.push({customer_id:c.id,campaign_name:c.campaign_name||null,potential:c.potential,assigned_to_name:saleName,assigned_to_id:saleId,recalled_by_name:mgrName});
-    }
-  });
-  if(historyRows.length>0){
-    for(var h=0;h<historyRows.length;h+=100){
-      await sb.from('potential_history').insert(historyRows.slice(h,h+100));
-    }
-  }
-  // Batch update
-  for(var i=0;i<ids.length;i+=100){
-    var chunk=ids.slice(i,i+100);
-    await sb.from('customers').update({assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,potential:null}).in('id',chunk);
-  }
-  var idSet=new Set(ids);
-  CUSTOMERS.forEach(function(c){
-    if(idSet.has(c.id))Object.assign(c,{assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,potential:null,assigned_profile:null});
-  });
-  showLoading(false);
-  alert('Đã thu hồi '+targets.length+' khách của '+saleName+'!');
-  render();
-}
-
-async function campRecallSelected(){
-  const ids=[...window._campSelected];
-  if(ids.length===0){alert('Chưa chọn khách nào!');return;}
-  if(!confirm('Thu hồi '+ids.length+' khách đã chọn?'))return;
-  showLoading(true);
-  var mgrName=currentProfile?currentProfile.full_name:'';
-  var historyRows=[];
-  ids.forEach(function(id){
-    var cust=CUSTOMERS.find(function(c){return c.id===id;});
-    if(cust&&(cust.potential||cust.campaign_name)){
-      var saleName=cust.assigned_profile?cust.assigned_profile.full_name:'';
-      historyRows.push({customer_id:id,campaign_name:cust.campaign_name||null,potential:cust.potential||null,assigned_to_name:saleName,assigned_to_id:cust.assigned_to||null,recalled_by_name:mgrName});
-    }
-  });
-  if(historyRows.length>0){
-    for(var h=0;h<historyRows.length;h+=100){
-      await sb.from('potential_history').insert(historyRows.slice(h,h+100));
-    }
-  }
-  for(let i=0;i<ids.length;i+=100){
-    const chunk=ids.slice(i,i+100);
-    await sb.from('customers').update({assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,potential:null}).in('id',chunk);
-  }
-  const idSet=new Set(ids);
-  CUSTOMERS.forEach(function(c){
-    if(idSet.has(c.id))Object.assign(c,{assigned_to:null,campaign_name:null,assigned_deadline:null,is_recalled:true,potential:null,assigned_profile:null});
-  });
-  window._campSelected.clear();
-  showLoading(false);render();
-}
-
-async function campAssignSelected(){
-  const ids=[...window._campSelected];
-  if(ids.length===0){alert('Chưa chọn khách nào!');return;}
-  const name=document.getElementById('camp-name')&&document.getElementById('camp-name').value.trim();
-  const deadline=document.getElementById('camp-deadline')&&document.getElementById('camp-deadline').value;
-  if(!name){alert('Vui lòng nhập tên Campaign!');return;}
-  if(!deadline){alert('Vui lòng chọn Deadline!');return;}
-  const allSaleCb=document.getElementById('camp-sale-all');
-  let salesList=[];
-  if(allSaleCb&&allSaleCb.checked){salesList=PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';});}
-  else{const checked=document.querySelectorAll('#camp-sales input[type=checkbox]:not(#camp-sale-all):checked');const sIds=Array.from(checked).map(function(cb){return cb.value;});salesList=PROFILES.filter(function(p){return sIds.includes(p.id);});}
-  // Agent optional - cho phép tạo campaign không có sale
-  if(!confirm('Assign '+ids.length+' khách đã chọn vào Campaign "'+name+'"?'))return;
-  showLoading(true);
-  var mgrName=currentProfile?currentProfile.full_name:'';
-  // Gom nhóm từng sale để batch
-  var saleGroups={};
-  for(var i=0;i<ids.length;i++){
-    var sale=salesList[i%salesList.length];
-    if(!saleGroups[sale.id])saleGroups[sale.id]={sale:sale,ids:[]};
-    saleGroups[sale.id].ids.push(ids[i]);
-  }
-  // Lưu potential_history cho khách có potential
-  var historyRows=[];
-  ids.forEach(function(id,i){
-    var cust=CUSTOMERS.find(function(c){return c.id===id;});
-    if(cust&&cust.potential){
-      var oldSaleName='';
-      if(cust.assigned_to){var os=PROFILES.find(function(p){return p.id===cust.assigned_to;});oldSaleName=os?os.full_name:'';}
-      historyRows.push({customer_id:id,campaign_name:cust.campaign_name||null,potential:cust.potential,assigned_to_name:oldSaleName,assigned_to_id:cust.assigned_to||null,recalled_by_name:mgrName});
-    }
-  });
-  if(historyRows.length>0){
-    for(var h=0;h<historyRows.length;h+=100){
-      await sb.from('potential_history').insert(historyRows.slice(h,h+100));
-    }
-  }
-  // Batch update theo từng sale
-  var saleIds=Object.keys(saleGroups);
-  for(var s=0;s<saleIds.length;s++){
-    var grp=saleGroups[saleIds[s]];
-    for(var c=0;c<grp.ids.length;c+=500){
-      var chunk=grp.ids.slice(c,c+500);
-      await sb.from('customers').update({assigned_to:grp.sale?grp.sale.id:null,campaign_name:name,assigned_deadline:deadline,is_recalled:false,potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null}).in('id',chunk);
-      // Update local
-      chunk.forEach(function(cid){
-        var idx=CUSTOMERS.findIndex(function(x){return x.id===cid;});
-        if(idx>=0){Object.assign(CUSTOMERS[idx],{assigned_to:grp.sale?grp.sale.id:null,campaign_name:name,assigned_deadline:deadline,is_recalled:false,potential:null,status:'New',sub_status:'New Lead',lead_status:null,last_contacted:null});CUSTOMERS[idx].assigned_profile=grp.sale?{id:grp.sale.id,full_name:grp.sale.full_name,role:grp.sale.role}:null;}
-      });
-    }
-  }
-  window._campSelected.clear();
-  showLoading(false);alert('Đã assign '+ids.length+' khách!');render();
-}
 
 // ── FIX 3+4: DAILY TAB ──
 // Dữ liệu Daily (call_logs/invoices) lấy trực tiếp từ server, KHÔNG bị giới hạn theo
