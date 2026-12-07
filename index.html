@@ -5499,7 +5499,7 @@ async function openInvEdit(id){
   row1.appendChild(f1);row1.appendChild(f2);
 
   // Row 2: Lịch sử thanh toán (Deposit 1, 2, 3 …) — số tiền thu do DB tự tính từ các lần thanh toán
-  const row2=document.createElement('div');row2.style.cssText='padding:0 16px 14px';
+  const row2=document.createElement('div');row2.style.cssText='padding:0 0 14px';
   row2.innerHTML='<div id="ie-paybox" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px">Đang tải lịch sử thanh toán…</div>';
 
   // Row 3: Tracking
@@ -5509,7 +5509,7 @@ async function openInvEdit(id){
   row3.appendChild(f3);
 
   // Row 4: Ghi chú (full width)
-  const row4=document.createElement('div');row4.style.cssText='padding:0 16px 14px';
+  const row4=document.createElement('div');row4.style.cssText='padding:0 0 14px';
   row4.innerHTML='<label style="font-size:11px;color:var(--text3);text-transform:uppercase;display:block;margin-bottom:4px">Ghi chú</label>'
     +'<input id="ie-note" value="'+(inv.note||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;')+'" placeholder="Ghi chú đơn hàng..." style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;color:var(--text);outline:none">';
 
@@ -5563,18 +5563,22 @@ window._iePayLoad=async function(id){
   var r=await sb.from('invoice_payments').select('*').eq('invoice_id',id).order('paid_at',{ascending:true}).order('id',{ascending:true});
   if(r.error){box.innerHTML='<span style="color:var(--danger)">Không tải được lịch sử thanh toán: '+_payEsc(r.error.message)+'<\/span>';return;}
   var rows=r.data||[],n=0,paid=0;
-  var h='<style>#ie-paybox td,#ie-paybox th{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important;padding:4px 6px;vertical-align:top}<\/style><div style="font-weight:700;margin-bottom:6px">Lịch sử thanh toán<\/div>';
+  var h='<style>#ie-paybox,#ie-paybox *{box-sizing:border-box;max-width:100%}#ie-paybox input,#ie-paybox select{padding:8px 10px;font-size:13px}<\/style><div style="font-weight:700;margin-bottom:6px">Lịch sử thanh toán<\/div>';
   if(!rows.length)h+='<div style="color:var(--text3);margin-bottom:6px">Chưa có khoản thanh toán nào.<\/div>';
   else{
-    h+='<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="color:var(--text3);text-align:left"><th>#<\/th><th>Ngày<\/th><th>Số tiền<\/th><th>Cách thanh toán<\/th><th><\/th><\/tr><\/thead><tbody>';
     rows.forEach(function(p){
       var v=!!p.voided_at;if(!v){n++;paid+=Number(p.amount)||0;}
-      h+='<tr style="border-top:1px solid var(--border);'+(v?'opacity:.5;text-decoration:line-through':'')+'"><td>'+(v?'–':'Dep '+n)+'<\/td><td>'+_payEsc(p.paid_at)+'<\/td><td style="font-weight:700">'+_payMoney(p.amount)+'<\/td><td>'+_payEsc(p.method||'')+' '+_payProofLinks(p.proof_url)+(p.note?'<div style="color:var(--text3);font-size:10.5px">'+_payEsc(p.note)+'<\/div>':'')+(v?'<div style="color:var(--danger);font-size:10.5px">Đã huỷ: '+_payEsc(p.void_reason||'')+'<\/div>':'')+'<\/td><td>'+(!v&&isLead?'<button class="btn" style="font-size:10px;padding:2px 6px" onclick="window._iePayVoid('+id+','+p.id+')">Huỷ<\/button>':'')+'<\/td><\/tr>';
+      h+='<div style="border-top:1px solid var(--border);padding:8px 0;'+(v?'opacity:.55':'')+'">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+(v?'Đã huỷ':'Deposit '+n)+'<\/b> <span style="color:var(--text3)">· '+_payEsc(p.paid_at)+'<\/span><\/div>'
+        +'<div style="font-weight:800;font-size:14px;'+(v?'text-decoration:line-through':'')+'">'+_payMoney(p.amount)+'<\/div><\/div>'
+        +'<div style="margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="color:var(--text2)">'+_payEsc(p.method||'')+' '+_payProofLinks(p.proof_url)+'<\/div>'
+        +(!v&&isLead?'<button class="btn" style="font-size:11px;padding:3px 10px" onclick="window._iePayVoid('+id+','+p.id+')">Huỷ khoản này<\/button>':'')+'<\/div>'
+        +(p.note?'<div style="color:var(--text3);font-size:11px;margin-top:2px">'+_payEsc(p.note)+'<\/div>':'')
+        +(v?'<div style="color:var(--danger);font-size:11px;margin-top:2px">Lý do huỷ: '+_payEsc(p.void_reason||'')+'<\/div>':'')+'<\/div>';
     });
-    h+='<\/tbody><\/table>';
   }
   var total=Number(inv.total)||0,bal=Math.max(0,total-paid);
-  h+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-weight:600"><span>Tổng: '+_payMoney(total)+'<\/span><span style="color:var(--success)">Đã thu: '+_payMoney(paid)+'<\/span><span style="color:var(--warn)">Còn lại: '+_payMoney(bal)+'<\/span><span>'+_payEsc(inv.payment_status||'')+'<\/span><\/div>';
+  h+='<div style="display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0;font-weight:600;font-size:12.5px"><span>Tổng: '+_payMoney(total)+'<\/span><span style="color:var(--success)">Đã thu: '+_payMoney(paid)+'<\/span><span style="color:var(--warn)">Còn lại: '+_payMoney(bal)+'<\/span><span>'+_payEsc(inv.payment_status||'')+'<\/span><\/div>';
   var cancelled=inv.payment_status==='Cancelled'||inv.order_status==='Cancelled';
   if(cancelled)h+='<div style="color:var(--text3)">Đơn đã Cancelled — không ghi nhận thêm thanh toán.<\/div>';
   else if(bal>0.004){
@@ -5582,11 +5586,11 @@ window._iePayLoad=async function(id){
     var minD=isLead?'':today.slice(0,8)+'01';
     h+='<div style="border-top:1px dashed var(--border);padding-top:8px;margin-top:4px"><div style="font-weight:700;margin-bottom:6px">Ghi nhận thanh toán mới (Deposit '+(n+1)+')<\/div>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-      +'<input id="pay-amt" type="number" min="0.01" step="0.01" value="'+bal.toFixed(2)+'" style="width:110px" placeholder="Số tiền $">'
-      +'<select id="pay-method"><option value="">-- Cách thanh toán --<\/option>'+_PAY_METHODS.map(function(m){return '<option>'+m+'<\/option>';}).join('')+'<\/select>'
-      +'<input id="pay-date" type="date" value="'+today+'" max="'+today+'"'+(minD?' min="'+minD+'"':'')+'>'
-      +'<\/div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pay-proof" type="file" accept="image\/*" multiple style="font-size:11px">'
-      +'<input id="pay-note" placeholder="Ghi chú (tuỳ chọn)" style="flex:1;min-width:120px"><button class="btn btn-primary" id="pay-btn" onclick="window._iePaySubmit('+id+')">Ghi nhận<\/button><\/div>'
+      +'<input id="pay-amt" type="number" inputmode="decimal" min="0.01" step="0.01" value="'+bal.toFixed(2)+'" style="flex:1 1 100px;min-width:0" placeholder="Số tiền $">'
+      +'<select id="pay-method" style="flex:1 1 130px;min-width:0"><option value="">-- Cách thanh toán --<\/option>'+_PAY_METHODS.map(function(m){return '<option>'+m+'<\/option>';}).join('')+'<\/select>'
+      +'<input id="pay-date" type="date" style="flex:1 1 130px;min-width:0" value="'+today+'" max="'+today+'"'+(minD?' min="'+minD+'"':'')+'>'
+      +'<\/div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pay-proof" type="file" accept="image\/*" multiple style="font-size:11px;flex:1 1 100%;min-width:0">'
+      +'<input id="pay-note" placeholder="Ghi chú (tuỳ chọn)" style="flex:1 1 140px;min-width:0"><button class="btn btn-primary" id="pay-btn" onclick="window._iePaySubmit('+id+')">Ghi nhận<\/button><\/div>'
       +'<div style="color:var(--text3);font-size:10.5px;margin-top:4px">Bắt buộc có ảnh chứng từ (trừ Cash). Ngày thanh toán quyết định tháng tất toán để tính bonus.<\/div><\/div>';
   }else h+='<div style="color:var(--success)">Đã thanh toán đủ.<\/div>';
   box.innerHTML=h;
