@@ -6702,7 +6702,7 @@ window._campShowReport=async function(encodedName){
 
     var h='';
     // Section 1: Donut
-    h+='<div style="background:var(--surface);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center">';
+    h+='<div class="cr-g-donut" style="background:var(--surface);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center">';
     h+=svg;
     h+='<div style="display:flex;flex-direction:column;gap:5px">';
     leadLabels.forEach(function(l){
@@ -6714,7 +6714,7 @@ window._campShowReport=async function(encodedName){
         +'</div>';
     });
     h+='</div>';
-    h+='<div style="display:flex;flex-direction:column;gap:8px;min-width:110px">'
+    h+='<div class="cr-g-kpi" style="display:flex;flex-direction:column;gap:8px;min-width:110px">'
       +'<div style="text-align:center;background:rgba(0,184,148,0.1);border:1px solid rgba(0,184,148,0.3);border-radius:10px;padding:10px">'
       +'<div style="font-size:22px;font-weight:800;color:#00b894">'+p(connected)+'%</div>'
       +'<div style="font-size:9px;color:var(--text3)">Tỉ lệ kết nối</div></div>'
@@ -6729,7 +6729,7 @@ window._campShowReport=async function(encodedName){
     h+='<div style="display:flex;flex-direction:column;gap:7px">';
     subOrder.forEach(function(ss,i){
       var n=(sg[ss]||[]).length;var bw=total>0?Math.round(n/total*100):0;
-      h+='<div class="cr-clickrow" data-crkey="sub__'+ss+'" style="cursor:pointer;display:grid;grid-template-columns:130px 1fr 80px;gap:8px;align-items:center;padding:3px 6px;border-radius:6px">'
+      h+='<div class="cr-clickrow cr-g-bar" data-crkey="sub__'+ss+'" style="cursor:pointer;display:grid;grid-template-columns:130px 1fr 80px;gap:8px;align-items:center;padding:3px 6px;border-radius:6px">'
         +'<div style="font-size:11px;color:var(--text2);text-align:right">'+ss+'</div>'
         +'<div style="background:rgba(255,255,255,0.06);border-radius:4px;height:16px;overflow:hidden">'
         +'<div style="width:'+bw+'%;background:'+subColors[i]+';height:100%;border-radius:4px;opacity:0.85"></div></div>'
@@ -6740,7 +6740,7 @@ window._campShowReport=async function(encodedName){
 
     // Section 3: Sale + State (only manager)
     if(isManager){
-      h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">';
+      h+='<div class="cr-g-2" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">';
       // Sale
       h+='<div style="background:var(--surface);border-radius:12px;padding:14px">';
       h+='<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:10px">👥 Theo Sale</div>';
@@ -6793,7 +6793,7 @@ window._campShowReport=async function(encodedName){
         var rn=entry[0],rv=entry[1];
         var rpct=reasonTotal>0?Math.round(rv/reasonTotal*100):0;
         var color=i<3?'#e17055':i<7?'#fdcb6e':'#636e72';
-        h+='<div class="cr-clickrow" data-crkey="reason__'+rn.replace(/"/g,'&quot;')+'" style="cursor:pointer;display:grid;grid-template-columns:200px 1fr 70px;gap:8px;align-items:center;padding:3px 6px;border-radius:6px">'
+        h+='<div class="cr-clickrow cr-g-reason" data-crkey="reason__'+rn.replace(/"/g,'&quot;')+'" style="cursor:pointer;display:grid;grid-template-columns:200px 1fr 70px;gap:8px;align-items:center;padding:3px 6px;border-radius:6px">'
           +'<div style="font-size:11px;color:var(--text2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+rn+'">'+rn+'</div>'
           +'<div style="background:rgba(255,255,255,0.06);border-radius:4px;height:16px;overflow:hidden">'
           +'<div style="width:'+rpct+'%;background:'+color+';height:100%;border-radius:4px;opacity:0.85"></div></div>'
@@ -6807,10 +6807,27 @@ window._campShowReport=async function(encodedName){
   }
 
   // Render filter + dashboard in modal
-  var innerHtml='<div style="background:var(--bg2);border-radius:14px;width:96vw;max-width:1100px;border:1px solid var(--border);overflow:hidden">';
+  var innerHtml='<style>'
+    +'#camp-report-modal .cr-box{min-width:0;box-sizing:border-box}#camp-report-modal .cr-box *{min-width:0}'
+    +'@media(max-width:640px){#camp-report-modal{padding:0!important;align-items:flex-end!important}'
+    +'#camp-report-modal .cr-box{width:100vw!important;border-radius:14px 14px 0 0!important}'
+    +'#camp-report-modal .cr-head{padding:10px 12px!important;gap:8px!important}'
+    +'#camp-report-modal .cr-title{flex:1 1 calc(100% - 48px)!important}'
+    +'#camp-report-modal .cr-head select{flex:1 1 40%}'
+    +'#camp-report-modal #cr-dashboard{padding:10px!important;overflow-x:hidden}'
+    +'#camp-report-modal .cr-g-donut{grid-template-columns:1fr!important;justify-items:center}'
+    +'#camp-report-modal .cr-g-donut>div{width:100%}'
+    +'#camp-report-modal .cr-g-donut svg{margin:0 auto}'
+    +'#camp-report-modal .cr-g-kpi{flex-direction:row!important}#camp-report-modal .cr-g-kpi>div{flex:1}'
+    +'#camp-report-modal .cr-g-2{grid-template-columns:1fr!important}'
+    +'#camp-report-modal .cr-g-bar{grid-template-columns:96px 1fr 70px!important}'
+    +'#camp-report-modal .cr-g-reason{grid-template-columns:110px 1fr 62px!important}'
+    +'#camp-report-modal .cr-g-reason>div:first-child{text-align:left!important;white-space:normal!important}'
+    +'}</style>'
+    +'<div class="cr-box" style="background:var(--bg2);border-radius:14px;width:96vw;max-width:1100px;border:1px solid var(--border);overflow:hidden">';
   // Header with filters
-  innerHtml+='<div style="padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
-    +'<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:var(--text)">📊 Báo cáo: '+campName+'</div>'
+  innerHtml+='<div class="cr-head" style="padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+    +'<div class="cr-title" style="flex:1;min-width:0"><div style="font-size:14px;word-break:break-word;font-weight:700;color:var(--text)">📊 Báo cáo: '+campName+'</div>'
     +'<div style="font-size:11px;color:var(--text3)" id="cr-count-label">'+allCusts.length+' data · '+new Date().toLocaleDateString('vi-VN')+'</div></div>'
     +(isManager?'<select id="cr-f-sale" onchange="window._crApplyFilter()" style="background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:5px 10px;font-size:11px;color:var(--text)">'+saleOpts+'</select>':'')
     +'<select id="cr-f-state" onchange="window._crApplyFilter()" style="background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:5px 10px;font-size:11px;color:var(--text)">'+stateOpts+'</select>'
