@@ -3687,7 +3687,7 @@ function tcAssignHtml(){
   var by={};(_tc.batches||[]).forEach(function(t){var k=t.batch_id||'x';(by[k]=by[k]||[]).push(t);});
   var ks=Object.keys(by).slice(0,10);
   if(ks.length){h+='<div class="oc-sec">Recent assigned batches</div>'+ks.map(function(k){var L=by[k],o=L.filter(function(t){return t.status==='open'||t.status==='review';}).length,d=L.filter(function(t){return t.status==='done'||t.status==='skipped';}).length;
-    return '<div class="oc-line" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>'+_cwEsc(L[0].title||'Task')+'</b> · '+tkDT(L[0].created_at)+' · '+L.length+' tasks · <a href="javascript:void 0" onclick="tcBatchList(\''+k+'\')">'+d+' done</a> / '+o+' open</span>'+(o?'<button class="tk-b no" onclick="tcBatchCancel(\''+k+'\')">Cancel open</button>':'')+'</div>';}).join('');}
+    return '<div class="oc-line" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>'+_cwEsc(L[0].title||'Task')+'</b> · '+tkDT(L[0].created_at)+' · '+L.length+' tasks · <a href="javascript:void 0" onclick="tcBatchList(\''+k+'\')">'+d+' done</a> / '+o+' open</span>'+'<span style="display:flex;gap:6px">'+(o?'<button class="tk-b no" onclick="tcBatchCancel(\''+k+'\')">Cancel open</button>':'')+(L.some(function(t){return t.status!=='done'&&t.status!=='skipped';})?'<button class="tk-b no" onclick="tcBatchDelete(\''+k+'\')">Delete</button>':'')+'</span></div>';}).join('');}
   return h;
 }
 window.tcAssignRun=async function(){
@@ -3706,6 +3706,17 @@ window.tcBatchCancel=async function(k){
   var ids=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k&&(t.status==='open'||t.status==='review');}).map(function(t){return t.id;});
   if(!ids.length||!confirm('Cancel '+ids.length+' open tasks in this batch?'))return;
   var r=await sb.rpc('task_cancel',{p_ids:ids});if(r.error){alert(r.error.message);return;}window._qc={};tcLoad();
+};
+window.tcBatchDelete=async function(k){
+  var L=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k;});
+  var ids=L.filter(function(t){return t.status==='open'||t.status==='review'||t.status==='cancelled';}).map(function(t){return t.id;});
+  var keep=L.length-ids.length;
+  if(!ids.length)return;
+  if(!confirm('Xoá hẳn '+ids.length+' task của đợt "'+(L[0].title||'')+'"? Không thể khôi phục.'+(keep?'\n'+keep+' task đã hoàn thành sẽ được giữ lại (để không sai thống kê).':'')))return;
+  showLoading(true);var r=await sb.rpc('task_delete',{p_ids:ids});showLoading(false);
+  if(r.error){alert('Không xoá được: '+r.error.message);return;}
+  window._qc={};tcLoad();
+  alert('Đã xoá '+r.data.deleted+' task'+(r.data.kept?' · giữ lại '+r.data.kept:'')+'.');
 };
 window.tcBatchList=async function(k){
   var ids=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k;}).map(function(t){return t.id;}),rows=[];
