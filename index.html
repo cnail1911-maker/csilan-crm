@@ -7524,6 +7524,8 @@ window._detailNavTo=function(dir){
     list=window._cwNavList;
   } else if(src==='kpi-list'){
     list=window._kpiNavList;
+  } else if(src==='sb'){
+    list=window._sbNavList;
   }
   if(!list||!list.length)return;
   var newIdx=(typeof idx==='number'?idx:0)+dir;
@@ -7534,7 +7536,7 @@ window._detailNavTo=function(dir){
   // Sync campaign compat
   if(src==='campaign'){window._campNavIdx=newIdx;}
   // Sync selId cho customers tab
-  if(src==='customers'||src==='cw'){selId=newCust.id;}
+  if(src==='customers'||src==='cw'||src==='sb'){selId=newCust.id;}
   if(src==='cw'){_cw.cust=newCust.id;try{_cwDrawQueue();}catch(e){}}
   // Nếu đang nav từ camp-detail, đảm bảo camp-detail-modal vẫn hiển thị
   if(src==='camp-detail'){
@@ -10938,6 +10940,8 @@ function _renderDetailShell(modal,c,isManager,logs){
       list=window._cwNavList;
     } else if(src==='kpi-list'){
       list=window._kpiNavList;
+    } else if(src==='sb'){
+      list=window._sbNavList;
     }
     if(!list||!list.length){navWrap.style.display='none';return;}
     navWrap.style.display='flex';
@@ -13088,9 +13092,9 @@ function buildPlan(){
   var pend=S.data.invs.filter(function(v){return v.approval_status!=='approved'&&v.approval_status!=='rejected'&&Date.now()-new Date(v.created_at).getTime()>=2*DAY;});
   return {B:B,queue:queue,why:why,pend:pend,pool:cs.filter(function(c){return !c.last_contacted;}).length};
 }
-function custRow(c,why,showSale){
+function custRow(c,why,showSale,key){
   var tel=_cwTel(_cwPhone(c));var sale=showSale&&c.assigned_to?(PROFILES.find(function(p){return p.id===c.assigned_to;})||{}).full_name:'';
-  return '<div class="sb-row" onclick="_sbOpen('+c.id+')"><div class="sb-av">'+E(_cwInit(c))+'</div><div class="sb-rm"><div class="sb-rn">'+E(c.business_name||c.customer_name||'—')+'</div><div class="sb-rs">'+E([c.customer_name,c.state,sale].filter(Boolean).join(' · '))+'</div>'
+  return '<div class="sb-row" onclick="_sbOpen('+c.id+(key?',\''+key+'\'':'')+')"><div class="sb-av">'+E(_cwInit(c))+'</div><div class="sb-rm"><div class="sb-rn">'+E(c.business_name||c.customer_name||'—')+'</div><div class="sb-rs">'+E([c.customer_name,c.state,sale].filter(Boolean).join(' · '))+'</div>'
     +'<div class="sb-ch">'+(why||[]).map(function(w){return '<span>'+E(w)+'</span>';}).join('')+'</div></div>'
     +(tel?'<a class="sb-call" href="tel:'+E(tel)+'" onclick="event.stopPropagation()"><i class="ti ti-phone"></i></a>':'')+'</div>';
 }
@@ -13117,7 +13121,7 @@ function planHtml(){
   steps.push('<li><b>Còn thời gian:</b> gọi khách mới ('+P.pool+' khách chưa từng gọi).</li>');
   h+='<div class="sb-sec">Kế hoạch ca hôm nay</div><ol class="sb-plan">'+steps.join('')+'</ol>';
   h+='<div class="sb-sec">Hàng đợi gọi ưu tiên <small>(top 15 · tự chấm điểm)</small></div>'
-   +(P.queue.length?P.queue.slice(0,15).map(function(c){return custRow(c,P.why[c.id],S.ids.length>1);}).join(''):'<div class="sb-empty">Không có khách cần ưu tiên — gọi khách mới trong pool.</div>');
+   +(P.queue.length?P.queue.slice(0,15).map(function(c){return custRow(c,P.why[c.id],S.ids.length>1,'queue');}).join(''):'<div class="sb-empty">Không có khách cần ưu tiên — gọi khách mới trong pool.</div>');
   return h;
 }
 function shiftHtml(){
@@ -13161,13 +13165,21 @@ window._sbList=function(k){
   var L=S.lists[k],box=document.getElementById('sb-list');if(!L||!box)return;
   if(S.list===k&&box.innerHTML){box.innerHTML='';S.list=null;return;}S.list=k;
   var h='<div class="sb-sec">'+E(L.t)+' <small>('+(L.c?L.c.length:L.inv.length)+')</small></div>';
-  if(L.c)h+=L.c.slice(0,60).map(function(c){return custRow(c,(S.P&&S.P.why[c.id])||[],S.ids.length>1);}).join('')+(L.c.length>60?'<div class="sb-empty">Hiển thị 60 đầu tiên.</div>':'')||'';
+  if(L.c)h+=L.c.slice(0,60).map(function(c){return custRow(c,(S.P&&S.P.why[c.id])||[],S.ids.length>1,k);}).join('')+(L.c.length>60?'<div class="sb-empty">Hiển thị 60 đầu tiên.</div>':'')||'';
   else h+=L.inv.slice(0,60).map(function(v){var c=CUSTOMERS.find(function(x){return x.id===v.customer_id;})||{};return '<div class="sb-row" onclick="_sbOpenInv('+v.id+')"><div class="sb-av">$</div><div class="sb-rm"><div class="sb-rn">'+E(v.invoice_no||'—')+' · '+money(v.total)+'</div><div class="sb-rs">'+E(c.business_name||c.customer_name||'')+' · '+fmtDT(v.created_at)+' · '+E(v.approval_status||'')+'</div></div></div>';}).join('');
   if(!(L.c?L.c.length:L.inv.length))h+='<div class="sb-empty">Không có.</div>';
   box.innerHTML=h;box.scrollIntoView({behavior:'smooth',block:'nearest'});
 };
 function closeModal(){var m=document.getElementById('sb-modal');if(m)m.remove();}
-window._sbOpen=function(id){closeModal();renderDetailModal(id);};
+window._sbOpen=function(id,key){
+  var list=null;
+  if(key==='queue')list=S.P&&S.P.queue?S.P.queue.slice(0,15):null;
+  else if(key&&S.lists&&S.lists[key]&&S.lists[key].c)list=S.lists[key].c.slice(0,60);
+  var idx=list?list.findIndex(function(c){return c.id===id;}):-1;
+  closeModal();
+  if(idx>=0){window._sbNavList=list;selId=id;renderDetailModal(id,{source:'sb',idx:idx});}
+  else renderDetailModal(id);
+};
 window._sbOpenInv=function(id){closeModal();window.ocOpenInvId(id);};
 window._sbCopy=function(){
   var P=S.P||buildPlan(),B=P.B,t='SALE BRIEFING '+dayLbl(usDay(Date.now()))+'\n- Trễ hẹn: '+B.overdue.length+'\n- Hẹn hôm nay: '+B.today.length+'\n- Hẹn ngày mai: '+B.tomorrow.length+'\n- Sắp hết deadline: '+B.deadline.length+'\n- Potential nguội: '+B.cold.length+'\n- Báo giá chờ chốt: '+P.pend.length;
