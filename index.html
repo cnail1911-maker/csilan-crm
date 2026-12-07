@@ -3233,7 +3233,7 @@ function ocInvHtml(){
   h+='<div class="oc-sec">Đơn không có sản phẩm</div>'+(d.no_items.length?d.no_items.map(function(x){return _oiRow(x,' · '+ocEsc(x.approval_status));}).join(''):'<div class="sb-empty">Không có.</div>');
   h+='<div class="oc-sec">Sửa đơn đã duyệt (30 gần nhất)</div>'+(d.revisions.length?d.revisions.map(function(v){
     var ch=Object.keys(v.changes||{}).map(function(k){var c=v.changes[k]||{};return ocEsc(k)+': '+ocEsc(String(c.old==null?'∅':c.old))+' → '+ocEsc(String(c.new==null?'∅':c.new));}).join(' · ');
-    return '<div class="oc-line"><a href="javascript:void 0" onclick="openInvEdit('+v.invoice_id+')"><b>'+ocEsc(v.invoice_no||('#'+v.invoice_id))+'</b></a> · '+ocAgo(v.at)+' · '+ocEsc(ocName(v.actor))+'<br><small>'+ch+'</small></div>';}).join(''):'<div class="sb-empty">Chưa có.</div>');
+    return '<div class="oc-line"><a href="javascript:void 0" onclick="openInvEdit('+v.invoice_id+')"><b>'+ocEsc(v.invoice_no||('#'+v.invoice_id))+'</b></a> · '+ocAgo(v.at)+' · '+ocEsc(ocName(v.actor))+(v.reason?'<br><i style="color:var(--text2)">Lý do: '+ocEsc(v.reason)+'</i>':'')+'<br><small>'+ch+'</small></div>';}).join(''):'<div class="sb-empty">Chưa có.</div>');
   return h;
 }
 window.ocInvResync=async function(id,btn){
@@ -4879,7 +4879,7 @@ function renderClosedeal(){
 
   let cdSearchHtml='<input id="cd-search-inv" placeholder="Tìm mã đơn, tên KH, SĐT..." style="background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:11px;color:var(--text);width:160px;outline:none" oninput="(function(v){clearTimeout(_searchTimer);_searchTimer=setTimeout(function(){cdSearchInv=v;cdPage=1;render();var e=document.getElementById(\'cd-search-inv\');if(e){e.value=v;e.focus();e.setSelectionRange(v.length,v.length);}},150);})(this.value)" value="'+cdSearchInv+'">';
   let filterHtml='';
-  filterHtml+='<select class="fsel" onchange="cdFilterPayment=this.value;cdPage=1;render()"><option value="all">Payment</option>'+['Paid in Full','Deposit Paid','Partially Paid','Cancelled'].map(function(s){return '<option value="'+s+'"'+(cdFilterPayment===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>';
+  filterHtml+='<select class="fsel" onchange="cdFilterPayment=this.value;cdPage=1;render()"><option value="all">Payment</option>'+['Paid in Full','Deposit Paid','Partially Paid','Unpaid','Cancelled'].map(function(s){return '<option value="'+s+'"'+(cdFilterPayment===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>';
   filterHtml+='<select class="fsel" onchange="cdFilterOrder=this.value;cdPage=1;render()"><option value="all">Order Status</option>'+['Đang sản xuất','Đang giao','Đã nhận hàng','Cancelled'].map(function(s){return '<option value="'+s+'"'+(cdFilterOrder===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>';
   filterHtml+='<select class="fsel" onchange="cdFilterMonth=this.value;cdPage=1;render()"><option value="all">Tháng</option>'+['1','2','3','4','5','6','7','8','9','10','11','12'].map(function(m){return '<option value="'+m+'"'+(cdFilterMonth===m?' selected':'')+'>T'+m+'</option>';}).join('')+'</select>';
   filterHtml+='<select class="fsel" onchange="cdFilterYear=this.value;cdPage=1;render()"><option value="all">Năm</option>'+years.map(function(y){return '<option value="'+y+'"'+(cdFilterYear===String(y)?' selected':'')+'>'+y+'</option>';}).join('')+'</select>';
@@ -4888,7 +4888,7 @@ function renderClosedeal(){
   let rows='';
   pageData.forEach(function(inv){
     const invDate=new Date(inv.created_at);
-    const payBadge={'Paid in Full':'b-won','Deposit Paid':'b-calling','Partially Paid':'b-followup','Cancelled':'b-lost'};
+    const payBadge={'Paid in Full':'b-won','Deposit Paid':'b-calling','Partially Paid':'b-followup','Unpaid':'b-new','Cancelled':'b-lost'};
     const ordBadge={'Đang sản xuất':'b-followup','Đang giao':'b-calling','Đã nhận hàng':'b-won','Cancelled':'b-lost'};
     rows+='<tr style="cursor:pointer" onclick="openInvEdit('+inv.id+')" onmouseover="this.style.background=\'rgba(108,92,231,0.06)\'" onmouseout="this.style.background=\'\'">'
       +'<td style="font-size:10px;font-family:monospace;color:var(--accent2);font-weight:600">'+(inv.invoice_no||'—')+'<\/td>'
@@ -5286,6 +5286,8 @@ window._syncInvoiceToFinance=async function(inv,empCode){
         affiliate_member_name: inv.affiliate_member_name||null,
         total:          inv.total||0,
         deposit:        inv.deposit||0,
+        deposit2:       inv.deposit2||0, // tổng các lần thanh toán #2, #3… (DB tự tính từ invoice_payments)
+        settled_month:  inv.settled_month||null, // tháng của lần thanh toán làm đủ tiền → OPS tính tháng tất toán
         tax:            inv.tax||0,
         items:          (items||[]).map(function(it){
           // Use vendor & chenh_lech saved in invoice_items (set at invoice creation)
@@ -5465,7 +5467,7 @@ async function openInvEdit(id){
   modal.className='modal-overlay';modal.id='inv-edit-modal';
   modal.onclick=function(e){if(e.target===modal)modal.remove();};
   const box=document.createElement('div');
-  box.className='modal';box.style.cssText='width:520px;max-width:95vw';
+  box.className='modal';box.style.cssText='width:600px;max-width:95vw';
   box.onclick=function(e){e.stopPropagation();};
 
   // Header
@@ -5487,9 +5489,8 @@ async function openInvEdit(id){
   const row1=document.createElement('div');row1.className='field-row';
   const f1=document.createElement('div');f1.className='field';
   f1.innerHTML='<label>Payment Status</label><select id="ie-pay">'
-    +['Paid in Full','Deposit Paid','Partially Paid','Cancelled'].map(function(s){
-      return '<option value="'+s+'"'+(inv.payment_status===s?' selected':'')+'>'+s+'</option>';
-    }).join('')+'</select>';
+    +'<option value="auto"'+(inv.payment_status==='Cancelled'?'':' selected')+'>'+(inv.payment_status&&inv.payment_status!=='Cancelled'?inv.payment_status+' (tự động)':'Tự động theo thanh toán')+'</option>'
+    +'<option value="Cancelled"'+(inv.payment_status==='Cancelled'?' selected':'')+'>Cancelled</option></select>';
   const f2=document.createElement('div');f2.className='field';
   f2.innerHTML='<label>Order Status</label><select id="ie-ord"><option value="">-- Chọn --</option>'
     +['Đang sản xuất','Đang giao','Đã nhận hàng','Cancelled'].map(function(s){
@@ -5497,15 +5498,9 @@ async function openInvEdit(id){
     }).join('')+'</select>';
   row1.appendChild(f1);row1.appendChild(f2);
 
-  // Row 2: Deposit + Balance Due
-  const row2=document.createElement('div');row2.className='field-row';
-  const f4=document.createElement('div');f4.className='field';
-  f4.innerHTML='<label>Deposit ($)</label><input type="number" id="ie-deposit" min="0" step="0.01" value="'+(inv.deposit||0)+'">';
-  const f4b=document.createElement('div');f4b.className='field';
-  f4b.innerHTML='<label>Deposit 2 ($)</label><input type="number" id="ie-deposit2" min="0" step="0.01" value="'+(inv.deposit2||0)+'">';
-  const f5=document.createElement('div');f5.className='field';
-  f5.innerHTML='<label>Balance Due ($)</label><input type="number" id="ie-balance" min="0" step="0.01" value="'+(inv.balance_due!=null?inv.balance_due:Math.max(0,total-(inv.deposit||0)-(inv.deposit2||0)))+'" readonly style="background:var(--surface2);color:var(--text3)">';
-  row2.appendChild(f4);row2.appendChild(f4b);row2.appendChild(f5);
+  // Row 2: Lịch sử thanh toán (Deposit 1, 2, 3 …) — số tiền thu do DB tự tính từ các lần thanh toán
+  const row2=document.createElement('div');row2.style.cssText='padding:0 16px 14px';
+  row2.innerHTML='<div id="ie-paybox" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px">Đang tải lịch sử thanh toán…</div>';
 
   // Row 3: Tracking
   const row3=document.createElement('div');row3.className='field-row';
@@ -5533,92 +5528,113 @@ async function openInvEdit(id){
   modal.appendChild(box);
   document.body.appendChild(modal);
 
-  // Auto calc balance + auto Payment Status
-  const depInput=document.getElementById('ie-deposit');
-  const balInput=document.getElementById('ie-balance');
-  const paySelect=document.getElementById('ie-pay');
-  const dep2Input=document.getElementById('ie-deposit2');
-  function recalcBalance(){
-    const dep=Math.max(0,parseFloat(depInput.value)||0);
-    const dep2=Math.max(0,parseFloat(dep2Input?dep2Input.value:'0')||0);
-    const bal=Math.max(0,total-dep-dep2);
-    balInput.value=bal.toFixed(2);
-    if(bal===0){if(paySelect)paySelect.value='Paid in Full';}
-    else if((dep>0||dep2>0)&&paySelect&&paySelect.value==='Paid in Full'){paySelect.value='Deposit Paid';}
-  }
-  if(depInput&&balInput){
-    depInput.addEventListener('input',recalcBalance);
-    if(dep2Input)dep2Input.addEventListener('input',recalcBalance);
-  }
+  window._iePayLoad(id);
 }
 
 // Sync nhanh khi Deposit/Deposit2 thay đổi trên invoice ĐÃ APPROVED — gọi lại
 // sync-invoice-to-finance để Finance cập nhật balance_due/is_settled/
 // thang_tat_toan ngay tại thời điểm này (không chờ đến lần duyệt/sửa sau).
-async function syncDepositToFinance(inv,newDeposit,newDeposit2){
-  try{
-    const {data:items}=await sb.from('invoice_items').select('*').eq('invoice_id',inv.id).order('id',{ascending:true});
-    const saleId=inv.sale_id||inv.created_by||null;
-    let saleRepName=inv.sale_rep||inv.submitted_by||'';
-    let empCode='??';
-    if(saleId){
-      let prof=PROFILES.find(function(p){return p.id===saleId;});
-      if(!prof){
-        try{const {data:pd}=await sb.from('profiles').select('full_name,code').eq('id',saleId).single();if(pd)prof=pd;}
-        catch(e2){console.warn('Profile fetch fallback error:',e2.message);}
-      }
-      if(prof&&prof.full_name)saleRepName=prof.full_name;
-      if(prof&&prof.code)empCode=prof.code;
-    }
-    const cust=CUSTOMERS.find(function(c){return c.id===inv.customer_id;});
-    const payload={
-      invoice_id:     inv.id,
-      invoice_no:     inv.invoice_no,
-      invoice_date:   inv.date, // ngày Sale nhập — cho order_date bên OPS, không dùng tính billing_month
-      billing_month:  inv.billing_month, // giữ nguyên tháng đã chốt lúc duyệt, không để đổi khi sửa deposit sau này
-      customer_name:  cust?(cust.business_name||cust.customer_name||''):(inv.customer_name||inv.ten_tiem||''),
-      customer_id:    inv.customer_id||null,
-      sale_rep:       saleRepName,
-      sale_code:      empCode!=='??'?empCode:null,
-      affiliate_member_name: inv.affiliate_member_name||null,
-      total:          inv.total||0,
-      deposit:        newDeposit||0,
-      deposit2:       newDeposit2||0,
-      tax:            inv.tax||0,
-      order_status:   inv.order_status||null, // MỚI — để Finance/OPS/Vendor biết đơn đã Cancelled hay chưa
-      payment_status: inv.payment_status||null, // Paid in Full → edge function coi như đã thu đủ
-      items:          (items||[]).map(function(it){
-        return{
-          product_id:   it.product_id||null,
-          sku:          it.sku||null,
-          image_url:    it.image_url||null,
-          product_name: it.product_name||'',
-          qty:          it.qty||1,
-          unit_price:   it.unit_price||0,
-          discount:     it.discount||0,
-          amount:       it.amount||((it.unit_price||0)*(it.qty||1)),
-          vendor:       it.vendor||null,
-          gia_ban_goc:  it.vendor_cost||0,
-          gia_ban_thuc: it.unit_price||0,
-          chenh_lech:   it.chenh_lech!=null?it.chenh_lech:((it.unit_price||0)-(it.vendor_cost||0))*(it.qty||1),
-          is_shipping:  it.is_shipping||false,
-          is_gift:      it.is_gift||false
-        };
-      }),
-    };
-    const EDGE_URL='https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/sync-invoice-to-finance';
-    const r=await fetch(EDGE_URL,{
-      method:'POST',
-      headers:window._edgeHdr(),
-      body:JSON.stringify(payload)
-    });
-    const result=await r.json();
-    if(!r.ok)console.warn('[Sync Finance - deposit2] FAIL:',result);
-    else console.log('[Sync Finance - deposit2] OK — is_settled:'+result.is_settled+' thang_tat_toan:'+result.thang_tat_toan,result);
-  }catch(e){
-    console.warn('[Sync Finance - deposit2] error:',e.message);
-  }
+async function syncDepositToFinance(inv){
+  var r=await window._syncInvoiceToFinance(inv,null);
+  if(!r.ok)console.warn('[Sync Finance - payments] FAIL:',r.error);
+  else console.log('[Sync Finance - payments] OK — is_settled:'+(r.result&&r.result.is_settled)+' thang_tat_toan:'+(r.result&&r.result.thang_tat_toan));
+  return r;
 }
+
+// ── LỊCH SỬ THANH TOÁN (invoice_payments) ──
+var _PAY_METHODS=['Zelle','Check','Credit Card','Cash','Wire Transfer','Finance'];
+function _payEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function _payMoney(n){return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function _payProofLinks(raw){
+  if(!raw)return '';
+  var arr=[];try{var j=JSON.parse(raw);arr=Array.isArray(j)?j:[String(j)];}catch(e){arr=[raw];}
+  return arr.filter(Boolean).map(function(u,i){return '<a href="'+_payEsc(u)+'" target="_blank" style="color:var(--brand2)">Proof '+(i+1)+'</a>';}).join(' ');
+}
+async function _payRefreshInv(id){
+  var r=await sb.from('invoices').select('*').eq('id',id).single();
+  var inv=INVOICES.find(function(i){return i.id===id;});
+  if(r.data){if(inv)Object.assign(inv,r.data);else INVOICES.push(r.data);inv=r.data;}
+  return INVOICES.find(function(i){return i.id===id;})||r.data;
+}
+window._iePayLoad=async function(id){
+  var box=document.getElementById('ie-paybox');if(!box)return;
+  var inv=INVOICES.find(function(i){return i.id===id;})||{};
+  var isLead=currentProfile&&currentProfile.role!=='sale';
+  var r=await sb.from('invoice_payments').select('*').eq('invoice_id',id).order('paid_at',{ascending:true}).order('id',{ascending:true});
+  if(r.error){box.innerHTML='<span style="color:var(--danger)">Không tải được lịch sử thanh toán: '+_payEsc(r.error.message)+'<\/span>';return;}
+  var rows=r.data||[],n=0,paid=0;
+  var h='<style>#ie-paybox td,#ie-paybox th{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important;padding:4px 6px;vertical-align:top}<\/style><div style="font-weight:700;margin-bottom:6px">Lịch sử thanh toán<\/div>';
+  if(!rows.length)h+='<div style="color:var(--text3);margin-bottom:6px">Chưa có khoản thanh toán nào.<\/div>';
+  else{
+    h+='<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="color:var(--text3);text-align:left"><th>#<\/th><th>Ngày<\/th><th>Số tiền<\/th><th>Cách thanh toán<\/th><th><\/th><\/tr><\/thead><tbody>';
+    rows.forEach(function(p){
+      var v=!!p.voided_at;if(!v){n++;paid+=Number(p.amount)||0;}
+      h+='<tr style="border-top:1px solid var(--border);'+(v?'opacity:.5;text-decoration:line-through':'')+'"><td>'+(v?'–':'Dep '+n)+'<\/td><td>'+_payEsc(p.paid_at)+'<\/td><td style="font-weight:700">'+_payMoney(p.amount)+'<\/td><td>'+_payEsc(p.method||'')+' '+_payProofLinks(p.proof_url)+(p.note?'<div style="color:var(--text3);font-size:10.5px">'+_payEsc(p.note)+'<\/div>':'')+(v?'<div style="color:var(--danger);font-size:10.5px">Đã huỷ: '+_payEsc(p.void_reason||'')+'<\/div>':'')+'<\/td><td>'+(!v&&isLead?'<button class="btn" style="font-size:10px;padding:2px 6px" onclick="window._iePayVoid('+id+','+p.id+')">Huỷ<\/button>':'')+'<\/td><\/tr>';
+    });
+    h+='<\/tbody><\/table>';
+  }
+  var total=Number(inv.total)||0,bal=Math.max(0,total-paid);
+  h+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-weight:600"><span>Tổng: '+_payMoney(total)+'<\/span><span style="color:var(--success)">Đã thu: '+_payMoney(paid)+'<\/span><span style="color:var(--warn)">Còn lại: '+_payMoney(bal)+'<\/span><span>'+_payEsc(inv.payment_status||'')+'<\/span><\/div>';
+  var cancelled=inv.payment_status==='Cancelled'||inv.order_status==='Cancelled';
+  if(cancelled)h+='<div style="color:var(--text3)">Đơn đã Cancelled — không ghi nhận thêm thanh toán.<\/div>';
+  else if(bal>0.004){
+    var today=new Date(Date.now()+7*3600*1000).toISOString().slice(0,10);
+    var minD=isLead?'':today.slice(0,8)+'01';
+    h+='<div style="border-top:1px dashed var(--border);padding-top:8px;margin-top:4px"><div style="font-weight:700;margin-bottom:6px">Ghi nhận thanh toán mới (Deposit '+(n+1)+')<\/div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      +'<input id="pay-amt" type="number" min="0.01" step="0.01" value="'+bal.toFixed(2)+'" style="width:110px" placeholder="Số tiền $">'
+      +'<select id="pay-method"><option value="">-- Cách thanh toán --<\/option>'+_PAY_METHODS.map(function(m){return '<option>'+m+'<\/option>';}).join('')+'<\/select>'
+      +'<input id="pay-date" type="date" value="'+today+'" max="'+today+'"'+(minD?' min="'+minD+'"':'')+'>'
+      +'<\/div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pay-proof" type="file" accept="image\/*" multiple style="font-size:11px">'
+      +'<input id="pay-note" placeholder="Ghi chú (tuỳ chọn)" style="flex:1;min-width:120px"><button class="btn btn-primary" id="pay-btn" onclick="window._iePaySubmit('+id+')">Ghi nhận<\/button><\/div>'
+      +'<div style="color:var(--text3);font-size:10.5px;margin-top:4px">Bắt buộc có ảnh chứng từ (trừ Cash). Ngày thanh toán quyết định tháng tất toán để tính bonus.<\/div><\/div>';
+  }else h+='<div style="color:var(--success)">Đã thanh toán đủ.<\/div>';
+  box.innerHTML=h;
+};
+var _PAY_ERR={not_found:'Không tìm thấy đơn.',not_invoice:'Chỉ invoice mới ghi nhận thanh toán.',cancelled:'Đơn đã Cancelled.',bad_amount:'Số tiền không hợp lệ.',method_required:'Chọn cách thanh toán.',future_date:'Ngày thanh toán không được ở tương lai.',date_too_old:'Ngày thanh toán phải trong tháng hiện tại (liên hệ Manager nếu cần ghi lùi).',overpay:'Số tiền vượt quá số còn lại',reason_required:'Cần nhập lý do (≥3 ký tự).',already_voided:'Khoản này đã được huỷ trước đó.'};
+async function _payAfter(id,res,msg){
+  var inv=await _payRefreshInv(id);
+  var syncMsg='';
+  if(res&&res.needs_sync&&inv){var sr=await syncDepositToFinance(inv);if(!sr.ok)syncMsg=' ⚠️ Chưa đồng bộ được sang Finance/OPS ('+sr.error+') — vào Operations → Invoices bấm Sync lại.';}
+  if(window.showCrmToast)showCrmToast('✅ '+msg,(inv&&inv.payment_status||'')+(syncMsg||''),'order',syncMsg?'warn':'success');
+  await window._iePayLoad(id);
+}
+window._iePaySubmit=async function(id){
+  var btn=document.getElementById('pay-btn');if(btn&&btn.disabled)return;
+  var amt=parseFloat(document.getElementById('pay-amt').value),method=document.getElementById('pay-method').value,paidAt=document.getElementById('pay-date').value;
+  var note=document.getElementById('pay-note').value,files=Array.prototype.slice.call(document.getElementById('pay-proof').files||[]);
+  if(!(amt>0)){alert('Nhập số tiền > 0.');return;}
+  if(!method){alert('Chọn cách thanh toán.');return;}
+  if(method!=='Cash'&&!files.length){alert('Cần đính kèm ảnh chứng từ thanh toán.');return;}
+  if(btn)btn.disabled=true;
+  try{
+    var urls=[];
+    for(var k=0;k<files.length;k++){
+      var f=files[k];
+      if(!/^image\//.test(f.type)||f.size>8*1024*1024){alert('Bỏ qua "'+f.name+'" (không phải ảnh hoặc >8MB).');continue;}
+      var ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+      var nm=Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
+      var up=await sb.storage.from('payment-proofs').upload(nm,f,{upsert:true,contentType:f.type});
+      if(up.error)throw up.error;
+      urls.push(sb.storage.from('payment-proofs').getPublicUrl(nm).data.publicUrl);
+    }
+    if(method!=='Cash'&&!urls.length){alert('Không có ảnh hợp lệ — chưa ghi nhận.');if(btn)btn.disabled=false;return;}
+    var r=await sb.rpc('record_payment',{p_invoice_id:id,p_amount:amt,p_method:method,p_paid_at:paidAt||null,p_proof:urls.length?JSON.stringify(urls):null,p_note:note||null});
+    if(r.error)throw r.error;
+    var d=r.data||{};
+    if(!d.ok){alert((_PAY_ERR[d.code]||('Không ghi nhận được ('+d.code+')'))+(d.code==='overpay'?' ('+_payMoney(d.remaining)+')':''));if(btn)btn.disabled=false;return;}
+    await _payAfter(id,d,'Đã ghi nhận '+_payMoney(amt));
+  }catch(e){alert('Lỗi ghi nhận thanh toán: '+e.message);if(btn)btn.disabled=false;}
+};
+window._iePayVoid=async function(id,pid){
+  var reason=prompt('Lý do huỷ khoản thanh toán này (bắt buộc):');
+  if(reason===null)return;
+  var r=await sb.rpc('void_payment',{p_payment_id:pid,p_reason:reason});
+  if(r.error){alert('Lỗi: '+r.error.message);return;}
+  var d=r.data||{};
+  if(!d.ok){alert(_PAY_ERR[d.code]||('Không huỷ được ('+d.code+')'));return;}
+  await _payAfter(id,d,'Đã huỷ khoản thanh toán');
+};
 
 async function saveInvEdit(id){
   showLoading(true);
@@ -5626,66 +5642,31 @@ async function saveInvEdit(id){
   const oldTracking=oldInv.tracking_number||'';
   const oldOrderStatus=oldInv.order_status||'';
   const oldPaymentStatus=oldInv.payment_status||'';
-  // Chụp giá trị cũ TRƯỚC khi Object.assign(inv,update) — oldInv và inv là cùng 1 object trong INVOICES
-  const oldDepositVal=oldInv.deposit||0;
-  const oldDeposit2Val=oldInv.deposit2||0;
-  const oldBalanceDue=oldInv.balance_due;
-  const _depositInput=document.getElementById('ie-deposit');
-  const _deposit=_depositInput?(parseFloat(_depositInput.value)||0):(oldInv.deposit||0);
-  const _deposit2Input=document.getElementById('ie-deposit2');
-  let _deposit2=_deposit2Input?(parseFloat(_deposit2Input.value)||0):(oldInv.deposit2||0);
-  const _balanceRaw=parseFloat((document.getElementById('ie-balance')&&document.getElementById('ie-balance').value))||0;
-  let _balance=Math.max(0,_balanceRaw);
   const _note=(document.getElementById('ie-note')&&document.getElementById('ie-note').value)||oldInv.note||null;
-  // Auto set Paid in Full nếu balance = 0
-  var _payStatus=document.getElementById('ie-pay').value||null;
-  if(_balance===0)_payStatus='Paid in Full';
-  // Paid in Full mà deposit+deposit2 chưa đủ tổng → tự bù vào deposit2 để OPS/Finance nhận đúng số đã thu
-  var _invTotal=oldInv.total||0;
-  if(_payStatus==='Paid in Full'&&_invTotal>0&&(_deposit+_deposit2)<_invTotal-0.005){
-    _deposit2=Math.round((_invTotal-_deposit)*100)/100;
-    _balance=0;
-  }
+  // Tiền thu (deposit/balance/payment_status) do DB tự tính từ lịch sử thanh toán — ở đây chỉ chọn Cancelled hay tự động
+  var _sel=document.getElementById('ie-pay').value;
   const update={
-    payment_status:_payStatus,
     order_status:document.getElementById('ie-ord').value||null,
-    deposit2:_deposit2,
     tracking_number:document.getElementById('ie-track').value||null,
-    deposit:_deposit,
-    balance_due:_balance,
     note:_note||null
   };
-  const {error:_updErr}=await sb.from('invoices').update(update).eq('id',parseInt(id)||id);
+  if(_sel==='Cancelled')update.payment_status='Cancelled';
+  else if(oldInv.payment_status==='Cancelled')update.payment_status='Unpaid'; // bỏ Cancelled → DB tính lại theo thanh toán
+  const {data:_updRow,error:_updErr}=await sb.from('invoices').update(update).eq('id',parseInt(id)||id).select().single();
   if(_updErr){
     showLoading(false);
     alert('Lỗi lưu invoice — dữ liệu CHƯA được ghi vào DB:\n'+_updErr.message);
     return;
   }
   const inv=INVOICES.find(function(i){return i.id===id;});
-  if(inv)Object.assign(inv,update);
+  if(inv)Object.assign(inv,_updRow);
+  update.payment_status=_updRow.payment_status;
 
-  // Nếu invoice đã approved (đã tồn tại bên Finance) và deposit/deposit2/order_status
-  // vừa thay đổi → sync lại ngay để Finance cập nhật balance_due/is_settled/
-  // thang_tat_toan/order_status đúng thời điểm này (không chờ tới lần duyệt sau).
-  // QUAN TRỌNG: order_status phải nằm trong điều kiện trigger — nếu chỉ chuyển sang
-  // Cancelled mà không đổi deposit, vẫn PHẢI sync để Finance/OPS loại đơn khỏi doanh số.
-  var depositChanged=oldDepositVal!==_deposit||oldDeposit2Val!==_deposit2;
+  // Order status / Cancelled đổi trên đơn đã approved → sync lại để Finance/OPS/Vendor loại hoặc đưa lại đơn khỏi doanh số
   var orderStatusChanged=(oldOrderStatus||'')!==(update.order_status||'');
-  var payStatusChanged=(oldPaymentStatus||'')!==(update.payment_status||'')||(oldBalanceDue!=null?Number(oldBalanceDue):null)!==_balance;
-  console.log('[Sync Finance - deposit2] CHECK',{
-    invoice_no: oldInv.invoice_no,
-    approval_status: oldInv.approval_status,
-    oldDeposit: oldInv.deposit, newDeposit: _deposit,
-    oldDeposit2: oldInv.deposit2, newDeposit2: _deposit2,
-    depositChanged, orderStatusChanged, payStatusChanged,
-    willSync: oldInv.approval_status==='approved'&&(depositChanged||orderStatusChanged||payStatusChanged)
-  });
-  if(oldInv.approval_status==='approved'&&(depositChanged||orderStatusChanged||payStatusChanged)){
-    // Dùng `inv` (đã Object.assign update mới ở trên), KHÔNG dùng oldInv — nếu không
-    // order_status gửi sang Finance sẽ là giá trị CŨ (trước khi đổi sang Cancelled).
-    syncDepositToFinance(inv||oldInv,_deposit,_deposit2).catch(function(e){
-      console.warn('[Sync Finance - deposit2] error (non-blocking):',e.message);
-    });
+  var payStatusChanged=(oldPaymentStatus||'')!==(update.payment_status||'');
+  if(oldInv.approval_status==='approved'&&(orderStatusChanged||payStatusChanged)){
+    syncDepositToFinance(inv||_updRow).catch(function(e){console.warn('[Sync Finance] error (non-blocking):',e.message);});
   }
 
   var invNo=oldInv.invoice_no||'';
@@ -14450,8 +14431,9 @@ window.addEventListener('resize',function(){
     <div class="rule"><div class="rule-icon warn">!</div><div><div class="rule-title">Chờ duyệt</div><div class="rule-desc">Đơn mới ở trạng thái <b>Pending</b> và chỉ tính doanh số/KPI/thưởng khi <b>Approved</b>. Manager/Leader sẽ nhận thông báo đơn chờ duyệt; đơn chờ quá 4 giờ hệ thống tự nhắc.</div></div></div>
     <div class="rule"><div class="rule-icon ok">✓</div><div><div class="rule-title">Khi được duyệt</div><div class="rule-desc">Bạn nhận thông báo (kể cả khi đang offline). Lead Status của khách tự chuyển <b>Closedeal</b>; đơn được đồng bộ sang Finance/OPS và Maison Vendor Portal.</div></div></div>
     <div class="rule"><div class="rule-icon no">✗</div><div><div class="rule-title">Khi bị từ chối</div><div class="rule-desc">Thông báo gửi cho bạn <b>kèm lý do</b> của người duyệt. Chỉnh sửa theo lý do rồi gửi lại, hoặc lập đơn mới. Lead Status của khách không đổi.</div></div></div>
-    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Sửa đơn</div><div class="rule-desc">Sale chỉ sửa được đơn <b>chưa duyệt</b> (hoặc bị từ chối). Đơn đã duyệt: chỉ Manager/Leader sửa số tiền, khách, nhân viên phụ trách; mọi thay đổi được lưu lịch sử. Sale vẫn cập nhật được Deposit, Payment Status, Order Status theo quy trình.</div></div></div>
-    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Theo dõi đơn</div><div class="rule-desc">Tab Order hiển thị Payment Status (Deposit Paid / Paid in Full / Partially Paid / Cancelled) và Order Status (Đang sản xuất / Đã ship / Đã nhận hàng / Hoàn thành).</div></div></div>
+    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Sửa đơn</div><div class="rule-desc">Sale chỉ sửa được đơn <b>chưa duyệt</b> (hoặc bị từ chối). Đơn đã duyệt: chỉ Manager/Leader sửa số tiền, khách, nhân viên phụ trách; mọi thay đổi được lưu lịch sử. Sale vẫn ghi nhận thanh toán thêm (Lịch sử thanh toán) và cập nhật Order Status theo quy trình.</div></div></div>
+    <div class="rule"><div class="rule-icon ok">$</div><div><div class="rule-title">Thanh toán nhiều lần (Deposit 1, 2, 3…)</div><div class="rule-desc">Khi khách trả thêm: mở đơn → <b>Cập nhật</b> → mục <b>Lịch sử thanh toán</b> → nhập số tiền, cách thanh toán, ngày và đính kèm ảnh chứng từ (trừ Cash) → <b>Ghi nhận</b>. Hệ thống tự tính Đã thu / Còn lại / Payment Status (Unpaid → Deposit Paid → Partially Paid → Paid in Full) — không nhập tay. Không ghi quá số còn lại; ngày thanh toán chỉ trong tháng hiện tại (Manager/Leader ghi lùi được). <b>Tháng thanh toán đủ</b> chính là tháng tất toán để tính bonus ở OPS. Nhập nhầm: nhờ Manager/Leader bấm Huỷ kèm lý do — không xoá hẳn.</div></div></div>
+    <div class="rule"><div class="rule-icon info">→</div><div><div class="rule-title">Theo dõi đơn</div><div class="rule-desc">Tab Order hiển thị Payment Status (Unpaid / Deposit Paid / Partially Paid / Paid in Full / Cancelled — tự động theo lịch sử thanh toán) và Order Status (Đang sản xuất / Đã ship / Đã nhận hàng / Hoàn thành).</div></div></div>
   </div>
   <table class="def-table"><thead><tr><th>Trạng thái</th><th>Ý nghĩa</th></tr></thead><tbody>
     <tr><td>Pending</td><td class="val">Chờ Manager/Leader duyệt</td></tr>

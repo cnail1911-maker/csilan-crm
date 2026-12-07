@@ -1479,7 +1479,42 @@ function renderPreview(){
 }
 
 // SAVE + DOWNLOAD
+// Mỗi lần mở form có 1 mã client_key; bấm lưu 2 lần / thử lại sau lỗi mạng sẽ KHÔNG tạo thêm đơn (DB trả lại đơn đã tạo)
+window._newKey=function(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():('k'+Date.now()+Math.random().toString(36).slice(2));};
+window._clientKey=window._newKey();
+window._saving=false;
+function _setSaveButtons(disabled){
+  document.querySelectorAll('button[onclick^="saveAndDownload"]').forEach(function(b){b.disabled=disabled;b.style.opacity=disabled?'.6':'';});
+}
+function _printInvoice(invNo){
+  var origTitle=document.title;document.title=invNo;
+  var origScale=getComputedStyle(document.documentElement).getPropertyValue('--inv-scale').trim();
+  document.documentElement.style.setProperty('--inv-scale','1');
+  window.print();
+  setTimeout(function(){document.title=origTitle;if(origScale)document.documentElement.style.setProperty('--inv-scale',origScale);},1000);
+}
+function showCreatedScreen(invNo,total,deposit,status){
+  var old=document.getElementById('inv-created');if(old)old.remove();
+  var o=document.createElement('div');o.id='inv-created';
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  var bal=Math.max(0,total-deposit);
+  o.innerHTML='<div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:22px;text-align:center;font-family:inherit">'
+    +'<div style="font-size:34px">✅</div><div style="font-weight:800;font-size:17px;margin:6px 0">Đã tạo đơn '+invNo+'<\/div>'
+    +'<div style="font-size:12.5px;color:#666;margin-bottom:12px">Trạng thái: <b>Pending<\/b> — chờ Manager/Leader duyệt. Bạn sẽ nhận thông báo khi đơn được duyệt hoặc bị từ chối.<\/div>'
+    +'<div style="font-size:13px;margin-bottom:14px">Tổng '+fmt(total)+' · Deposit '+fmt(deposit)+' · Còn lại '+fmt(bal)+' · <b>'+status+'<\/b><\/div>'
+    +'<div style="display:flex;flex-direction:column;gap:8px">'
+    +'<button class="btn btn-red" id="cr-print">🖨 In / Lưu PDF<\/button>'
+    +'<button class="btn" id="cr-new">➕ Tạo đơn mới<\/button>'
+    +'<button class="btn" id="cr-home">🏠 Về CRM<\/button><\/div>'
+    +'<div style="font-size:10.5px;color:#888;margin-top:10px">Khi in: chọn "Save as PDF", bỏ tick "Headers and footers", khổ A4 Portrait.<\/div><\/div>';
+  document.body.appendChild(o);
+  document.getElementById('cr-print').onclick=function(){_printInvoice(invNo);};
+  document.getElementById('cr-new').onclick=function(){o.remove();resetForm();window._clientKey=window._newKey();};
+  document.getElementById('cr-home').onclick=function(){window.open('index.html','_self');};
+}
+
 async function saveAndDownload(action){
+  if(window._saving)return;
   // AFFILIATE: tạo customer mới từ form nhập tay trước khi validate
   if(window.isAffiliate){
     const bizName=document.getElementById('aff-cust-business').value.trim();
@@ -1511,18 +1546,34 @@ async function saveAndDownload(action){
   if(!selectedCustomer){alert('Vui lòng chọn khách hàng!');return;}
   if(items.length===0){alert('Vui lòng thêm ít nhất 1 sản phẩm!');return;}
 
-  // Validation: nếu chọn phương thức thanh toán thì Deposit phải > 0
+  // Validation deposit: số tiền + phương thức + ảnh chứng từ phải đi cùng nhau (Cash không cần ảnh)
   const paymentMethod=document.getElementById('inv-payment-method').value;
   const depositCheck=parseFloat(document.getElementById('inv-deposit').value)||0;
+  const _totalCheck=items.reduce(function(s,i){return s+i.amount;},0)+(parseFloat(document.getElementById('inv-tax').value)||0)
+    +(parseFloat(document.getElementById('inv-charge-fee')&&document.getElementById('inv-charge-fee').value)||0)-(parseFloat(document.getElementById('inv-extra-disc').value)||0);
+  if(depositCheck<0){alert('Deposit không hợp lệ.');return;}
   if(paymentMethod&&depositCheck<=0){
-    alert('Đã chọn phương thức thanh toán "'+paymentMethod+'" — vui lòng nhập số tiền Deposit!');
+    alert('Đã chọn phương thức thanh toán "'+paymentMethod+'" — vui lòng nhập số tiền Deposit (hoặc bỏ chọn phương thức nếu chưa thu tiền)!');
+    return;
+  }
+  if(depositCheck>0&&!paymentMethod){
+    alert('Có Deposit $'+depositCheck+' — vui lòng chọn phương thức thanh toán!');
+    return;
+  }
+  if(depositCheck>0&&paymentMethod!=='Cash'&&currentProofUrls.length===0){
+    alert('Có Deposit — vui lòng đính kèm ảnh chứng từ thanh toán (nút kẹp giấy cạnh phương thức)!');
+    return;
+  }
+  if(depositCheck>_totalCheck+0.005){
+    alert('Deposit ($'+depositCheck+') lớn hơn tổng đơn ($'+_totalCheck.toFixed(2)+')!');
     return;
   }
 
+  window._saving=true;_setSaveButtons(true);
   showLoading(true);
   const _loadTimeout=setTimeout(function(){
-    showLoading(false);
-    alert('Quá thời gian chờ (30s). Kiểm tra kết nối và thử lại.');
+    showLoading(false);window._saving=false;_setSaveButtons(false);
+    alert('Quá thời gian chờ (30s). Kiểm tra kết nối rồi bấm lưu lại — hệ thống sẽ không tạo đơn trùng.');
   },30000);
   try{
 
@@ -1599,7 +1650,7 @@ async function saveAndDownload(action){
     total:total,
     balance_due:balance,
     status:'sent',
-    payment_status:'Deposit Paid',
+    client_key:window._clientKey, // chống tạo trùng; payment_status do DB tự tính
     payment_method:paymentMethod||null,
     payment_proof_url:currentProofUrls.length?JSON.stringify(currentProofUrls):null,
     order_status:'Đang sản xuất',
@@ -1609,51 +1660,25 @@ async function saveAndDownload(action){
   const rpcRes=await sb.rpc('create_invoice',{p_invoice:invPayload,p_items:invItems,p_prefix:window._invPrefix});
   clearTimeout(_loadTimeout);
   if(rpcRes.error||!rpcRes.data||!rpcRes.data.ok){
-    showLoading(false);
+    showLoading(false);window._saving=false;_setSaveButtons(false);
     alert('❌ Không tạo được đơn: '+((rpcRes.error&&rpcRes.error.message)||'lỗi không xác định')+'\n\nChưa có gì được lưu — bạn có thể bấm lưu lại.');
     return;
   }
   const invNo=rpcRes.data.invoice_no;
   document.getElementById('inv-po').value=invNo;
-
   renderPreview();
-
-  // Show appropriate message
-  const successMsg=docType==='invoice'
-    ?'Đã tạo đơn '+invNo+' — chờ Admin duyệt!'
-    :'Đã tạo báo giá '+invNo+'!';
-
-  if(action==='pdf'){
-    setTimeout(async function(){
-      try{
-        // Đặt tên file cho PDF khi print (Chrome hỗ trợ qua title)
-        var origTitle=document.title;
-        document.title=invNo;
-        // Reset scale về 1 để tránh Chrome rasterize text thành ảnh
-        var origScale=getComputedStyle(document.documentElement).getPropertyValue('--inv-scale').trim();
-        document.documentElement.style.setProperty('--inv-scale','1');
-        window.print();
-        // Restore sau khi print
-        setTimeout(function(){
-          document.title=origTitle;
-          if(origScale)document.documentElement.style.setProperty('--inv-scale',origScale);
-        },1000);
-      }finally{
-        clearTimeout(_loadTimeout);
-        showLoading(false);
-        alert(successMsg+'\n\nTrong hộp thoại in:\n• Chọn "Save as PDF" để lưu file\n• Bỏ tick "Headers and footers"\n• Layout: Portrait, Paper: A4');
-      }
-    },300);
-  } else {
-    clearTimeout(_loadTimeout);
-    showLoading(false);
-    alert(successMsg);
-  }
+  clearTimeout(_loadTimeout);
+  showLoading(false);
+  window._saving=false;_setSaveButtons(false);
+  var _stat=deposit<=0?'Unpaid':(deposit>=total-0.005?'Paid in Full':'Deposit Paid');
+  showCreatedScreen(invNo,total,deposit,_stat);
+  if(action==='pdf'){setTimeout(function(){_printInvoice(invNo);},400);}
   }catch(e){
     clearTimeout(_loadTimeout);
     showLoading(false);
     console.error('[saveInvoice]',e);
-    alert('Lỗi: '+e.message);
+    window._saving=false;_setSaveButtons(false);
+    alert('Lỗi: '+e.message+'\n\nBạn có thể bấm lưu lại — hệ thống sẽ không tạo đơn trùng.');
   }
 }
 
@@ -1749,7 +1774,9 @@ async function loadInvoiceForEdit(invoiceNo){
   if(inv.location)document.getElementById('inv-location').value=inv.location;
   if(inv.requested_delivery)document.getElementById('inv-delivery').value=inv.requested_delivery;
   if(inv.tax_pct)document.getElementById('inv-tax').value=inv.tax_pct;
-  if(inv.deposit)document.getElementById('inv-deposit').value=inv.deposit;
+  (function(){var tp=(Number(inv.deposit)||0)+(Number(inv.deposit2)||0);var d=document.getElementById('inv-deposit');
+    d.value=tp||0;d.readOnly=true;d.style.background='#f3f3f3';d.title='Tổng đã thu — quản lý ở CRM → mở đơn → Lịch sử thanh toán';
+    if(!document.getElementById('inv-dep-hint'))d.insertAdjacentHTML('afterend','<div id="inv-dep-hint" style="font-size:10.5px;color:var(--gray);margin-top:3px">Tổng đã thu. Thêm/huỷ thanh toán: CRM → mở đơn → Lịch sử thanh toán.</div>');})();
   if(inv.extra_discount)document.getElementById('inv-extra-disc').value=inv.extra_discount;
   if(inv.charge_fee)document.getElementById('inv-charge-fee')&&(document.getElementById('inv-charge-fee').value=inv.charge_fee);
   if(inv.warranty_months&&document.getElementById('inv-warranty'))document.getElementById('inv-warranty').value=String(inv.warranty_months||12);
@@ -1801,6 +1828,18 @@ async function loadInvoiceForEdit(invoiceNo){
       );
   }
 
+  (function(){
+    var old=document.getElementById('inv-edit-banner');if(old)old.remove();
+    var t=document.querySelector('.sidebar-title');if(!t)return;
+    var approved=editApprovalStatus==='approved';
+    var canEdit=currentProfile&&['manager','admin','leader'].includes(currentProfile.role);
+    var msg=approved
+      ?(canEdit?'⚠️ Đơn ĐÃ DUYỆT. Mọi thay đổi sẽ được ghi lịch sử (giá trị cũ → mới, người sửa) và đồng bộ lại Finance/OPS/Maison. Khi lưu bạn phải nhập lý do sửa.'
+               :'🔒 Đơn đã duyệt — bạn chỉ xem/tải PDF. Muốn sửa số tiền, khách hoặc sản phẩm, nhờ Manager/Leader.')
+      :'ℹ️ Đơn chưa duyệt. Sau khi cập nhật, đơn quay về trạng thái Pending để Manager/Leader duyệt lại.';
+    t.insertAdjacentHTML('afterend','<div id="inv-edit-banner" style="margin:8px 12px;padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;background:'+(approved?'#FFF4E0':'#EEF4FF')+';border:1px solid '+(approved?'#F0C36D':'#B9CFFF')+';color:#333">'+msg+'</div>');
+  })();
+
   renderItems();
   calcTotals();
   renderPreview();
@@ -1844,19 +1883,20 @@ async function saveApprovedInvoice(){
   if(!selectedCustomer){alert('Vui lòng chọn khách hàng!');return;}
   if(items.length===0){alert('Vui lòng thêm ít nhất 1 sản phẩm!');return;}
   if(!editInvoiceId){alert('Lỗi: không tìm thấy ID đơn hàng!');return;}
-  const paymentMethod=document.getElementById('inv-payment-method').value;
+  var _editReason=prompt('Lý do sửa đơn đã duyệt '+(window._editInvoiceNoApproved||'')+' (bắt buộc, sẽ lưu vào lịch sử):');
+  if(_editReason===null)return;
+  _editReason=_editReason.trim();
+  if(_editReason.length<3){alert('Cần nhập lý do sửa (ít nhất 3 ký tự).');return;}
   showLoading(true);
 
   const subtotal=items.reduce(function(s,i){return s+i.amount;},0);
   const taxPct=parseFloat(document.getElementById('inv-tax').value)||0;
   const extraDisc=parseFloat(document.getElementById('inv-extra-disc').value)||0;
   const chargeFee=parseFloat(document.getElementById('inv-charge-fee')&&document.getElementById('inv-charge-fee').value)||0;
-  const deposit=parseFloat(document.getElementById('inv-deposit').value)||0;
   const total=subtotal+taxPct+(typeof chargeFee!=='undefined'?chargeFee:0)-extraDisc;
-  const balance=total-deposit;
 
   // Update invoice — GIỮ NGUYÊN approval_status:'approved'
-  const {error:invErr}=await sb.from('invoices').update({
+  const {data:freshInv,error:invErr}=await sb.from('invoices').update({
     customer_id:selectedCustomer.id,
     company_id:selectedCompany?selectedCompany.id:null,
     date:document.getElementById('inv-date').value,
@@ -1864,20 +1904,17 @@ async function saveApprovedInvoice(){
     requested_delivery:document.getElementById('inv-delivery').value,
     tax_pct:taxPct,
     charge_fee:chargeFee,
-    deposit:deposit,
     extra_discount:extraDisc,
     note:document.getElementById('inv-note').value,
     subtotal:subtotal,
     total:total,
-    balance_due:balance,
-    payment_method:paymentMethod||null,
-    payment_proof_url:currentProofUrls.length?JSON.stringify(currentProofUrls):null,
     sale_id:selectedSaleId||undefined, // Chỉ update sale_id khi có giá trị (undefined = Supabase bỏ qua field này)
     billing_month:(function(){var bm=document.getElementById('inv-billing-month');return bm&&bm.value?bm.value:null;})()
     // KHÔNG đổi approval_status — giữ 'approved'
-  }).eq('id',editInvoiceId);
+  }).eq('id',editInvoiceId).select().single();
 
   if(invErr){showLoading(false);alert('Lỗi cập nhật invoice: '+invErr.message);return;}
+  try{await sb.rpc('set_revision_reason',{p_invoice_id:editInvoiceId,p_reason:_editReason});}catch(eR){console.warn('revision reason',eR.message);}
 
   // Insert item MỚI trước, chỉ xoá item CŨ sau khi insert thành công — tránh mất
   // trắng dữ liệu nếu insert lỗi (giữ is_gift, is_shipping)
@@ -1924,6 +1961,7 @@ async function saveApprovedInvoice(){
     var billingMonthBasis=editInvoiceCreatedAt?editInvoiceCreatedAt.slice(0,7):invDate.slice(0,7);
 
     const syncPayload={
+      invoice_id:editInvoiceId,
       invoice_no:invNo,
       invoice_date:invDate,
       billing_month:(function(){var bm=document.getElementById('inv-billing-month');return bm&&bm.value?bm.value:billingMonthBasis;})()||billingMonthBasis,
@@ -1931,7 +1969,9 @@ async function saveApprovedInvoice(){
       customer_name:custName,
       sale_rep:saleRepName,
       total:total,
-      deposit:deposit,
+      deposit:freshInv?(Number(freshInv.deposit)||0):0,
+      deposit2:freshInv?(Number(freshInv.deposit2)||0):0, // tổng các lần thanh toán #2, #3… (DB tự tính)
+      settled_month:freshInv?freshInv.settled_month||null:null,
       items:items.map(function(it){
         return {
           product_id:it.product_id||null,
@@ -1994,14 +2034,10 @@ async function updateInvoice(){
     tax_pct:taxPct,
     charge_fee:chargeFee,
     warranty_months:parseInt(warrantyMonths)||12,
-    deposit:deposit,
     extra_discount:extraDisc,
     note:document.getElementById('inv-note').value,
     subtotal:subtotal,
     total:total,
-    balance_due:balance,
-    payment_method:paymentMethod||null,
-    payment_proof_url:currentProofUrls.length?JSON.stringify(currentProofUrls):null,
     approval_status:'pending'
   }).eq('id',editInvoiceId);
 
@@ -2052,7 +2088,7 @@ async function updateInvoice(){
     window.print();
     setTimeout(function(){document.title=origTitle;},1000);
     showLoading(false);
-    alert('Đã cập nhật đơn '+editInvoiceNo+' — chờ Admin duyệt lại!\n\nChọn "Save as PDF" trong hộp thoại in.');
+    alert('Đã cập nhật đơn '+editInvoiceNo+' — chờ Manager/Leader duyệt lại!\n\nChọn "Save as PDF" trong hộp thoại in.');
   },500);
 }
 
