@@ -8355,24 +8355,18 @@ function toggleAllSales(cb){
   boxes.forEach(function(b){b.checked=false;});
 }
 async function makeOpenPhoneCall(toNumber){
-  if(!toNumber){alert('Không có số điện thoại!');return;}
-  var formatted='+1'+toNumber.replace(/\D/g,'').slice(-10);
-  try{
-    await navigator.clipboard.writeText(formatted);
-  }catch(e){
-    // Fallback nếu clipboard không được phép
-    var ta=document.createElement('textarea');
-    ta.value=formatted;ta.style.position='fixed';ta.style.opacity='0';
-    document.body.appendChild(ta);ta.select();document.execCommand('copy');
-    document.body.removeChild(ta);
+  var num=_cwTel(toNumber);
+  if(!num){alert('Không có số điện thoại!');return;}
+  // Dự phòng: copy số, nếu máy chưa đặt Quo làm app gọi mặc định thì dán vào Quo
+  try{await navigator.clipboard.writeText(num);}catch(e){
+    try{var ta=document.createElement('textarea');ta.value=num;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);}catch(_){}
   }
-  window.open('openphone://');
-  // Show toast
+  var a=document.createElement('a');a.href='tel:'+num;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
   var toast=document.createElement('div');
-  toast.textContent='Đã copy '+formatted+' — OpenPhone đang mở';
-  toast.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,184,148,0.95);color:#fff;padding:10px 18px;border-radius:20px;font-size:12px;z-index:99999;pointer-events:none';
+  toast.textContent='📞 '+num+' — bấm Call trong Quo (số đã copy, nếu Quo không mở thì dán vào)';
+  toast.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);max-width:90vw;text-align:center;background:rgba(0,184,148,0.95);color:#fff;padding:10px 18px;border-radius:20px;font-size:12px;z-index:99999;pointer-events:none';
   document.body.appendChild(toast);
-  setTimeout(function(){toast.remove();},2500);
+  setTimeout(function(){toast.remove();},3500);
 }
 
 function editPhone(customerId, field, currentVal){
@@ -13551,7 +13545,14 @@ function _cwDaysLeft(dl){if(!dl)return null;var d=new Date(dl);d.setHours(0,0,0,
 function _cwFmt(v){if(!v)return '—';var d=new Date(v);if(isNaN(d))return '—';return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();}
 function _cwAgo(v){if(!v)return 'Chưa gọi';var d=Math.floor((Date.now()-new Date(v).getTime())/86400000);return d<=0?'Hôm nay':d===1?'Hôm qua':d+' ngày trước';}
 function _cwInit(c){var n=(c.business_name||c.customer_name||'?').replace(/[^A-Za-zÀ-ỹ0-9 ]/g,'').trim().split(/\s+/);return ((n[0]||'?')[0]+((n[1]||'')[0]||'')).toUpperCase();}
-function _cwTel(p){return String(p==null?'':p).replace(/[^\d+]/g,'');}
+/* Số gọi chuẩn quốc tế (US): 10 số -> +1xxxxxxxxxx; dùng cho link tel: mở Quo/OpenPhone */
+function _cwTel(p){
+  var raw=String(p==null?'':p).trim(),d=raw.replace(/\D/g,'');
+  if(!d)return '';
+  if(d.length===10)return '+1'+d;
+  if(d.length===11&&d.charAt(0)==='1')return '+'+d;
+  return (raw.charAt(0)==='+'?'+':'')+d;
+}
 function _cwPhone(c){return c.cellphone||c.cellphone_2||c.business_phone||'';}
 
 // ── Gom campaign của người đang xem ──
