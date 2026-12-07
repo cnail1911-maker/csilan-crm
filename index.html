@@ -3572,7 +3572,7 @@ window._tkBadgeInit=function(){
 };
 
 // ── Manager/Leader: Task Center ──
-var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{}},batches:null};
+var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{},to:[]},batches:null};
 window.renderTaskCenter=function(){setTimeout(tcLoad,0);return '<div class="topbar"><div class="topbar-title">Task center</div></div><div class="content"><div class="gm-tabs" id="tc-tabs"></div><div id="tc-body"></div></div>';};
 window.tcTab=function(t){_tc.tab=t;tcLoad();};
 async function tcLoad(){
@@ -3642,6 +3642,10 @@ function tcAssignBase(skipState){
   });
 }
 function tcAssignList(){var ex=_tc.as.ex||{};return tcAssignBase().filter(function(c){return !ex[c.id];});}
+function tcAsToHint(){var n=(_tc.as.to||[]).length;return n?'⚠ Khách sẽ được CHUYỂN sang '+n+' sale đã chọn (chia theo số task đang mở) và các sale này nhận thông báo + push.':'Để trống = task đi theo sale đang sở hữu khách.';}
+window.tcAsTo=function(id,on){var a=_tc.as.to=_tc.as.to||[],i=a.indexOf(id);if(on&&i<0)a.push(id);if(!on&&i>=0)a.splice(i,1);
+  var h=document.getElementById('tc-as-to-hint');if(h)h.textContent=tcAsToHint();
+  var cb=document.querySelectorAll('input[onchange^="tcAsTo"]');cb.forEach(function(x){var l=x.parentNode;l.style.borderColor=x.checked?'var(--brand2,#6c5ce7)':'var(--border)';l.style.background=x.checked?'rgba(108,92,231,.18)':'transparent';});};
 window.tcAs=function(k,v){_tc.as[k]=v;_tc.as.ex={};tcLoad();};
 window.tcAsToggle=function(id,on){var ex=_tc.as.ex=_tc.as.ex||{};if(on)delete ex[id];else ex[id]=1;tcAsRefresh();};
 window.tcAsAll=function(on){var ex=_tc.as.ex={};if(!on)tcAssignBase().forEach(function(c){ex[c.id]=1;});tcAsRefresh(true);};
@@ -3677,6 +3681,9 @@ function tcAssignHtml(){
    +'<label>Not contacted for at least<select onchange="tcAs(\'days\',this.value)">'+sel('',A.days,'Any')+[3,7,14,30,60,90].map(function(d){return sel(String(d),A.days,d+' days');}).join('')+'</select></label>'
    +'<label>State<select onchange="tcAs(\'state\',this.value)">'+sel('',A.state,'All states'+(A.from?' ('+Object.keys(cnt).reduce(function(a,k){return a+cnt[k];},0)+')':''))+states.map(function(k){return sel(k,A.state,_cwEsc(k)+' ('+cnt[k]+')');}).join('')+'</select></label>'
    +'<label>…or paste customer codes (KH0000123, …)<textarea rows="2" onchange="tcAs(\'list\',this.value)">'+_cwEsc(A.list)+'</textarea></label>'
+   +'<div style="font-size:12px;color:var(--text2)">Giao cho (sale nhận task)<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">'
+   +sales.map(function(p){var on=(A.to||[]).indexOf(p.id)>=0;return '<label style="display:flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid '+(on?'var(--brand2,#6c5ce7)':'var(--border)')+';border-radius:20px;cursor:pointer;font-size:12px;background:'+(on?'rgba(108,92,231,.18)':'transparent')+'"><input type="checkbox" value="'+p.id+'" '+(on?'checked':'')+' onchange="tcAsTo(this.value,this.checked)"> '+_cwEsc(p.full_name||'')+'</label>';}).join('')
+   +'</div><div id="tc-as-to-hint" style="font-size:11px;color:var(--text3);margin-top:5px">'+tcAsToHint()+'</div></div>'
    +'<label>Task title<input id="tc-title" value="'+_cwEsc(A.title)+'" placeholder="e.g. Call back October Furniture leads" onchange="_tc.as.title=this.value" style="height:38px"></label>'
    +'<label>Priority<select onchange="_tc.as.prio=this.value">'+sel('must',A.prio,'Required (counts toward completion)')+sel('should',A.prio,'Should (does not count)')+'</select></label>'
    +'<label>Due shift (empty = this shift)<input type="date" value="'+_cwEsc(A.due)+'" onchange="_tc.as.due=this.value" style="height:38px"></label></div>'
@@ -3693,14 +3700,17 @@ function tcAssignHtml(){
 window.tcAssignRun=async function(){
   var A=_tc.as,list=tcAssignList(),title=(document.getElementById('tc-title')||{}).value||A.title;A.title=title;
   if(!list.length)return;if(String(title).trim().length<3){alert('Enter a task title.');return;}
-  if(!confirm('Create '+list.length+' tasks titled "'+title+'"?'))return;
-  showLoading(true);var batch=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():null,made=0,dup=0,noo=0,err=null,ids=list.map(function(c){return c.id;});
+  var to=(A.to||[]).slice();
+  if(!confirm(to.length?('Giao '+list.length+' task "'+title+'" cho '+to.length+' sale?\nKhách sẽ được chuyển sang các sale này (chia theo số task đang mở).'):('Create '+list.length+' tasks titled "'+title+'"?')))return;
+  showLoading(true);var moved=0,batch=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():null,made=0,dup=0,noo=0,err=null,ids=list.map(function(c){return c.id;});
   for(var i=0;i<ids.length;i+=300){
     var args={p_customer_ids:ids.slice(i,i+300),p_priority:A.prio,p_due:A.due||null,p_title:title};if(batch)args.p_batch=batch;
-    var r=await sb.rpc('task_assign',args);if(r.error){err=r.error.message;break;}made+=r.data.created;dup+=r.data.duplicate;noo+=r.data.no_owner;
+    if(to.length){args.p_sales=to;if(!batch)args.p_batch=crypto.randomUUID?crypto.randomUUID():null;}
+    var r=await sb.rpc(to.length?'task_assign_to':'task_assign',args);if(r.error){err=r.error.message+(/task_assign_to/.test(r.error.message)?' — chạy task-assign-to.sql trước':'');break;}made+=r.data.created;dup+=r.data.duplicate;noo+=r.data.no_owner;moved+=(r.data.moved||0);
   }
-  showLoading(false);window._qc={};tcLoad();
-  alert(err?('Stopped: '+err+'\nCreated so far: '+made):('Created '+made+' tasks'+(dup?' · '+dup+' duplicates skipped':'')+(noo?' · '+noo+' without owner':'')+'.'));
+  if(moved&&window._campRefetch)try{await window._campRefetch(ids);}catch(e){}
+  showLoading(false);window._qc={};_tc.as.ex={};tcLoad();
+  alert(err?('Stopped: '+err+'\nCreated so far: '+made):('Created '+made+' tasks'+(dup?' · '+dup+' duplicates skipped':'')+(noo?' · '+noo+' without owner':'')+(moved?' · '+moved+' khách đã chuyển sale · đã gửi thông báo':'')+'.'));
 };
 window.tcBatchCancel=async function(k){
   var ids=(_tc.batches||[]).filter(function(t){return (t.batch_id||'x')===k&&(t.status==='open'||t.status==='review');}).map(function(t){return t.id;});
