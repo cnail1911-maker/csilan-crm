@@ -2136,6 +2136,79 @@ body.ticker-on .app{margin-top:32px}
 <script>
 const {createClient}=supabase;
 const sb=createClient(SUPABASE_URL,SUPABASE_ANON);
+
+// ===== Giờ server: chống chỉnh đồng hồ máy =====
+(function(){
+  var RD=Date,O=0;
+  window.Date=new Proxy(RD,{
+    construct:function(t,a,nt){return a.length?Reflect.construct(t,a,nt):new t(t.now()+O);},
+    get:function(t,k){return k==='now'?function(){return t.now()+O;}:Reflect.get(t,k,t);},
+    apply:function(t){return new t(t.now()+O).toString();}
+  });
+  window._clockBanner=function(sk){
+    var el=document.getElementById('clock-skew-bar');
+    if(Math.abs(sk)<120){if(el)el.remove();return;}
+    if(!document.body)return;
+    if(!el){el=document.createElement('div');el.id='clock-skew-bar';el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100000;background:#c0392b;color:#fff;font-size:12px;padding:6px 12px;text-align:center;font-weight:600';document.body.appendChild(el);}
+    el.textContent='⚠ Your computer clock is off by '+Math.round(Math.abs(sk)/60)+' min — the system uses server time. Please fix your clock. / Đồng hồ máy lệch '+Math.round(Math.abs(sk)/60)+' phút, hệ thống đang dùng giờ server.';
+  };
+  window._clockSync=async function(){
+    try{
+      var t0=RD.now(),r=await sb.rpc('server_now'),t1=RD.now();
+      if(r.error||r.data==null||!isFinite(Number(r.data)))return;
+      O=Number(r.data)-Math.round((t0+t1)/2);
+      var sk=Math.round(O/1000);window._clockSkew=sk;window._clockBanner(sk);
+      if(Math.abs(sk)>=120&&window.currentUser)sb.rpc('clock_skew_report',{p_skew_sec:sk}).then(function(){},function(){});
+    }catch(e){}
+  };
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)window._clockSync();});
+  setInterval(function(){window._clockSync();},300000);
+  window._clockSync();
+})();
+// Hiển thị giờ cố định theo giờ Việt Nam (không phụ thuộc múi giờ máy)
+function _vnDT(v,timeFirst){
+  if(!v)return '—';
+  if(typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v))return v.slice(8,10)+'/'+v.slice(5,7);
+  var d=new Date(v);if(isNaN(d))return '—';
+  var x=new Date(d.getTime()+7*3600000),p=function(n){return ('0'+n).slice(-2);};
+  var dm=p(x.getUTCDate())+'/'+p(x.getUTCMonth()+1),hm=p(x.getUTCHours())+':'+p(x.getUTCMinutes());
+  return timeFirst?hm+' '+dm:dm+' '+hm;
+}
+// Lịch hẹn: giờ nhập theo múi giờ của khách (theo bang), lưu thành mốc UTC
+function apptTz(state){return (typeof STATE_TZ!=='undefined'&&STATE_TZ[state])||'America/New_York';}
+function _tzOff(ms,tz){
+  var f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ms)),o={};
+  f.forEach(function(q){o[q.type]=q.value;});
+  return Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute,+o.second)-Math.floor(ms/1000)*1000;
+}
+function zonedToUtcIso(ds,hm,tz){
+  var a=ds.split('-'),b=hm.split(':'),wall=Date.UTC(+a[0],+a[1]-1,+a[2],+b[0],+b[1]),g=wall-_tzOff(wall,tz);
+  g=wall-_tzOff(g,tz);
+  return new Date(g).toISOString();
+}
+function zonedHM(iso,tz){
+  return new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
+}
+function zonedDM(iso,tz){
+  return new Intl.DateTimeFormat('en-GB',{timeZone:tz,day:'2-digit',month:'2-digit'}).format(new Date(iso));
+}
+function apptTzAbbr(iso,tz){
+  try{var m=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'short'}).formatToParts(new Date(iso)).filter(function(q){return q.type==='timeZoneName';})[0];return m?m.value:tz;}catch(e){return tz;}
+}
+function apptHint(){
+  var el=document.getElementById('d-appt-hint');if(!el)return;
+  var d=document.getElementById('d-timeline'),t=document.getElementById('d-timeline-time'),st=document.getElementById('d-state');
+  var tz=apptTz(st&&st.value);
+  if(!d||!d.value||!t||!t.value){el.textContent='Giờ hẹn theo múi giờ của khách ('+(st&&st.value?st.value:'chưa chọn bang → mặc định New York')+').';return;}
+  var iso=zonedToUtcIso(d.value,t.value,tz);
+  el.textContent='Giờ khách ('+apptTzAbbr(iso,tz)+') = '+_vnDT(iso,true)+' giờ VN';
+}
+function apptShort(c){
+  if(!c||!c.timeline_follow)return '—';
+  if(!c.appt_at)return _vnDT(c.timeline_follow);
+  var tz=c.appt_tz||apptTz(c.state);
+  return zonedDM(c.appt_at,tz)+' '+zonedHM(c.appt_at,tz)+' ('+apptTzAbbr(c.appt_at,tz)+')';
+}
 // Token đăng nhập cho edge function đồng bộ (Finance/Maison) — không dùng anon key công khai nữa
 window._tok='';
 try{sb.auth.getSession().then(function(r){window._tok=(r&&r.data&&r.data.session&&r.data.session.access_token)||'';});}catch(e){}
@@ -2195,8 +2268,8 @@ function selOpts(arr,val,empty){
   arr.forEach(function(o){r+='<option'+(normVal===o?' selected':'')+'>'+o+'</option>';});
   return r;
 }
-function fmtDate(d){return d?new Date(d).toLocaleDateString('vi-VN'):'—';}
-function fmtDateTime(d){return d?new Date(d).toLocaleString('vi-VN'):'—';}
+function fmtDate(d){return d?new Date(d).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—';}
+function fmtDateTime(d){return d?new Date(d).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—';}
 function daysLeft(dl){if(!dl)return null;return Math.ceil((new Date(dl)-new Date())/864e5);}
 function dlBadge(dl){
   if(!dl)return '<span style="font-size:10px;color:var(--text3)">No deadline<\/span>';
@@ -2822,7 +2895,7 @@ function gmHistHtml(rows,showUser){
     if(h.action==='jackpot')res='<b>'+gmEsc(h.prize_label||'Jackpot')+'</b><div class="gm-sub">'+gmEsc(h.note||'')+'</div>';
     if(h.prize_label&&h.action==='bid')res='<b>'+gmEsc(h.prize_label)+'</b> · '+h.amount+' điểm';
     if(h.prize_label&&h.action==='win')res+=' · '+h.amount+' điểm';
-    return '<tr><td style="white-space:nowrap">'+new Date(h.created_at).toLocaleString('vi-VN')+'</td>'+(showUser?'<td>'+gmEsc(h.user_name||'—')+'</td>':'')+'<td>'+gmEsc(h.game_title||'—')+'</td><td><i class="ti '+A[1]+'"></i> '+A[0]+'</td><td>'+res+'</td></tr>';
+    return '<tr><td style="white-space:nowrap">'+new Date(h.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td>'+(showUser?'<td>'+gmEsc(h.user_name||'—')+'</td>':'')+'<td>'+gmEsc(h.game_title||'—')+'</td><td><i class="ti '+A[1]+'"></i> '+A[0]+'</td><td>'+res+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 }
 function gmFilterHist(){var q=(_gm.mfilter||'').toLowerCase();return (_gm.mhist||[]).filter(function(h){return !q||((h.user_name||'')+' '+(h.game_title||'')+' '+(h.prize_label||'')).toLowerCase().indexOf(q)>=0;});}
@@ -3036,7 +3109,7 @@ var _oc={tab:'report',reports:null,sel:null,recon:null,audit:null,aT:'all',aO:'a
 function ocEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function ocMoney(n){return '$'+Math.round(Number(n)||0).toLocaleString('en-US');}
 function ocName(id){var p=(window.PROFILES||[]).filter(function(x){return x.id===id;})[0];return p?(p.nickname||p.full_name):(id?'—':'Hệ thống');}
-function ocWhen(t){var d=new Date(t);return d.toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function ocWhen(t){var d=new Date(t);return d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
 async function ocRun(task){
   var ses=await sb.auth.getSession();var tok=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
   var r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/daily-ops',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(tok||SUPABASE_ANON),'apikey':SUPABASE_ANON},body:JSON.stringify({task:task})});
@@ -3467,7 +3540,7 @@ function tkAdd(d,n){var x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n
 function tkCust(id){return CUSTOMERS.find(function(c){return c.id===id;})||null;}
 function tkName(t){var c=tkCust(t.customer_id);return c?(c.business_name||c.customer_name||('#'+t.customer_id)):('Customer #'+t.customer_id);}
 function tkSale(id){var p=PROFILES.find(function(x){return x.id===id;});return p?(p.full_name||p.nickname||'?'):'?';}
-function tkDT(v){if(!v)return '—';var d=new Date(v);if(isNaN(d))return '—';return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function tkDT(v){return _vnDT(v);}
 function tkSub(t){
   var d=t.detail||{},c=tkCust(t.customer_id),who=c&&c.customer_name&&c.business_name?c.customer_name+' · ':'';
   var s=t.type==='callback'?'Appointment '+tkDT(d.tf):t.type==='deadline'?'Deadline '+(d.deadline||''):t.type==='quote'?(d.invoice_no||'Quote')+(d.total?' · $'+Math.round(d.total).toLocaleString('en-US'):''):t.type==='cold'?'Potential '+(d.potential||''):(t.title||'Assigned task');
@@ -4176,6 +4249,7 @@ async function initApp(user){
   },30000);
   try{
   currentUser=user;window.currentUser=user;
+  if(window._clockSync)window._clockSync();
   const {data:profile}=await sb.from('profiles').select('*').eq('id',user.id).single();
   // Ghi login log với IP + location (best-effort)
   try{
@@ -5418,7 +5492,7 @@ window._syncInvoiceToFinance=async function(inv,empCode){
   }
 };
 
-function _fmtDT(v){try{var d=new Date(v);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' '+('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}catch(e){return '';}}
+function _fmtDT(v){try{return _vnDT(v,true);}catch(e){return '';}}
 
 // ── DUYỆT: toàn bộ logic nằm trong hàm DB approve_invoice (khoá dòng) → 2 người duyệt cùng lúc chỉ 1 người thành công ──
 async function approveInvoice(id,status,opts){
@@ -10889,7 +10963,8 @@ function _renderDetailShell(modal,c,isManager,logs){
 
   // ROW 7: Deadline | Ngày hẹn | Trạng thái data
   var deadlineInp='<input type="date" id="d-deadline" value="'+(c.assigned_deadline||'')+'" style="height:34px">';
-  var timelineInp='<input type="date" id="d-timeline" value="'+(c.timeline_follow||'')+'" style="height:34px" onchange="if(this.value){var ss=document.getElementById(\'d-substatus\');if(ss&&ss.value!==\'Appointment Set\'){ss.value=\'Appointment Set\';var r=document.getElementById(\'d-timeline-req\');if(r)r.style.display=\'inline\';}}">';
+  var _apTz=apptTz(c.state),_apT=c.appt_at?zonedHM(c.appt_at,c.appt_tz||_apTz):'';
+  var timelineInp='<div style="display:flex;gap:6px"><input type="date" id="d-timeline" value="'+(c.timeline_follow||'')+'" style="height:34px;flex:1;min-width:0" onchange="if(this.value){var ss=document.getElementById(\'d-substatus\');if(ss&&ss.value!==\'Appointment Set\'){ss.value=\'Appointment Set\';var r=document.getElementById(\'d-timeline-req\');if(r)r.style.display=\'inline\';}}apptHint()"><input type="time" id="d-timeline-time" value="'+_apT+'" style="height:34px;width:104px" onchange="apptHint()"><\/div><div id="d-appt-hint" style="font-size:10px;color:var(--text3);margin-top:3px">'+(c.appt_at?('Giờ khách ('+apptTzAbbr(c.appt_at,c.appt_tz||_apTz)+') = '+_vnDT(c.appt_at,true)+' giờ VN'):'Giờ hẹn theo múi giờ của khách ('+(c.state||'mặc định New York')+').')+'<\/div>';
   var tlReq='<span id="d-timeline-req" style="color:var(--danger);display:'+(c.sub_status==='Appointment Set'?'inline':'none')+'">*<\/span>';
   var dataStatus='<div style="padding:8px 10px;font-size:12px;color:'+(c.potential?'var(--accent2)':'var(--text3)')+';background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;height:34px;display:flex;align-items:center">'+(c.potential?'Giữ lại (Potential)':'Thu hồi khi hết deadline')+'<\/div>';
   html+=row('1fr 1fr 1fr',
@@ -10983,6 +11058,7 @@ function _renderDetailShell(modal,c,isManager,logs){
   // Update khi State dropdown thay đổi
   var stEl2=document.getElementById('d-state');
   if(stEl2)stEl2.addEventListener('change',_updateClock);
+  if(stEl2)stEl2.addEventListener('change',function(){if(window.apptHint)apptHint();});
 }
 
 // Update DOM trực tiếp sau khi lưu — không re-render toàn bộ modal
@@ -11114,6 +11190,10 @@ async function saveDetail(customerId){
   const deadline=document.getElementById('d-deadline')&&document.getElementById('d-deadline').value;
   const subStatus=document.getElementById('d-substatus')&&document.getElementById('d-substatus').value;
   const timeline=document.getElementById('d-timeline')&&document.getElementById('d-timeline').value;
+  const timeTxt=document.getElementById('d-timeline-time')&&document.getElementById('d-timeline-time').value;
+  const _origCust=CUSTOMERS.find(function(x){return x.id===customerId;})||{};
+  const _stateNow=(document.getElementById('d-state')&&document.getElementById('d-state').value)||_origCust.state||'';
+  const _apTzSave=apptTz(_stateNow);
   const statusVal=document.getElementById('d-status')&&document.getElementById('d-status').value;
   const leadStatus=document.getElementById('d-leadstatus')&&document.getElementById('d-leadstatus').value;
   // Rule: Completed yêu cầu Lead Status + Reason + >= 3 lần tương tác
@@ -11137,6 +11217,12 @@ async function saveDetail(customerId){
       alert('⛔ Bắt buộc có ít nhất 3 lần tương tác trước khi đóng Completed!\nHiện có: '+(logCount||0)+' lần.');
       return;
     }
+  }
+  if(subStatus==='Appointment Set'&&timeline&&!timeTxt&&timeline!==_origCust.timeline_follow){
+    showLoading(false);
+    alert('⛔ Hãy chọn giờ hẹn (giờ của khách) bên cạnh Ngày hẹn.');
+    document.getElementById('d-timeline-time')&&document.getElementById('d-timeline-time').focus();
+    return;
   }
   // Validate: Appointment Set bắt buộc có timeline_follow
   if(subStatus==='Appointment Set'&&!timeline){
@@ -11192,6 +11278,7 @@ async function saveDetail(customerId){
     customer_name_2:document.getElementById('d-name2')&&document.getElementById('d-name2').value.trim()||null,
     assigned_deadline:deadline||null,
     timeline_follow:timeline||null,
+    ...((timeline&&timeTxt)?{appt_at:zonedToUtcIso(timeline,timeTxt,_apTzSave),appt_tz:_apTzSave}:(_origCust.appt_at?{appt_at:null,appt_tz:null}:{})),
     ...(timeline&&!subStatus?{sub_status:'Appointment Set'}:{}),
   };
   // Chỉ thêm phone vào update nếu có input element tồn tại (editPhone modal)
@@ -13099,7 +13186,7 @@ function addD(d,n){var x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n)
 function prevWk(d){do{d=addD(d,-1);}while(!isWk(d));return d;}
 function monOf(d){var w=new Date(d+'T12:00:00Z').getUTCDay();return addD(d,-((w+6)%7));}
 function money(n){return '$'+Math.round(n||0).toLocaleString('en-US');}
-function fmtDT(v){var d=new Date(v);if(isNaN(d))return '—';return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function fmtDT(v){return _vnDT(v);}
 function dayLbl(d){var n=['CN','T2','T3','T4','T5','T6','T7'];var x=new Date(d+'T12:00:00Z');return n[x.getUTCDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);}
 var S={tab:'plan',ids:null,key:'',t:0,data:null,list:null,lists:{}};
 window._sbS=S;
@@ -13138,10 +13225,10 @@ function buildPlan(){
   var B={overdue:[],today:[],tomorrow:[],deadline:[],cold:[]},sc={},why={};
   function add(c,s,w){if(!sc[c.id]||sc[c.id]<s)sc[c.id]=s;(why[c.id]=why[c.id]||[]).push(w);}
   cs.forEach(function(c){
-    if(_cwAppt(c)){var tf=new Date(c.timeline_follow).getTime();
+    if(_cwAppt(c)){var tf=new Date(c.appt_at||c.timeline_follow).getTime();
       if(tf<now){B.overdue.push(c);var dd=Math.max(0,Math.floor((now-tf)/DAY));add(c,100+Math.min(dd,30),'Trễ hẹn '+(dd?dd+'d':'hôm nay'));}
-      else if(tf<en){B.today.push(c);add(c,90-Math.min(10,(tf-now)/3600000/2),'Hẹn '+fmtDT(tf));}
-      else if(tf<en2){B.tomorrow.push(c);add(c,40,'Hẹn mai '+fmtDT(tf));}
+      else if(tf<en){B.today.push(c);add(c,90-Math.min(10,(tf-now)/3600000/2),'Hẹn '+(c.appt_at?fmtDT(tf):fmtDT(c.timeline_follow)));}
+      else if(tf<en2){B.tomorrow.push(c);add(c,40,'Hẹn mai '+(c.appt_at?fmtDT(tf):fmtDT(c.timeline_follow)));}
     }
     var dl=_cwDaysLeft(c.assigned_deadline);
     if(dl!==null&&dl>=0&&dl<=3){B.deadline.push(c);add(c,dl<=1?85:70,'Deadline '+(dl===0?'hôm nay':dl+'d'));}
@@ -13177,7 +13264,7 @@ function planHtml(){
    +'</div><div id="sb-list"></div>';
   var steps=[];
   if(B.overdue.length)steps.push('<li><b>Đầu ca:</b> gọi '+B.overdue.length+' khách trễ hẹn (ưu tiên trễ lâu nhất).</li>');
-  if(B.today.length)steps.push('<li><b>Đúng giờ hẹn:</b> '+B.today.length+' cuộc hẹn trong ca'+(B.today[0]?' (sớm nhất '+fmtDT(B.today[0].timeline_follow)+')':'')+'.</li>');
+  if(B.today.length)steps.push('<li><b>Đúng giờ hẹn:</b> '+B.today.length+' cuộc hẹn trong ca'+(B.today[0]?' (sớm nhất '+fmtDT(B.today[0].appt_at||B.today[0].timeline_follow)+')':'')+'.</li>');
   if(B.deadline.length)steps.push('<li><b>Cứu deadline:</b> '+B.deadline.length+' khách sắp bị thu hồi — gọi hoặc cập nhật kết quả.</li>');
   if(P.pend.length)steps.push('<li><b>Chốt đơn:</b> theo dõi '+P.pend.length+' báo giá chưa duyệt.</li>');
   if(B.cold.length)steps.push('<li><b>Làm nóng lại:</b> '+Math.min(B.cold.length,10)+' potential lâu chưa gọi.</li>');
@@ -13917,7 +14004,7 @@ function _cwDrawQueue(){
     return '<button type="button" class="tele-row'+(c.id===_cw.cust?' on':'')+'" onclick="_cwSelect('+c.id+')">'
       +'<span class="tele-av">'+_cwEsc(_cwInit(c))+'<\/span>'
       +'<span class="tele-main"><b>'+_cwEsc(c.business_name||c.customer_name||'(chưa có tên)')+'<\/b><small>'+_cwEsc([c.customer_name,[c.city,c.state].filter(Boolean).join(', '),sale].filter(Boolean).join(' · '))+'<\/small><\/span>'
-      +'<span class="tele-meta">'+(ap?'<span class="badge '+(due?'b-lost':'b-followup')+'">Hẹn '+_cwFmt(c.timeline_follow).slice(0,5)+'<\/span>':'')+(c.potential?_potChip(c.potential):sBadge(c.status))+'<\/span>'
+      +'<span class="tele-meta">'+(ap?'<span class="badge '+(due?'b-lost':'b-followup')+'">Hẹn '+(c.appt_at?apptShort(c):_cwFmt(c.timeline_follow).slice(0,5))+'<\/span>':'')+(c.potential?_potChip(c.potential):sBadge(c.status))+'<\/span>'
       +'<span class="tele-when">'+_cwAgo(c.last_contacted)+'<\/span><\/button>';
   }).join('')+(list.length>shown.length?'<div style="padding:10px;text-align:center"><button class="btn" onclick="_cw.pg=(_cw.pg||1)+1;_cwDrawQueue()">Xem thêm '+(list.length-shown.length)+' khách<\/button><\/div>':'')
   :'<div class="empty-state"><i class="ti ti-phone-off"><\/i>Không có khách trong mục này<\/div>';
@@ -13946,7 +14033,7 @@ function _cwDetail(){
     +'<div class="tele-phone tele-phone2"><b>'+_cwEsc(c.business_phone||'—')+'<\/b>'+(_cwTel(c.business_phone)?'<a class="tele-call sm" href="tel:'+_cwEsc(_cwTel(c.business_phone))+'" title="Gọi Business phone"><i class="ti ti-phone"><\/i><\/a>':'')+'<\/div>'
     +'<div class="tele-facts"><div><span>Status<\/span>'+sBadge(c.status)+'<\/div><div><span>Potential<\/span>'+_potChip(c.potential)+'<\/div>'
     +'<div><span>Lead<\/span>'+(c.lead_status?lBadge(c.lead_status):'—')+'<\/div><div><span>Sub status<\/span><b>'+_cwEsc(c.sub_status||'—')+'<\/b><\/div>'
-    +'<div><span>Ngày hẹn<\/span><b>'+_cwFmt(c.timeline_follow)+'<\/b><\/div><div><span>Hết hạn<\/span><b>'+_cwFmt(c.assigned_deadline)+'<\/b><\/div>'
+    +'<div><span>Ngày hẹn<\/span><b>'+(c.appt_at?_cwEsc(apptShort(c))+'<br><small>'+_vnDT(c.appt_at,true)+' VN<\/small>':_cwFmt(c.timeline_follow))+'<\/b><\/div><div><span>Hết hạn<\/span><b>'+_cwFmt(c.assigned_deadline)+'<\/b><\/div>'
     +'<div style="grid-column:1/-1"><span>Liên hệ gần nhất<\/span><b>'+_cwAgo(c.last_contacted)+'<\/b><\/div><\/div>'
     +'<button class="btn btn-primary tele-open" onclick="_cwOpenDetail('+c.id+')"><i class="ti ti-edit"><\/i> Ghi chú &amp; cập nhật kết quả<\/button><\/div>'
     +'<div class="panel" style="margin-top:12px"><div class="panel-header"><h2>Ghi chú gần đây<\/h2><\/div><div id="cw-notes" style="padding:6px 16px 12px"><div style="color:var(--text3);padding:8px 0">Đang tải…<\/div><\/div><\/div>';
