@@ -278,7 +278,7 @@ body::before {
     <div class="mode-card active" data-mode="random" onclick="selectMode(this,'random')">
       <div class="mode-card-icon">🎲</div>
       <div class="mode-card-title">Random tổng hợp</div>
-      <div class="mode-card-desc">20 câu ngẫu nhiên từ toàn bộ 100 câu hỏi</div>
+      <div class="mode-card-desc">20 câu ngẫu nhiên từ toàn bộ ngân hàng câu hỏi</div>
       <div class="mode-card-badge">20 câu</div>
     </div>
     <div class="mode-card" data-mode="1" onclick="selectMode(this,'1')">
@@ -289,12 +289,12 @@ body::before {
     <div class="mode-card" data-mode="2" onclick="selectMode(this,'2')">
       <div class="mode-card-icon">📋</div>
       <div class="mode-card-title">Đề 2 — Campaign</div>
-      <div class="mode-card-desc">Nhận data, phân bổ, deadline, Active Pool</div>
+      <div class="mode-card-desc">Data campaign mình nhận, deadline, Active Pool</div>
     </div>
     <div class="mode-card" data-mode="3" onclick="selectMode(this,'3')">
       <div class="mode-card-icon">🧾</div>
       <div class="mode-card-title">Đề 3 — Invoice & Order</div>
-      <div class="mode-card-desc">Tạo invoice, quy trình duyệt, Closedeal</div>
+      <div class="mode-card-desc">Tạo invoice, mã BG→INV, duyệt/từ chối, Closedeal</div>
     </div>
     <div class="mode-card" data-mode="4" onclick="selectMode(this,'4')">
       <div class="mode-card-icon">📞</div>
@@ -304,12 +304,17 @@ body::before {
     <div class="mode-card" data-mode="5" onclick="selectMode(this,'5')">
       <div class="mode-card-icon">⭐</div>
       <div class="mode-card-title">Đề 5 — Potential</div>
-      <div class="mode-card-desc">Mark Potential, thu hồi, chính sách data</div>
+      <div class="mode-card-desc">Mark Potential, giữ data, Active Pool</div>
     </div>
     <div class="mode-card" data-mode="6" onclick="selectMode(this,'6')">
       <div class="mode-card-icon">🎯</div>
       <div class="mode-card-title">Đề 6 — Tình huống</div>
       <div class="mode-card-desc">Xử lý tình huống thực tế tổng hợp</div>
+    </div>
+    <div class="mode-card" data-mode="7" onclick="selectMode(this,'7')">
+      <div class="mode-card-icon">✅</div>
+      <div class="mode-card-title">Đề 7 — Tasks & Quy định</div>
+      <div class="mode-card-desc">Task mỗi ca, quy định chung công ty</div>
     </div>
   </div>
   <button class="btn-start" onclick="startQuiz()">Bắt đầu làm bài →</button>
@@ -378,41 +383,26 @@ const QUESTIONS = [
 {topic:1,q:"Tab Campaign của Sale hiển thị gì?",opts:["A. Tất cả campaign từ trước đến nay","B. Campaign còn hiệu lực (deadline chưa qua)","C. Campaign đã hết hạn","D. Chỉ campaign do Manager tạo tháng này"],ans:1,explain:"Sale chỉ thấy campaign còn trong deadline. Campaign hết hạn tự ẩn khỏi view của Sale."},
 {topic:1,q:"KH tự thêm nhưng chưa mark Potential hiển thị ở tab nào?",opts:["A. Tab Tiềm năng","B. Tab Campaign","C. Tab Khách hàng","D. Không hiển thị ở tab nào"],ans:2,explain:"KH tự thêm (created by sale) luôn hiển thị trong Tab Khách hàng dù có Potential hay không."},
 {topic:1,q:"Tab Pipeline dùng để làm gì?",opts:["A. Xem danh sách invoice chờ duyệt","B. Theo dõi hành trình KH qua các giai đoạn","C. Xem KH đã Closedeal","D. Quản lý campaign"],ans:1,explain:"Tab Pipeline cho thấy tổng quan KH đang ở giai đoạn nào trong hành trình bán hàng."},
-{topic:1,q:"Khi Manager thu hồi KH từ Sale, điều gì xảy ra với Potential của KH đó?",opts:["A. Giữ nguyên","B. Tự động reset về rỗng","C. Chuyển sang Manager","D. Chờ Manager quyết định"],ans:1,explain:"Khi Manager thu hồi do không follow (>30 ngày), Potential bị reset về rỗng để Sale mới tiếp cận fresh, tránh bias từ lịch sử cũ."},
 {topic:1,q:"Trường Description dùng để làm gì?",opts:["A. Ghi chú kết quả từng cuộc gọi","B. Cập nhật thông tin quan trọng: số lượng, màu sắc, vấn đề KH quan tâm","C. Ghi lịch hẹn với KH","D. Log thời gian gọi điện"],ans:1,explain:"Description là nơi cập nhật thông tin quan trọng về nhu cầu KH như số lượng ghế, màu sắc, loại sản phẩm quan tâm."},
 {topic:1,q:"Call log bắt buộc phải có gì khi ghi nhận?",opts:["A. Chỉ cần ghi ngày giờ","B. Phải chọn kết quả gọi tương ứng (ghi chú khi cần)","C. Phải điền đầy đủ nội dung cuộc trò chuyện","D. Không bắt buộc, chỉ khuyến khích"],ans:1,explain:"Call log bắt buộc chọn kết quả gọi (No Answer, Contacting, Qualified...). Ghi chú thêm khi cần thiết để ghi nhận lịch sử làm việc."},
-{topic:1,q:"Tab Chờ duyệt dùng để làm gì?",opts:["A. KH mới chờ assign","B. Invoice/KH mới tạo chờ Manager duyệt","C. Campaign chờ bắt đầu","D. Báo cáo KPI chưa cập nhật"],ans:1,explain:"Tab Chờ duyệt hiển thị invoice và KH mới tạo đang chờ Manager xem xét và duyệt."},
 {topic:1,q:"Khi Manager assign trực tiếp KH cho Sale (không qua campaign), KH nằm ở tab nào của Sale?",opts:["A. Tab Campaign","B. Tab Tiềm năng","C. Tab Khách hàng","D. Tab Pipeline"],ans:2,explain:"KH direct assign từ Manager (campaign_name='__direct__') hiển thị trong Tab Khách hàng của Sale, Potential được giữ nguyên."},
 {topic:1,q:"Active Pool là gì?",opts:["A. Danh sách KH VIP của Manager","B. KH có Potential không bị expire, luôn được giữ lại","C. KH đang trong campaign tháng này","D. KH đã mua hàng"],ans:1,explain:"Active Pool chứa KH có Potential từ các campaign cũ, không bị thu hồi theo deadline thông thường."},
 {topic:1,q:"Status mặc định khi KH mới được assign vào Campaign là gì?",opts:["A. Follow Up","B. Completed","C. New","D. Pending"],ans:2,explain:"KH mới assign vào đầu tháng có Status = New và Sub Status = New Lead theo mặc định."},
-{topic:1,q:"Call log của Sale được Manager xem được không?",opts:["A. Không, chỉ Sale đó xem được","B. Có, Manager xem được lịch sử đầy đủ","C. Chỉ xem được 7 ngày gần nhất","D. Chỉ xem khi có tranh chấp"],ans:1,explain:"Manager có thể xem toàn bộ lịch sử call log của tất cả Sale để theo dõi hoạt động làm việc."},
 {topic:1,q:"Điều kiện để Sale chuyển KH sang Completed sớm (trước deadline)?",opts:["A. Phải xin phép Manager","B. Call log đạt tối thiểu 3 lần vào 3 ngày khác nhau","C. KH phải đồng ý lịch hẹn","D. Không có điều kiện, bất kỳ lúc nào"],ans:1,explain:"Sale có thể đóng data sớm (Completed) nếu đã có tối thiểu 3 lần call log vào 3 ngày khác nhau."},
-{topic:1,q:"Khi KH bị thu hồi và assign cho Sale mới, lịch sử Call Log cũ có bị xóa không?",opts:["A. Có, xóa toàn bộ","B. Không, Sale mới vẫn thấy lịch sử cũ","C. Chỉ Manager mới xem được","D. Xóa sau 30 ngày"],ans:1,explain:"Lịch sử call log được giữ nguyên dù KH được assign cho Sale khác. Sale mới có thể xem để hiểu background KH."},
 {topic:1,q:"Tab Order hiển thị gì?",opts:["A. Tất cả invoice đã tạo","B. Invoice đã được Manager duyệt (approved)","C. Invoice đang chờ duyệt","D. KH đã mua hàng"],ans:1,explain:"Tab Order chỉ hiển thị invoice đã được Manager duyệt — tức là đơn hàng đã chốt thành công."},
 
 // ── ĐỀ 2: CAMPAIGN (topic 2) ──────────────────────────
-{topic:2,q:"Ai có quyền tạo Campaign?",opts:["A. Sale","B. Leader","C. Manager","D. Tất cả"],ans:2,explain:"Chỉ Manager mới có quyền tạo Campaign và phân bổ data cho Sale."},
-{topic:2,q:"Sau khi Campaign hết deadline, KH chưa Potential sẽ như thế nào?",opts:["A. Tự động Completed","B. Tự ẩn khỏi view của Sale, Manager có thể thu hồi","C. Chuyển sang Active Pool","D. Xóa khỏi hệ thống"],ans:1,explain:"KH hết deadline tự ẩn khỏi Campaign tab của Sale. Manager có thể thu hồi để tái sử dụng trong campaign sau."},
 {topic:2,q:"KH đã mark Potential khi campaign hết deadline sẽ đi đâu?",opts:["A. Bị thu hồi ngay lập tức","B. Nằm trong Active Pool, Sale vẫn follow được","C. Chuyển sang tab Tiềm năng","D. Xóa Potential và thu hồi"],ans:1,explain:"KH có Potential không bị thu hồi theo deadline. Họ vào Active Pool và Sale vẫn có thể follow trong Tab Khách hàng."},
-{topic:2,q:"Manager có thể thu hồi KH Potential khi nào?",opts:["A. Bất kỳ lúc nào","B. Chỉ khi Sale đồng ý","C. Sau khi hết hạn >30 ngày không follow","D. Chỉ cuối tháng"],ans:2,explain:"Manager có thể thu hồi KH Potential sau khi hết hạn trên 30 ngày không được Sale follow up."},
-{topic:2,q:"Khi Manager thu hồi KH Potential để assign cho Sale khác, Potential có bị reset không?",opts:["A. Có, reset về rỗng để tiếp cận mới","B. Không, giữ nguyên","C. Chỉ reset nếu Sale đó yêu cầu","D. Manager quyết định từng case"],ans:0,explain:"Khi thu hồi do không follow, Potential reset về rỗng. Sale mới tiếp cận hoàn toàn fresh, tránh trường hợp KH mất thiện cảm từ lần trước."},
-{topic:2,q:"Manager direct assign KH cho Sale (không qua campaign), Potential có bị reset không?",opts:["A. Có","B. Không, giữ nguyên","C. Tùy Manager","D. Tùy loại sản phẩm"],ans:1,explain:"Direct assign là Manager chủ động chuyển KH tốt sang Sale phù hợp hơn — Potential được giữ nguyên, Sale mới follow tiếp."},
-{topic:2,q:"Deadline của Campaign được set lúc nào?",opts:["A. Tự động 30 ngày từ ngày tạo","B. Khi tạo Campaign hoặc khi Manager direct assign","C. Sau khi Sale nhận data","D. Không có deadline"],ans:1,explain:"Deadline được Manager set khi tạo Campaign, hoặc có thể set riêng khi Manager direct assign KH cho Sale cụ thể."},
 {topic:2,q:"KH trong Active Pool có deadline không?",opts:["A. Có, 30 ngày tự động","B. Có, Manager set riêng","C. Không có deadline, không expire","D. Tùy campaign trước đó"],ans:2,explain:"Active Pool là nơi KH Potential được giữ lại không có deadline. Đây là điểm khác biệt với Monthly Campaign."},
-{topic:2,q:"Khi tạo Campaign mà không chọn Sale cụ thể, hệ thống xử lý như thế nào?",opts:["A. Không tạo được, bắt buộc chọn Sale","B. Chia đều cho tất cả Sale trong hệ thống","C. Manager phải assign thủ công từng KH","D. KH vào Active Pool"],ans:1,explain:"Nếu không chọn Sale cụ thể khi tạo Campaign, hệ thống tự chia đều data cho tất cả Sale."},
 {topic:2,q:"Sale thấy Campaign của tháng trước (đã hết hạn) ở đâu?",opts:["A. Vẫn thấy ở tab Campaign","B. Không thấy nữa, chỉ Manager xem được","C. Trong tab Khách hàng","D. Trong tab Archive"],ans:1,explain:"Campaign hết deadline tự ẩn khỏi view Sale. Manager vẫn xem được toàn bộ để phân tích và lên chiến lược."},
 {topic:2,q:"Nhiệm vụ chính của Sale trong Campaign là gì?",opts:["A. Tạo Campaign mới","B. Gọi điện follow KH, cập nhật status và tạo invoice khi KH đồng ý","C. Duyệt invoice","D. Thu hồi data không hiệu quả"],ans:1,explain:"Sale nhận data từ Campaign, gọi điện follow, cập nhật status/sub-status, ghi call log và tạo invoice khi KH sẵn sàng."},
 {topic:2,q:"Khi Campaign hết hạn, Sale CÒN thấy KH nào?",opts:["A. Không còn thấy KH nào","B. Chỉ KH có Potential","C. Tất cả KH đã liên hệ","D. KH có invoice pending"],ans:1,explain:"Sau khi campaign hết hạn, Sale chỉ còn thấy KH đã mark Potential (trong Tab Khách hàng), các KH khác bị ẩn."},
-{topic:2,q:"Manager có thể thêm KH vào Campaign đang chạy không?",opts:["A. Không, phải tạo Campaign mới","B. Có, thêm bất kỳ lúc nào","C. Chỉ cuối tháng","D. Chỉ khi còn dưới 100 KH"],ans:1,explain:"Manager có toàn quyền thêm KH vào Campaign đang chạy, sau đó assign cho Sale cụ thể hoặc chia đều."},
 {topic:2,q:"Sale có thể xem Campaign của Sale khác không?",opts:["A. Có","B. Không, chỉ thấy Campaign của mình","C. Chỉ Leader mới xem được","D. Chỉ khi Manager cho phép"],ans:1,explain:"Mỗi Sale chỉ thấy Campaign và data được assign cho mình. Không xem được data của Sale khác."},
-{topic:2,q:"KH có invoice pending khi bị add vào campaign mới thì sao?",opts:["A. Invoice tự hủy","B. Hệ thống cảnh báo Manager, Manager quyết định tiếp tục hay bỏ qua","C. Tự động approved","D. KH không thể add vào campaign mới"],ans:1,explain:"Hệ thống cảnh báo khi KH có invoice pending được add vào campaign mới. Manager xem cảnh báo rồi quyết định tiếp tục hay bỏ qua."},
 
 // ── ĐỀ 3: INVOICE & ORDER (topic 3) ──────────────────
-{topic:3,q:"Sale có thể tạo invoice khi nào?",opts:["A. Chỉ khi Sub Status = Quotation Sent","B. Bất kỳ lúc nào khi cần","C. Chỉ sau khi Manager cho phép","D. Chỉ khi KH đồng ý bằng văn bản"],ans:1,explain:"Sale có thể tạo invoice bất kỳ lúc nào. Không có ràng buộc về Sub Status trước khi tạo."},
+{topic:3,q:"Sale có thể tạo invoice khi nào?",opts:["A. Chỉ khi Sub Status = Quotation Sent","B. Bất kỳ lúc nào khi cần","C. Chỉ sau khi được cho phép","D. Chỉ khi KH đồng ý bằng văn bản"],ans:1,explain:"Sale có thể tạo invoice bất kỳ lúc nào. Không có ràng buộc về Sub Status trước khi tạo."},
 {topic:3,q:"Khi Sale tạo invoice, Sub Status của KH tự động đổi thành gì?",opts:["A. Appointment Set","B. Pending Decision","C. Quotation Sent","D. Không thay đổi"],ans:2,explain:"Khi tạo invoice, hệ thống tự động cập nhật Sub Status của KH thành Quotation Sent."},
-{topic:3,q:"Khi nào Manager duyệt invoice?",opts:["A. Ngay khi Sale tạo","B. Khi khách hàng đã thanh toán","C. Sau 3 ngày làm việc","D. Đầu tháng"],ans:1,explain:"Manager chỉ duyệt invoice khi khách hàng đã thực sự thanh toán. Đây là bước xác nhận đơn hàng đã hoàn tất."},
-{topic:3,q:"Sau khi Manager duyệt invoice, Lead Status của KH tự động đổi thành gì?",opts:["A. Won","B. Completed","C. Closedeal","D. Approved"],ans:2,explain:"Khi Manager duyệt invoice, hệ thống tự động set Lead Status = Closedeal — đây là bước duy nhất không cần Sale làm thủ công."},
-{topic:3,q:"Sale có thể sửa invoice sau khi đã tạo không?",opts:["A. Không, phải xóa và tạo lại","B. Có, có thể sửa bất kỳ lúc nào","C. Chỉ sửa được trước khi Manager duyệt","D. Chỉ Manager mới sửa được"],ans:1,explain:"Sale có thể sửa invoice. Tuy nhiên sau khi Manager đã duyệt thì cần xem lại quy trình với Manager."},
+{topic:3,q:"Sau khi invoice được duyệt, Lead Status của KH tự động đổi thành gì?",opts:["A. Won","B. Completed","C. Closedeal","D. Approved"],ans:2,explain:"Khi Manager duyệt invoice, hệ thống tự động set Lead Status = Closedeal — đây là bước duy nhất không cần Sale làm thủ công."},
 {topic:3,q:"Khi KPI tính Revenue, hệ thống tính như thế nào?",opts:["A. Tổng tất cả invoice tạo trong tháng","B. Invoice approved (đã duyệt) mới tính vào Revenue","C. Invoice pending + approved","D. Chỉ invoice tháng hiện tại"],ans:1,explain:"Revenue chỉ tính từ invoice đã được Manager duyệt (approved). Invoice pending không tính vào Revenue thực tế."},
 {topic:3,q:"Est.Revenue (Doanh số dự kiến) được tính từ đâu?",opts:["A. Invoice đã duyệt","B. Invoice pending chờ duyệt","C. KH có Potential","D. Tổng tất cả invoice"],ans:1,explain:"Est.Revenue tính từ invoice đang pending (chờ duyệt) — đây là doanh số dự kiến chưa chắc chắn."},
 {topic:3,q:"1 KH có 2 invoice pending trong tháng, hệ thống tính Est.Order là bao nhiêu?",opts:["A. 2 Est.Order","B. 1 Est.Order (chỉ tính invoice gần nhất)","C. 0, phải duyệt mới tính","D. Tùy Manager"],ans:1,explain:"Hệ thống chống gian lận: mỗi KH chỉ tính 1 Est.Order dựa trên invoice gần nhất. Tránh Sale tạo nhiều invoice để tăng số liệu."},
@@ -420,8 +410,7 @@ const QUESTIONS = [
 {topic:3,q:"Target Orders mỗi Sale phải đạt trong tháng là bao nhiêu?",opts:["A. 3 orders","B. 5 orders","C. 7 orders","D. 10 orders"],ans:1,explain:"Target: 5 orders và $23,500 revenue mỗi tháng cho mỗi Sale."},
 {topic:3,q:"KH có invoice approved $1,000 tháng 5 và invoice pending $1,500 tháng 5. KPI tính thế nào?",opts:["A. Order: 1, Revenue: $1,000, Est.Order: 1, Est.Rev: $1,500","B. Order: 0, Revenue: $0, Est.Order: 1, Est.Rev: $1,500","C. Order: 1, Revenue: $2,500","D. Order: 2, Revenue: $1,000"],ans:0,explain:"Approved và pending tính độc lập. KH này đóng góp cả Order (approved $1K) lẫn Est.Order (pending $1.5K)."},
 {topic:3,q:"Invoice của KH nào được tính vào KPI của Sale?",opts:["A. KH trong campaign của tháng đó","B. KH có sale_id = Sale đó trên invoice","C. KH trong tab Khách hàng của Sale","D. KH được assign trực tiếp"],ans:1,explain:"Invoice được tính theo sale_id trên invoice, không phụ thuộc vào KH đang ở tab nào hay campaign nào."},
-{topic:3,q:"Sau khi Manager duyệt invoice, Status của KH có thay đổi tự động không?",opts:["A. Đổi thành Completed","B. Đổi thành Closedeal","C. Lead Status đổi thành Closedeal, Status giữ nguyên","D. Không thay đổi gì"],ans:2,explain:"Khi duyệt invoice, chỉ Lead Status tự động đổi thành Closedeal. Status (Follow Up/Completed) Sale vẫn phải cập nhật thủ công."},
-{topic:3,q:"Invoice bị Manager từ chối (rejected), Sale phải làm gì tiếp?",opts:["A. KH tự động Lost","B. Liên hệ lại KH, cập nhật thông tin và tạo invoice mới","C. Báo cáo với Leader","D. Chuyển KH sang Sale khác"],ans:1,explain:"Invoice bị từ chối nghĩa là chưa đủ điều kiện duyệt. Sale liên hệ lại KH, làm rõ thông tin, sửa hoặc tạo invoice mới."},
+{topic:3,q:"Sau khi invoice được duyệt, Status của KH có thay đổi tự động không?",opts:["A. Đổi thành Completed","B. Đổi thành Closedeal","C. Lead Status đổi thành Closedeal, Status giữ nguyên","D. Không thay đổi gì"],ans:2,explain:"Khi duyệt invoice, chỉ Lead Status tự động đổi thành Closedeal. Status (Follow Up/Completed) Sale vẫn phải cập nhật thủ công."},
 {topic:3,q:"KH đã Closedeal tháng trước, tháng này tạo invoice mới thì sao?",opts:["A. Không tạo được","B. Lead Status reset về New","C. Tạo bình thường, KH có thể mua thêm","D. Phải xin phép Manager"],ans:2,explain:"KH có thể mua hàng nhiều lần. Invoice mới được tạo bình thường, KPI tháng mới tính riêng."},
 
 // ── ĐỀ 4: FOLLOW-UP & STATUS (topic 4) ──────────────────
@@ -444,19 +433,12 @@ const QUESTIONS = [
 // ── ĐỀ 5: POTENTIAL (topic 5) ──────────────────────────
 {topic:5,q:"Sale mark Potential cho KH khi nào?",opts:["A. Chỉ khi KH đã đồng ý giá","B. Bất kỳ lúc nào khi KH thể hiện quan tâm đến sản phẩm cụ thể","C. Chỉ khi Manager yêu cầu","D. Sau 3 lần gọi thành công"],ans:1,explain:"Potential có thể mark bất kỳ thời điểm nào trong hành trình khi Sale nhận thấy KH có nhu cầu thực sự với sản phẩm."},
 {topic:5,q:"Potential trên hệ thống thể hiện điều gì?",opts:["A. Xác suất mua hàng %","B. Sản phẩm/dòng hàng KH đang quan tâm","C. Mức độ ưu tiên của KH","D. Số lần Sale đã gọi"],ans:1,explain:"Potential field ghi tên sản phẩm/dòng hàng KH quan tâm (Pedicure Spa, HeadSpa Bed, Massage Chair...)."},
-{topic:5,q:"KH bị thu hồi (không follow >30 ngày), Sale mới nhận KH thấy Potential như thế nào?",opts:["A. Thấy đầy đủ Potential cũ","B. Potential đã reset về rỗng","C. Potential đổi thành Lost","D. Không thay đổi"],ans:1,explain:"Thu hồi do không follow → Potential reset về rỗng. Sale mới tiếp cận tươi mới, không bị ảnh hưởng bởi ấn tượng cũ."},
 {topic:5,q:"KH Lost nhưng đã mark Potential trước đó, Potential có bị xóa không?",opts:["A. Có, xóa ngay khi Lost","B. Không, Potential được giữ lại","C. Chỉ Manager mới xóa được","D. Xóa sau 30 ngày"],ans:1,explain:"Lost không xóa Potential. KH Lost vẫn giữ thông tin Potential vì họ từng quan tâm — có thể follow lại trong campaign sau."},
 {topic:5,q:"KH có Potential nằm ở tab nào của Sale?",opts:["A. Tab Campaign","B. Tab Tiềm năng","C. Tab Khách hàng","D. Tab Pipeline"],ans:2,explain:"KH có Potential luôn hiển thị trong Tab Khách hàng của Sale, kể cả sau khi Campaign hết hạn."},
-{topic:5,q:"Manager có thể thu hồi KH đang có Potential không?",opts:["A. Không bao giờ","B. Có, Manager toàn quyền quyết định","C. Chỉ khi Sale đồng ý","D. Chỉ khi KH không có invoice"],ans:1,explain:"Manager có toàn quyền thu hồi bất kỳ KH nào, kể cả KH có Potential, để phân bổ chiến lược tốt hơn."},
-{topic:5,q:"Sự khác biệt giữa thu hồi và direct assign là gì?",opts:["A. Không có sự khác biệt","B. Thu hồi reset Potential, direct assign giữ nguyên Potential","C. Direct assign reset Potential, thu hồi giữ nguyên","D. Cả hai đều reset Potential"],ans:1,explain:"Thu hồi (do không follow) = reset Potential + tiếp cận mới. Direct assign (Manager chủ động) = giữ Potential để Sale mới follow tiếp."},
 {topic:5,q:"Sau khi mark Potential, KH tự động chuyển sang tab nào?",opts:["A. Active Pool ngay lập tức","B. Vẫn trong Campaign, đồng thời xuất hiện trong Tab Khách hàng","C. Tab Tiềm năng","D. Không thay đổi"],ans:1,explain:"Mark Potential không di chuyển KH ngay lập tức. KH vẫn trong Campaign (nếu còn hạn), đồng thời xuất hiện trong Tab Khách hàng của Sale."},
-{topic:5,q:"KH Potential hết hạn Campaign >30 ngày, Manager chưa thu hồi, KH đó ở đâu?",opts:["A. Biến mất khỏi hệ thống","B. Active Pool — Tab Khách hàng Sale vẫn thấy","C. Tab Chờ duyệt","D. Vào pool chung của Manager"],ans:1,explain:"KH Potential không bị xóa dù Campaign hết hạn. Sau 30 ngày Manager có thể thu hồi nếu cần, nhưng nếu không, Sale vẫn giữ KH đó."},
 {topic:5,q:"Sale có thể mark Potential cho KH Lost không?",opts:["A. Không, Lost là kết thúc","B. Có thể, Potential và Lead Status là 2 field độc lập","C. Chỉ khi Manager cho phép","D. Chỉ trước khi Completed"],ans:1,explain:"Potential và Lead Status hoạt động độc lập. Sale có thể mark Potential dù KH đang ở bất kỳ status nào."},
 {topic:5,q:"Mục đích của Active Pool là gì?",opts:["A. Lưu KH đã mua hàng","B. Giữ KH tiềm năng lâu dài không bị mất theo deadline campaign","C. KH bị thu hồi chờ assign lại","D. KH chờ duyệt invoice"],ans:1,explain:"Active Pool giúp Sale giữ lại KH tiềm năng mà không lo bị thu hồi theo deadline tháng — tập trung vào những KH có cơ hội thực sự."},
-{topic:5,q:"Sale A có KH đang Potential. Manager quyết định assign KH này cho Sale B vì Sale B phù hợp hơn. Điều gì xảy ra?",opts:["A. Potential bị reset, Sale B tiếp cận mới","B. Potential giữ nguyên, Sale B follow tiếp từ chỗ Sale A dừng","C. Không thể assign khi đang Potential","D. Cần Sale A đồng ý"],ans:1,explain:"Direct assign từ Manager giữ nguyên Potential và lịch sử. Sale B nhận được đầy đủ context để follow tiếp — không cần bắt đầu lại từ đầu."},
 {topic:5,q:"Khi nào nên mark Potential = Pedicure Spa?",opts:["A. KH đặt cọc rồi","B. KH thể hiện quan tâm, hỏi về Pedicure Spa cụ thể","C. KH đã xem catalog","D. KH ở Texas"],ans:1,explain:"Mark Potential khi KH thể hiện sự quan tâm thực sự đến sản phẩm cụ thể — hỏi giá, thông số, hoặc muốn xem thêm thông tin."},
-{topic:5,q:"Trong tab KPI của Manager, cột Est.Ord được tính dựa trên?",opts:["A. Số KH có Potential","B. Invoice pending (latest per KH)","C. KH đang Follow Up","D. Số cuộc gọi thành công"],ans:1,explain:"Est.Ord tính từ số invoice pending theo nguyên tắc: mỗi KH chỉ tính 1 invoice gần nhất đang pending."},
-{topic:5,q:"Sale có bao nhiêu thời gian để follow KH trước khi Manager có thể thu hồi?",opts:["A. 15 ngày","B. 30 ngày sau deadline campaign","C. Hết campaign ngay lập tức","D. 60 ngày"],ans:1,explain:"Manager có thể thu hồi KH Potential sau khi hết deadline >30 ngày không có hoạt động follow. Sale có 30 ngày grace period."},
 
 // ── ĐỀ 6: TÌNH HUỐNG THỰC TẾ (topic 6) ──────────────────
 {topic:6,q:"KH Spa tại Texas, Sale gọi lần đầu không bắt máy. Sale nên làm gì?",opts:["A. Đổi Status = Lost ngay","B. Ghi Call Log = No Answer, giữ Status = Follow Up","C. Chờ KH gọi lại","D. Báo Manager"],ans:1,explain:"Gọi không bắt máy → ghi Call Log No Answer, Status = Follow Up, chờ gọi lại lần sau. Không đổi Lost chỉ vì 1 lần không bắt máy."},
@@ -473,8 +455,28 @@ const QUESTIONS = [
 {topic:6,q:"Cuối tháng Sale có 2 invoice approved = $8,000 và $15,000. Revenue tháng này là bao nhiêu?",opts:["A. $8,000","B. $15,000","C. $23,000","D. Chỉ tính 1 invoice lớn nhất"],ans:2,explain:"Revenue = tổng tất cả invoice approved trong tháng = $8,000 + $15,000 = $23,000. Gần đạt target $23,500."},
 {topic:6,q:"KH hỏi thêm thông tin qua Zalo sau cuộc gọi. Sale nên ghi nhận ở đâu?",opts:["A. Chỉ nhớ trong đầu","B. Ghi vào Call Log (ghi chú) hoặc Description tùy nội dung","C. Nhắn tin lại cho Manager","D. Không cần ghi"],ans:1,explain:"Thông tin quan trọng về nhu cầu → ghi vào Description. Kết quả tương tác → ghi vào Call Log. Đảm bảo lịch sử đầy đủ."},
 {topic:6,q:"Sale có 4 KH đang Potential nhưng chỉ 10 ngày còn lại trong tháng. Nên làm gì?",opts:["A. Tập trung push từng KH một","B. Gọi đồng thời tất cả, ưu tiên KH gần close nhất","C. Báo Manager xin thêm data","D. Set Lost hết để có data mới"],ans:1,explain:"Ưu tiên KH có Sub Status = Pending Decision hoặc Appointment Set — gần close nhất. Gọi đồng thời để không bỏ lỡ cơ hội nào."},
-{topic:6,q:"Invoice bị Manager từ chối, Lead Status của KH thay đổi gì không?",opts:["A. Đổi thành Rejected","B. Không thay đổi, KH vẫn Follow Up","C. Đổi thành Lost tự động","D. Đổi về New"],ans:1,explain:"Invoice rejected không thay đổi Status hay Lead Status của KH. KH vẫn trong hành trình, Sale cần làm rõ và xử lý tiếp."},
 
+// ── INVOICE mới (topic 3) ──
+{topic:3,q:"Invoice vừa được Sale tạo có trạng thái và mã như thế nào?",opts:["A. Draft, chưa có mã", "B. Pending, mã tạm BG…", "C. Approved, mã INV…", "D. Rejected, không có mã"],ans:1,explain:"Đơn mới ở trạng thái Pending với mã tạm BG…; mã chính thức INV… chỉ được cấp khi đơn được duyệt."},
+{topic:3,q:"Ai được duyệt hoặc từ chối invoice?",opts:["A. Chỉ Manager hoặc Leader", "B. Bất kỳ ai trong team", "C. Khách hàng", "D. Sale tự duyệt đơn của mình"],ans:0,explain:"Sale không thể tự duyệt invoice. Chỉ Manager/Leader được duyệt hoặc từ chối."},
+{topic:3,q:"Invoice bị từ chối, Sale nhận được gì và cần làm gì?",opts:["A. Thông báo kèm lý do; chỉnh sửa theo lý do rồi gửi lại hoặc tạo đơn mới", "B. Không có thông báo, tự kiểm tra", "C. Đơn tự duyệt lại sau 24 giờ", "D. KH tự động chuyển Lost"],ans:0,explain:"Người duyệt bắt buộc nhập lý do từ chối; Sale được thông báo kèm lý do để sửa và gửi lại."},
+{topic:3,q:"Khi invoice của bạn được duyệt, bạn biết bằng cách nào?",opts:["A. Manager nhắn Zalo", "B. Chỉ biết khi cuối tháng", "C. Phải tự mở tab Order kiểm tra", "D. Nhận thông báo (kể cả khi đang offline)"],ans:3,explain:"Hệ thống lưu thông báo cho Sale khi đơn được duyệt hoặc bị từ chối, xem lại được khi đăng nhập."},
+{topic:3,q:"Sale muốn sửa invoice. Điều nào đúng?",opts:["A. Không bao giờ sửa được", "B. Sửa được mọi invoice, kể cả đã duyệt", "C. Sửa được đơn chưa duyệt hoặc bị từ chối; đơn đã duyệt chỉ Manager/Leader sửa số tiền", "D. Phải xóa rồi tạo lại"],ans:2,explain:"Sau khi duyệt, các thông tin tiền, khách, nhân viên chỉ Manager/Leader sửa và có lưu lịch sử."},
+{topic:3,q:"Tại sao mã đơn có thể thay đổi từ BG… sang INV… ?",opts:["A. Do Sale đổi tên", "B. Do khách yêu cầu", "C. Do lỗi hệ thống", "D. Vì mã INV… chỉ cấp khi đơn được duyệt chính thức"],ans:3,explain:"Mã BG… là mã tạm cho đơn chờ duyệt; khi duyệt hệ thống cấp mã INV… chính thức không trùng."},
+{topic:3,q:"Khi bấm lưu invoice bị lỗi mạng giữa chừng, điều gì xảy ra?",opts:["A. Không lưu gì cả, chỉ cần lưu lại", "B. Tự duyệt đơn", "C. Lưu một nửa, Manager sửa", "D. Đơn lưu nhưng thiếu sản phẩm"],ans:0,explain:"Đơn và toàn bộ sản phẩm được lưu trong một lần; nếu lỗi sẽ không lưu gì."},
+{topic:3,q:"Invoice nào được tính vào doanh số, KPI và thưởng?",opts:["A. Tất cả đơn đã tạo", "B. Pending và approved", "C. Chỉ rejected", "D. Chỉ approved"],ans:3,explain:"Chỉ invoice đã được duyệt (approved) mới tính; đơn bị revert/hủy sau duyệt không tính."},
+
+// ── ĐỀ 7: TASKS & QUY ĐỊNH (topic 7) ──
+{topic:7,q:"Task bắt buộc của ca được hệ thống tạo khi nào?",opts:["A. Tự động vào đầu ca (21:00)", "B. Cuối tháng", "C. Do Sale tự tạo", "D. Khi Manager yêu cầu"],ans:0,explain:"Đầu mỗi ca hệ thống tự sinh task cho từng Sale dựa trên lịch hẹn, hạn, báo giá và khách tiềm năng."},
+{topic:7,q:"Gọi khách và ghi Call Log (bắt máy), task callback tương ứng sẽ?",opts:["A. Tự động hoàn thành", "B. Chờ Manager duyệt", "C. Chuyển sang ca sau", "D. Phải tự tick hoàn thành"],ans:0,explain:"Task tự đóng khi Sale thực hiện hành động tương ứng, không cần tick tay."},
+{topic:7,q:"Task chưa làm xong cuối ca sẽ như thế nào?",opts:["A. Tính là vi phạm ngay", "B. Bị xóa", "C. Chuyển sang ca kế tiếp, hiện nhãn Carried", "D. Tự đánh dấu hoàn thành"],ans:2,explain:"Task bắt buộc chưa xong được chuyển sang ca sau; chuyển nhiều ca sẽ báo cho Manager/Leader."},
+{topic:7,q:"Muốn bỏ qua một task vì số điện thoại sai, Sale cần làm gì?",opts:["A. Ghi Call Log giả", "B. Bấm Skip, chọn lý do và ghi chú rõ", "C. Bỏ mặc cho nó chuyển ca", "D. Xóa khách"],ans:1,explain:"Skip bắt buộc chọn lý do kèm ghi chú; một số lý do cần Manager/Leader duyệt."},
+{topic:7,q:"Gọi khách 3 lần qua nhiều ca mà không bắt máy, task sẽ?",opts:["A. Chuyển cho Sale khác", "B. Tự chuyển khách sang Lost", "C. Mãi mãi mở", "D. Tự đóng với kết quả Unreachable"],ans:3,explain:"Sau 3 lần gọi (qua ít nhất 2 ca) không liên lạc được, task tự đóng với kết quả Unreachable."},
+{topic:7,q:"Hành vi nào vi phạm nội quy công ty khi dùng CRM?",opts:["A. Ghi cuộc gọi chưa thực hiện để đóng task", "B. Đăng xuất khi rời máy", "C. Ghi Call Log trung thực", "D. Cập nhật Description"],ans:0,explain:"Ghi nhận dữ liệu giả (cuộc gọi, kết quả, task) là vi phạm nội quy và bị xử lý kỷ luật."},
+{topic:7,q:"Có được chia sẻ mật khẩu CRM cho đồng nghiệp đăng nhập hộ không?",opts:["A. Không, mỗi người một tài khoản riêng", "B. Được nếu báo Zalo", "C. Được khi đi vắng", "D. Được nếu cùng team"],ans:0,explain:"Mỗi người một tài khoản riêng; chia sẻ tài khoản, mật khẩu là vi phạm quy định bảo mật."},
+{topic:7,q:"Có được sao chép, chụp hoặc gửi danh sách khách hàng cho bên ngoài không?",opts:["A. Được nếu là KH của mình", "B. Không, dữ liệu khách hàng là bí mật kinh doanh của công ty", "C. Được sau khi nghỉ việc", "D. Được nếu khách đồng ý"],ans:1,explain:"Dữ liệu khách hàng là tài sản và bí mật kinh doanh; nghĩa vụ giữ bí mật còn hiệu lực sau khi nghỉ việc."},
+{topic:7,q:"Phép năm theo nội quy: người làm đủ 12 tháng được nghỉ bao nhiêu ngày hưởng nguyên lương?",opts:["A. 6 ngày", "B. 20 ngày", "C. 12 ngày", "D. 15 ngày"],ans:2,explain:"Đủ 12 tháng làm việc được 12 ngày phép năm hưởng nguyên lương; phép chưa nghỉ không cộng dồn sang chu kỳ sau."},
+{topic:7,q:"Ca làm việc của bộ phận kinh doanh tính theo giờ Việt Nam là?",opts:["A. 00:00–08:00", "B. 08:00–17:00", "C. 21:00–07:00", "D. 14:00–22:00"],ans:2,explain:"Bộ phận kinh doanh làm ca đêm 21:00–07:00 giờ Việt Nam, phù hợp múi giờ khách hàng Hoa Kỳ."},
 ]; // end QUESTIONS
 
 // ── CONFIG ──
@@ -483,7 +485,7 @@ const QUIZ_SIZE = 20;
 const TOPIC_NAMES = {
   1:'Quản lý Khách hàng', 2:'Campaign & Data',
   3:'Invoice & Order', 4:'Follow-up & Status',
-  5:'Potential', 6:'Tình huống thực tế'
+  5:'Potential', 6:'Tình huống thực tế', 7:'Tasks & Quy định'
 };
 
 // ── STATE ──
