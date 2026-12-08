@@ -1899,6 +1899,7 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
 .sb-goal{margin-bottom:10px}.sb-gh{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}.sb-bar{height:8px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}.sb-bar i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#3b82f6);border-radius:6px}.sb-gs{font-size:10.5px;color:var(--text3);margin-top:4px}
 .sb-sec{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:12px 0 6px;font-weight:600}.sb-sec small{text-transform:none;letter-spacing:0;font-weight:400}
 .sb-plan{margin:0 0 6px 18px;padding:0;font-size:12.5px;line-height:1.6;color:var(--text2)}
+.sb-mini{margin-left:auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text2);cursor:pointer;flex:0 0 auto}.sb-mini:hover{color:var(--brand2)}
 .sb-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--border);cursor:pointer}.sb-row:active{background:rgba(255,255,255,.05)}
 .sb-av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto}
 .sb-rm{flex:1;min-width:0}.sb-rn{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sb-rs{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3645,7 +3646,7 @@ window._tkBadgeInit=function(){
 };
 
 // ── Manager/Leader: Task Center ──
-var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{},to:[]},batches:null};
+var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{view:'new',from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{},to:[]},batches:null};
 window.renderTaskCenter=function(){setTimeout(tcLoad,0);return '<div class="topbar"><div class="topbar-title">Task center</div></div><div class="content"><div class="gm-tabs" id="tc-tabs"></div><div id="tc-body"></div></div>';};
 window.tcTab=function(t){_tc.tab=t;tcLoad();};
 async function tcLoad(){
@@ -3664,7 +3665,7 @@ async function tcLoad(){
     tcBadge();b.innerHTML=tcReviewHtml();var f=tb.querySelector('.gm-tab');if(f)f.innerHTML='<i class="ti ti-checklist"></i> Review'+(_tc.rev.length?' ('+_tc.rev.length+')':'');
   }else if(_tc.tab==='assign'){
     var cb=window._qcGet('tc_batch',30000);
-    if(!cb){b.innerHTML='<div class="gm-skel"><i></i></div>';var m=await sb.from('sale_tasks').select('id,title,status,batch_id,created_at').eq('kind','manual').order('id',{ascending:false}).limit(400);cb=window._qcSet('tc_batch',m.data||[]);}
+    if(!cb){b.innerHTML='<div class="gm-skel"><i></i></div>';var m=await sb.from('sale_tasks').select('id,title,status,batch_id,created_at,sale_id,priority,due_shift').eq('kind','manual').order('id',{ascending:false}).limit(400);cb=window._qcSet('tc_batch',m.data||[]);}
     _tc.batches=cb;b.innerHTML=tcAssignHtml();
   }else{
     var key='tc_dash'+_tc.days,cd=window._qcGet(key,45000);
@@ -3773,12 +3774,35 @@ function tcAssignHtml(){
    +'<div class="oc-tiles" style="margin:10px 0"><div class="oc-tile"><div class="oc-tl">Customers selected</div><div class="oc-tv" id="tc-as-n" style="color:#3b82f6">'+n.toLocaleString()+'</div><div class="oc-ts">'+(n?'will receive a task':'choose a sale or paste codes')+'</div></div></div>'
    +'<button class="oc-btn pri" id="tc-as-btn" '+(n?'':'disabled')+' onclick="tcAssignRun()"><i class="ti ti-send"></i> Create '+(n||'')+' tasks</button></div>'
    +'<div id="tc-as-panel">'+tcAsPanelHtml()+'</div></div>';
-  // batches
-  var by={};(_tc.batches||[]).forEach(function(t){var k=t.batch_id||'x';(by[k]=by[k]||[]).push(t);});
-  var ks=Object.keys(by).slice(0,10);
-  if(ks.length){h+='<div class="oc-sec">Recent assigned batches</div>'+ks.map(function(k){var L=by[k],o=L.filter(function(t){return t.status==='open'||t.status==='review';}).length,d=L.filter(function(t){return t.status==='done'||t.status==='skipped';}).length;
-    return '<div class="oc-line" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>'+_cwEsc(L[0].title||'Task')+'</b> · '+tkDT(L[0].created_at)+' · '+L.length+' tasks · <a href="javascript:void 0" onclick="tcBatchList(\''+k+'\')">'+d+' done</a> / '+o+' open</span>'+'<span style="display:flex;gap:6px">'+(o?'<button class="tk-act warn" title="Cancel open tasks" aria-label="Cancel open tasks" onclick="tcBatchCancel(\''+k+'\')"><i class="ti ti-ban"></i></button>':'')+(L.some(function(t){return t.status!=='done'&&t.status!=='skipped';})?'<button class="tk-act danger" title="Delete tasks permanently" aria-label="Delete tasks permanently" onclick="tcBatchDelete(\''+k+'\')"><i class="ti ti-trash"></i></button>':'')+'</span></div>';}).join('');}
+  // Điều hướng: Tạo mới | Đã giao (danh sách các đợt)
+  var nb=tcBatchGroups().length;
+  var seg='<style>.tcv-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);margin-bottom:14px}.tcv-seg button{border:none;background:none;color:var(--text2);padding:7px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}.tcv-seg button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}.tcv-seg b{font-size:11px;background:rgba(255,255,255,.2);border-radius:10px;padding:1px 7px}</style>'
+    +'<div class="tcv-seg"><button class="'+(A.view==='list'?'':'on')+'" onclick="tcAsView(\'new\')"><i class="ti ti-plus"></i> Tạo task mới</button><button class="'+(A.view==='list'?'on':'')+'" onclick="tcAsView(\'list\')"><i class="ti ti-list-details"></i> Đã giao<b>'+nb+'</b></button></div>';
+  if(A.view==='list')return seg+tcBatchCards();
+  h=seg+h;
   return h;
+}
+window.tcAsView=function(v){_tc.as.view=v;tcLoad();};
+function tcBatchGroups(){
+  var by={},order=[];(_tc.batches||[]).forEach(function(t){var k=t.batch_id||'x';if(!by[k]){by[k]=[];order.push(k);}by[k].push(t);});
+  return order.map(function(k){return {k:k,L:by[k]};});
+}
+function tcBatchCards(){
+  var G=tcBatchGroups();
+  if(!G.length)return '<div class="gm-empty" style="padding:40px 10px">Chưa có đợt task nào được giao.<br><a href="javascript:void 0" onclick="tcAsView(\'new\')">Tạo task mới →</a></div>';
+  var css='<style>.tcb-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}.tcb{background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}.tcb-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.tcb-h b{font-size:14px;color:var(--text);line-height:1.3}.tcb-h small{display:block;color:var(--text3);font-size:11px;margin-top:2px}.tcb-bar{height:7px;border-radius:7px;background:rgba(255,255,255,.1);overflow:hidden;display:flex}.tcb-bar i{display:block;height:100%}.tcb-st{display:flex;gap:6px;flex-wrap:wrap}.tcb-ch{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.08);color:var(--text2);cursor:pointer}.tcb-ch.ok{background:rgba(34,197,94,.15);color:#4ade80}.tcb-ch.op{background:rgba(245,158,11,.15);color:#fbbf24}.tcb-ch.rv{background:rgba(59,130,246,.15);color:#60a5fa}.tcb-ch.cx{background:rgba(239,68,68,.12);color:#f87171}.tcb-who{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tcb-av{font-size:11px;font-weight:600;padding:3px 9px 3px 4px;border-radius:20px;background:rgba(255,255,255,.07);color:var(--text);display:inline-flex;align-items:center;gap:5px}.tcb-av u{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-size:9px;text-decoration:none}</style>';
+  return css+'<div class="tcb-g">'+G.map(function(g){
+    var k=g.k,L=g.L,n=L.length,cnt={done:0,skipped:0,open:0,review:0,cancelled:0};L.forEach(function(t){cnt[t.status]=(cnt[t.status]||0)+1;});
+    var fin=cnt.done+cnt.skipped,live=n-cnt.cancelled,pct=live?Math.round(fin/live*100):0;
+    var who={};L.forEach(function(t){if(t.sale_id)who[t.sale_id]=(who[t.sale_id]||0)+1;});
+    var ws=Object.keys(who).sort(function(a,b){return who[b]-who[a];});
+    var chips=ws.slice(0,4).map(function(id){var nm=tkSale(id);return '<span class="tcb-av"><u>'+_cwEsc((nm.trim().split(/\s+/).slice(-1)[0]||'?').slice(0,2).toUpperCase())+'</u>'+_cwEsc(nm)+' · '+who[id]+'</span>';}).join('')+(ws.length>4?'<span class="tcb-av">+'+(ws.length-4)+'</span>':'');
+    var canDel=L.some(function(t){return t.status!=='done'&&t.status!=='skipped';});
+    return '<div class="tcb"><div class="tcb-h"><div><b>'+_cwEsc(L[0].title||'Task')+'</b><small>'+tkDT(L[0].created_at)+' · '+n+' task · '+(L[0].priority==='should'?'Should':'Required')+(L[0].due_shift?' · hạn '+_vnDT(L[0].due_shift):'')+'</small></div>'
+      +'<span style="display:flex;gap:6px">'+(cnt.open+cnt.review?'<button class="tk-act warn" title="Cancel open tasks" aria-label="Cancel open tasks" onclick="tcBatchCancel(\''+k+'\')"><i class="ti ti-ban"></i></button>':'')+(canDel?'<button class="tk-act danger" title="Delete tasks permanently" aria-label="Delete tasks permanently" onclick="tcBatchDelete(\''+k+'\')"><i class="ti ti-trash"></i></button>':'')+'</span></div>'
+      +'<div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:5px"><span>Tiến độ</span><b style="color:var(--text)">'+pct+'%</b></div><div class="tcb-bar"><i style="width:'+(live?cnt.done/live*100:0)+'%;background:#22c55e"></i><i style="width:'+(live?cnt.skipped/live*100:0)+'%;background:#a3a3a3"></i><i style="width:'+(live?cnt.review/live*100:0)+'%;background:#3b82f6"></i></div></div>'
+      +'<div class="tcb-st" onclick="tcBatchList(\''+k+'\')" title="Xem chi tiết đợt này"><span class="tcb-ch ok">'+cnt.done+' done</span><span class="tcb-ch op">'+cnt.open+' open</span>'+(cnt.review?'<span class="tcb-ch rv">'+cnt.review+' review</span>':'')+(cnt.skipped?'<span class="tcb-ch">'+cnt.skipped+' skipped</span>':'')+(cnt.cancelled?'<span class="tcb-ch cx">'+cnt.cancelled+' cancelled</span>':'')+'</div>'
+      +'<div class="tcb-who">'+(chips||'<span style="font-size:11px;color:var(--text3)">—</span>')+'</div></div>';}).join('')+'</div>';
 }
 window.tcAssignRun=async function(){
   var A=_tc.as,list=tcAssignList(),title=(document.getElementById('tc-title')||{}).value||A.title;A.title=title;
@@ -3792,7 +3816,7 @@ window.tcAssignRun=async function(){
     var r=await sb.rpc(to.length?'task_assign_to':'task_assign',args);if(r.error){err=r.error.message+(/task_assign_to/.test(r.error.message)?' — chạy task-assign-to.sql trước':'');break;}made+=r.data.created;dup+=r.data.duplicate;noo+=r.data.no_owner;moved+=(r.data.moved||0);
   }
   if(moved&&window._campRefetch)try{await window._campRefetch(ids);}catch(e){}
-  showLoading(false);window._qc={};_tc.as.ex={};tcLoad();
+  showLoading(false);window._qc={};_tc.as.ex={};if(!err&&made)_tc.as.view='list';tcLoad();
   alert(err?('Stopped: '+err+'\nCreated so far: '+made):('Created '+made+' tasks'+(dup?' · '+dup+' duplicates skipped':'')+(noo?' · '+noo+' without owner':'')+(moved?' · '+moved+' khách đã chuyển sale · đã gửi thông báo':'')+'.'));
 };
 window.tcBatchCancel=async function(k){
@@ -13316,7 +13340,9 @@ window._sbList=function(k){
   if(S.list===k&&box.innerHTML){box.innerHTML='';S.list=null;return;}S.list=k;
   var h='<div class="sb-sec">'+E(L.t)+' <small>('+(L.c?L.c.length:L.inv.length)+')</small></div>';
   if(L.c)h+=L.c.slice(0,60).map(function(c){return custRow(c,(S.P&&S.P.why[c.id])||[],S.ids.length>1,k);}).join('')+(L.c.length>60?'<div class="sb-empty">Hiển thị 60 đầu tiên.</div>':'')||'';
-  else h+=L.inv.slice(0,60).map(function(v){var c=CUSTOMERS.find(function(x){return x.id===v.customer_id;})||{};return '<div class="sb-row" onclick="_sbOpenInv('+v.id+')"><div class="sb-av">$</div><div class="sb-rm"><div class="sb-rn">'+E(v.invoice_no||'—')+' · '+money(v.total)+'</div><div class="sb-rs">'+E(c.business_name||c.customer_name||'')+' · '+fmtDT(v.created_at)+' · '+E(v.approval_status||'')+'</div></div></div>';}).join('');
+  else{var _apr={pending:'Chờ duyệt',draft:'Nháp',submitted:'Đã gửi',review:'Đang xem xét'};
+    h+=L.inv.slice(0,60).map(function(v){var c=CUSTOMERS.find(function(x){return x.id===v.customer_id;})||{};var dd=Math.floor((Date.now()-new Date(v.created_at).getTime())/86400000);
+      return '<div class="sb-row" onclick="_sbOpenInv('+v.id+')"><div class="sb-av">$</div><div class="sb-rm"><div class="sb-rn">'+E(c.business_name||c.customer_name||'—')+' · '+money(v.total)+'</div><div class="sb-rs">'+E(v.invoice_no||'—')+' · '+dd+' ngày trước · '+E(_apr[v.approval_status]||v.approval_status||'')+'</div></div><button class="sb-mini" title="Mở báo giá" onclick="event.stopPropagation();editInvoicePage(\''+String(v.invoice_no||'').replace(/'/g,'')+'\')"><i class="ti ti-file-invoice"></i></button></div>';}).join('');}
   if(!(L.c?L.c.length:L.inv.length))h+='<div class="sb-empty">Không có.</div>';
   box.innerHTML=h;box.scrollIntoView({behavior:'smooth',block:'nearest'});
 };
@@ -13330,7 +13356,17 @@ window._sbOpen=function(id,key){
   if(idx>=0){window._sbNavList=list;selId=id;renderDetailModal(id,{source:'sb',idx:idx});}
   else renderDetailModal(id);
 };
-window._sbOpenInv=function(id){closeModal();window.ocOpenInvId(id);};
+window._sbOpenInv=function(id){
+  var P=S.P||{},inv=(P.pend||[]).find(function(v){return v.id===id;})||(S.data&&S.data.invs||[]).find(function(v){return v.id===id;});
+  var cust=inv&&CUSTOMERS.find(function(x){return x.id===inv.customer_id;});
+  closeModal();
+  if(!cust){alert('Không tìm thấy khách của báo giá này.');return;}
+  // Mở hồ sơ khách (follow-up chốt đơn) + mũi tên trước/sau theo danh sách báo giá chờ chốt
+  var seen={},list=[];(P.pend||[]).forEach(function(v){var c=CUSTOMERS.find(function(x){return x.id===v.customer_id;});if(c&&!seen[c.id]){seen[c.id]=1;list.push(c);}});
+  var idx=list.findIndex(function(c){return c.id===cust.id;});
+  if(idx>=0){window._sbNavList=list;selId=cust.id;renderDetailModal(cust.id,{source:'sb',idx:idx});}
+  else renderDetailModal(cust.id);
+};
 window._sbCopy=function(){
   var P=S.P||buildPlan(),B=P.B,t='SALE BRIEFING '+dayLbl(usDay(Date.now()))+'\n- Trễ hẹn: '+B.overdue.length+'\n- Hẹn hôm nay: '+B.today.length+'\n- Hẹn ngày mai: '+B.tomorrow.length+'\n- Sắp hết deadline: '+B.deadline.length+'\n- Potential nguội: '+B.cold.length+'\n- Báo giá chờ chốt: '+P.pend.length;
   try{navigator.clipboard.writeText(t);}catch(e){}
