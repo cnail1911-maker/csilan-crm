@@ -2037,6 +2037,14 @@ html #auth-screen.lg::before{display:none !important}
 .sb-pl{margin-top:12px}.sb-pl summary{cursor:pointer;color:var(--text2);font-size:12px}
 @container (min-width:620px){.sb-wb{grid-template-columns:200px minmax(0,1fr)}.sb-wr{flex-direction:column;overflow:visible}.sb-wc{width:100%}}
 @container (min-width:900px){.sb-wb{grid-template-columns:210px minmax(0,1fr) 300px}.sb-wp{display:block}}
+
+.sb-wb>*,.sb-wm,.sb-wp{min-width:0;max-width:100%}
+.sb-card,.sb-root{max-width:100%;min-width:0;overflow-x:hidden}
+.sb-wr{max-width:100%;-webkit-overflow-scrolling:touch}
+.sb-tb{min-width:0}.sb-tb>*{min-width:0;max-width:100%}.sb-tb .sb-q{flex:1 1 100%}.sb-tb select{flex:1 1 30%}
+.sb-wh{flex-wrap:wrap}.sb-wh small{min-width:60px}
+.sb-rn,.sb-rs{overflow:hidden;text-overflow:ellipsis}.sb-rm{min-width:0}
+@media(max-width:600px){.sb-lst{max-height:none;border-radius:10px}.sb-call{width:40px;height:40px}.sb-dn{font-size:19px}.sb-pb.big{flex:1 1 40%}}
 </style>
 <script>
 // Giao diện: kiểu (classic | skyon) + chế độ (light | dark), lưu theo từng tài khoản. Gọi sớm để không nháy màu.
