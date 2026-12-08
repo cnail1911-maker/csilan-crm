@@ -13363,8 +13363,8 @@ function tile(label,val,sub,key,tone){return '<div class="sb-tile'+(key?' clk':'
 
 function buildPlan(){
   var ids=S.ids,idset=new Set(ids),st=_cwShiftStart().getTime(),en=st+DAY,en2=en+DAY,now=Date.now();
-  var cs=CUSTOMERS.filter(function(c){return idset.has(c.assigned_to)&&c.lead_status!=='Closedeal'&&c.lead_status!=='Lost'&&c.lead_status!=='Invalid Lead';});
-  var B={overdue:[],today:[],tomorrow:[],deadline:[],cold:[]},sc={},why={};
+  var cs=CUSTOMERS.filter(function(c){return idset.has(c.assigned_to)&&c.status!=='Completed'&&c.lead_status!=='Closedeal'&&c.lead_status!=='Lost'&&c.lead_status!=='Invalid Lead';});
+  var B={overdue:[],today:[],tomorrow:[],deadline:[],cold:[],recycle:[]},sc={},why={};
   function add(c,s,w){if(!sc[c.id]||sc[c.id]<s)sc[c.id]=s;(why[c.id]=why[c.id]||[]).push(w);}
   cs.forEach(function(c){
     if(_cwAppt(c)){var tf=new Date(c.appt_at||c.timeline_follow).getTime();
@@ -13377,6 +13377,13 @@ function buildPlan(){
     if(c.potential&&String(c.potential).trim()&&!_cwAppt(c)){var lc=c.last_contacted?new Date(c.last_contacted).getTime():0;var age=lc?Math.floor((now-lc)/DAY):999;
       if(age>=7){B.cold.push(c);add(c,50+Math.min(age===999?20:age,25),'Potential '+c.potential+' · '+(lc?age+'d chưa gọi':'chưa gọi'));}}
   });
+  // Completed (No Response / Busy) quá 60 ngày kể từ lần gọi cuối → danh sách gọi lại, không tính vào hàng đợi/điểm
+  CUSTOMERS.forEach(function(c){
+    if(!idset.has(c.assigned_to)||c.status!=='Completed'||(c.lead_status!=='No Response'&&c.lead_status!=='Busy'))return;
+    var lc=c.last_contacted?new Date(c.last_contacted).getTime():0;if(!lc)return;var age=Math.floor((now-lc)/DAY);
+    if(age>=60){B.recycle.push(c);(why[c.id]=why[c.id]||[]).push('Completed · '+c.lead_status+' · '+age+'d trước');}
+  });
+  B.recycle.sort(function(a,b){return new Date(a.last_contacted)-new Date(b.last_contacted);});
   B.deadline.sort(function(a,b){return new Date(a.assigned_deadline)-new Date(b.assigned_deadline);});
   B.overdue.sort(function(a,b){return new Date(a.timeline_follow)-new Date(b.timeline_follow);});
   B.today.sort(function(a,b){return new Date(a.timeline_follow)-new Date(b.timeline_follow);});
@@ -13393,7 +13400,7 @@ function custRow(c,why,showSale,key){
 function planHtml(){
   var P=S.P=buildPlan(),B=P.B,today=usDay(Date.now()),ts=dayStat(today);
   var avg=avgPrev(today,function(p){return p.u.size;}),goal=Math.max(20,Math.round(avg*1.1)),got=ts.u.size,pct=Math.min(100,Math.round(got/goal*100));
-  S.lists={overdue:{t:'Trễ hẹn gọi lại',c:B.overdue},today:{t:'Hẹn trong ca hôm nay',c:B.today},tomorrow:{t:'Hẹn ngày mai',c:B.tomorrow},deadline:{t:'Deadline ≤ 3 ngày (sắp bị thu hồi)',c:B.deadline},cold:{t:'Potential lâu chưa gọi (≥7 ngày)',c:B.cold},pend:{t:'Báo giá chờ chốt (≥2 ngày)',inv:P.pend}};
+  S.lists={overdue:{t:'Trễ hẹn gọi lại',c:B.overdue},today:{t:'Hẹn trong ca hôm nay',c:B.today},tomorrow:{t:'Hẹn ngày mai',c:B.tomorrow},deadline:{t:'Deadline ≤ 3 ngày (sắp bị thu hồi)',c:B.deadline},cold:{t:'Potential lâu chưa gọi (≥7 ngày)',c:B.cold},recycle:{t:'Gọi lại sau 60 ngày (Completed · No Response/Busy)',c:B.recycle},pend:{t:'Báo giá chờ chốt (≥2 ngày)',inv:P.pend}};
   var nbd=0;[B.overdue,B.today].forEach(function(a){nbd+=a.length;});
   var h='<div class="sb-goal"><div class="sb-gh"><b>Mục tiêu ca này</b><span>'+got+' / '+goal+' khách đã gọi</span></div><div class="sb-bar"><i style="width:'+pct+'%"></i></div><div class="sb-gs">Mục tiêu = trung bình 5 ca gần nhất × 1.1 (tối thiểu 20). Ước tính ~'+Math.max(0,goal-got)*3+' phút còn lại.</div></div>'
    +'<div class="sb-grid">'
@@ -13402,6 +13409,7 @@ function planHtml(){
    +tile('Hẹn ngày mai',B.tomorrow.length,'chuẩn bị trước','tomorrow','#3b82f6')
    +tile('Sắp hết deadline',B.deadline.length,'≤3 ngày · tránh bị thu hồi','deadline','#f43f5e')
    +tile('Potential nguội',B.cold.length,'≥7 ngày chưa gọi','cold','#8b5cf6')
+   +tile('Gọi lại sau 60 ngày',B.recycle.length,'No Response/Busy cũ','recycle','#0ea5e9')
    +tile('Báo giá chờ chốt',P.pend.length,'≥2 ngày chưa duyệt','pend','#10b981')
    +'</div><div id="sb-list"></div>';
   var steps=[];
@@ -13410,6 +13418,7 @@ function planHtml(){
   if(B.deadline.length)steps.push('<li><b>Cứu deadline:</b> '+B.deadline.length+' khách sắp bị thu hồi — gọi hoặc cập nhật kết quả.</li>');
   if(P.pend.length)steps.push('<li><b>Chốt đơn:</b> theo dõi '+P.pend.length+' báo giá chưa duyệt.</li>');
   if(B.cold.length)steps.push('<li><b>Làm nóng lại:</b> '+Math.min(B.cold.length,10)+' potential lâu chưa gọi.</li>');
+  if(B.recycle.length)steps.push('<li><b>Làm lại khách cũ:</b> '+B.recycle.length+' khách No Response/Busy đã quá 60 ngày, thử gọi lại.</li>');
   steps.push('<li><b>Còn thời gian:</b> gọi khách mới ('+P.pool+' khách chưa từng gọi).</li>');
   h+='<div class="sb-sec">Kế hoạch ca hôm nay</div><ol class="sb-plan">'+steps.join('')+'</ol>';
   h+='<div class="sb-sec">Hàng đợi gọi ưu tiên <small>(top 15 · tự chấm điểm)</small></div>'
