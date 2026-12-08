@@ -3908,7 +3908,7 @@ window.ldOsm=function(){
   var top=['TX','CA','FL','NY','GA','NJ','IL','VA','WA','NC'],all=top.concat(Object.keys(LD_STN).filter(function(k){return top.indexOf(k)<0;}));
   ov.innerHTML='<div style="background:var(--main,#15131f);border:1px solid var(--border);border-radius:16px;max-width:560px;width:100%;max-height:90dvh;overflow:auto;padding:18px;color:var(--text)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Tìm tiệm nail trên OpenStreetMap</b><button class="btn" onclick="document.getElementById(\'ld-imp\').remove()">×</button></div>'
    +'<div style="font-size:12px;color:var(--text3);margin:8px 0">Chạy bằng mạng của máy bạn. Lấy tên, địa chỉ, SĐT, website, email (nếu OSM có) của cả bang rồi nhập vào danh sách Lead, tự bỏ trùng.</div>'
-   +'<select id="ld-osm-st" class="ld-in" style="width:auto">'+all.map(function(k){return '<option value="'+k+'">'+k+' – '+LD_STN[k]+'</option>';}).join('')+'</select> <button class="btn btn-primary" onclick="ldOsmGo()">Tìm</button>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="ld-osm-st" class="ld-in" style="width:auto">'+all.map(function(k){return '<option value="'+k+'">'+k+' – '+LD_STN[k]+'</option>';}).join('')+'</select><select id="ld-osm-need" class="ld-in" style="width:auto"><option value="pe">Chỉ lấy: có SĐT hoặc email</option><option value="both">Chỉ lấy: có cả SĐT và email</option><option value="pew">Có SĐT, email hoặc website</option><option value="p">Chỉ lấy: có SĐT</option><option value="e">Chỉ lấy: có email</option><option value="all">Lấy tất cả</option></select><button class="btn btn-primary" onclick="ldOsmGo()">Tìm</button></div>'
    +'<div id="ld-imp-b" style="margin-top:12px;font-size:13px"></div><div id="ld-imp-s" style="font-size:12px;margin-top:8px"></div></div>';
   document.body.appendChild(ov);
 };
@@ -3933,8 +3933,10 @@ window.ldOsmGo=async function(){
     var em=(t.email||t['contact:email']||'').toLowerCase().split(';')[0].trim();if(em&&!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em))em='';
     var ph=t.phone||t['contact:phone']||'',dg=ph.replace(/\D/g,'').replace(/^1(\d{10})$/,'$1'),city=t['addr:city']||'',zip=(t['addr:postcode']||'').slice(0,5);
     out.push({name:t.name,email:em||null,phone:ph||null,_dg:dg,website:web||null,address:[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),city,code,zip].filter(Boolean).join(', ')||null,city:city||null,state:code,zip:zip||null,_key:el.type+'/'+el.id,_pid:'osm:'+el.type+'/'+el.id});});
+  var need=(document.getElementById('ld-osm-need')||{}).value||'all',total=out.length;
+  out=out.filter(function(x){var p=!!x.phone,e=!!x.email,w=!!x.website;return need==='pe'?(p||e):need==='both'?(p&&e):need==='pew'?(p||e||w):need==='p'?p:need==='e'?e:true;});
   window._ldImp=out;
-  b.innerHTML='Tìm thấy <b>'+out.length+'</b> tiệm ở '+code+'. Có email: <b>'+out.filter(function(x){return x.email;}).length+'</b> · có website: <b>'+out.filter(function(x){return x.website;}).length+'</b> · có SĐT: <b>'+out.filter(function(x){return x.phone;}).length+'</b><div style="margin-top:8px"><button class="btn btn-primary" onclick="ldImpGo()">Nhập vào Lead</button></div>';
+  b.innerHTML='OSM có <b>'+total+'</b> tiệm ở '+code+', giữ lại <b>'+out.length+'</b> theo điều kiện.<br> Có email: <b>'+out.filter(function(x){return x.email;}).length+'</b> · có website: <b>'+out.filter(function(x){return x.website;}).length+'</b> · có SĐT: <b>'+out.filter(function(x){return x.phone;}).length+'</b><div style="margin-top:8px"><button class="btn btn-primary" onclick="ldImpGo()">Nhập vào Lead</button></div>';
 };
 window.ldSearch=async function(){try{showLoading(true);var r=await ldEdge('search');showLoading(false);alert('Thêm '+r.added+' lead mới ('+r.withEmail+' có email, đã quét '+r.seen+').'+(r.dbg&&r.dbg.length?'\n'+r.dbg.join('\n'):''));ldLoad();}catch(e){showLoading(false);alert('Lỗi tìm lead: '+e.message);}};
 window.ldEnqueue=async function(){var ids=Object.keys(_ld.sel).map(Number);if(!ids.length){alert('Chọn lead có email (ô tích) trước.');return;}
