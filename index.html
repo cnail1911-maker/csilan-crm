@@ -3863,12 +3863,12 @@ window.ldOsm=function(){
 window.ldOsmGo=async function(){
   var code=document.getElementById('ld-osm-st').value,b=document.getElementById('ld-imp-b');b.textContent='Đang hỏi OpenStreetMap… (có thể mất 20–60 giây)';
   var tg='["beauty"="nails"]',nm=LD_STN[code];
-  var A='(area.s)',q='[out:json][timeout:60];area["boundary"="administrative"]["admin_level"="4"]["name"="'+nm+'"]->.s;(nwr["beauty"="nails"]'+A+';nwr["shop"="nails"]'+A+';nwr["shop"~"beauty|hairdresser"]["name"~"nail",i]'+A+';);out center tags 3000;';
+  var A='(area.s)',q='[out:json][timeout:25];area["boundary"="administrative"]["admin_level"="4"]["name"="'+nm+'"]->.s;(nwr["beauty"="nails"]'+A+';nwr["shop"="nails"]'+A+';);out center tags 3000;';
   var hosts=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'],els=null,log=[];
   for(var i=0;i<hosts.length&&!els;i++){
     try{var r=await fetch(hosts[i],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
       var tx=await r.text(),j=null;try{j=JSON.parse(tx);}catch(e){}
-      if(j&&j.elements&&j.elements.length)els=j.elements;else log.push(hosts[i].split('/')[2]+': '+(r.status)+' '+(j&&(j.remark||j.error)||(j?'0 kết quả':tx.slice(0,60).replace(/\s+/g,' '))));
+      if(j&&j.elements&&j.elements.length)els=j.elements;else log.push(hosts[i].split('/')[2]+': '+(r.status)+' '+(j&&(j.remark||j.error)||(j?'0 kết quả':tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160))));
     }catch(e){log.push(hosts[i].split('/')[2]+': lỗi '+(e.message||e));}
   }
   if(!els){b.innerHTML='<span style="color:#f87171">Không lấy được dữ liệu.</span><div style="font-size:11px;color:var(--text3);margin-top:6px">'+_cwEsc(log.join(' | '))+'</div>';return;}
