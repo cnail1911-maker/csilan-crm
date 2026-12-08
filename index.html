@@ -2106,6 +2106,7 @@ body.ticker-on .app{margin-top:32px}
       <div class="nav-item" onclick="setPage('daily')" id="nav-daily"><i class="ti ti-calendar-stats"></i> Daily</div>
       <div class="nav-item" onclick="setPage('tasks')" id="nav-tasks" style="display:none"><i class="ti ti-list-check"></i> Tasks <span class="nav-badge" id="badge-tasks" style="display:none">0</span></div>
       <div class="nav-item" onclick="setPage('taskc')" id="nav-taskc" style="display:none"><i class="ti ti-clipboard-check"></i> Task center <span class="nav-badge" id="badge-taskc" style="display:none">0</span></div>
+      <div class="nav-item" onclick="setPage('lead')" id="nav-lead" style="display:none"><i class="ti ti-radar"></i> Lead</div>
       <div class="nav-item" onclick="setPage('opsc')" id="nav-opsc" style="display:none"><i class="ti ti-activity"></i> Operations</div>
       <div class="nav-grp">Team</div>
       <div class="nav-item" onclick="setPage('chat')" id="nav-chat"><i class="ti ti-messages"></i> Chat <span class="nav-badge" id="badge-chat" style="display:none">0</span></div>
@@ -2896,7 +2897,7 @@ function gmHistHtml(rows,showUser){
     if(h.action==='jackpot')res='<b>'+gmEsc(h.prize_label||'Jackpot')+'</b><div class="gm-sub">'+gmEsc(h.note||'')+'</div>';
     if(h.prize_label&&h.action==='bid')res='<b>'+gmEsc(h.prize_label)+'</b> · '+h.amount+' điểm';
     if(h.prize_label&&h.action==='win')res+=' · '+h.amount+' điểm';
-    return '<tr><td style="white-space:nowrap">'+new Date(h.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td>'+(showUser?'<td>'+gmEsc(h.user_name||'—')+'</td>':'')+'<td>'+gmEsc(h.game_title||'—')+'</td><td><i class="ti '+A[1]+'"></i> '+A[0]+'</td><td>'+res+'</td></tr>';
+    return '<tr><td style="white-space:normal">'+new Date(h.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td>'+(showUser?'<td>'+gmEsc(h.user_name||'—')+'</td>':'')+'<td>'+gmEsc(h.game_title||'—')+'</td><td><i class="ti '+A[1]+'"></i> '+A[0]+'</td><td>'+res+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 }
 function gmFilterHist(){var q=(_gm.mfilter||'').toLowerCase();return (_gm.mhist||[]).filter(function(h){return !q||((h.user_name||'')+' '+(h.game_title||'')+' '+(h.prize_label||'')).toLowerCase().indexOf(q)>=0;});}
@@ -3004,9 +3005,9 @@ function gmPrizesHtml(e){
       :t==='auction'?'<td><input class="gm-in sm" type="number" min="1" onchange="gmAutoSave(this)" data-f="starting_points" value="'+(p.starting_points==null?'':p.starting_points)+'"></td>':'';
     var state=(t==='box'||t==='wheel')&&p.is_drawn?'<div class="gm-sub">Đã trúng bởi <b>'+gmEsc(p.drawn_by_name||'?')+'</b></div>':t==='auction'?(p.item_status==='closed'?'<div class="gm-sub">Đã chốt: '+gmEsc(p.winner_name||'không ai')+(p.final_points?' · '+p.final_points+'đ':'')+'</div>':(p.top_bid!=null?'<div class="gm-sub">Giá cao nhất: '+p.top_bid+'</div>':'')):'';
     var close=t==='auction'&&p.item_status==='open'?'<button class="btn" title="Chốt phiên" onclick="gmCloseItem('+p.id+')"><i class="ti ti-gavel"></i></button>':'';
-    var img='<td style="white-space:nowrap">'+(p.image_url?'<img class="gm-thumb" src="'+gmEsc(p.image_url)+'"><button class="btn" title="Xoá ảnh" onclick="gmRemoveImg('+p.id+')"><i class="ti ti-photo-off"></i></button>':'<label class="btn" style="cursor:pointer" title="Tải ảnh lên"><i class="ti ti-photo-up"></i><input type="file" accept="image/*" hidden onchange="gmUploadImg('+p.id+',this)"></label>')+'</td>';
+    var img='<td style="white-space:normal">'+(p.image_url?'<img class="gm-thumb" src="'+gmEsc(p.image_url)+'"><button class="btn" title="Xoá ảnh" onclick="gmRemoveImg('+p.id+')"><i class="ti ti-photo-off"></i></button>':'<label class="btn" style="cursor:pointer" title="Tải ảnh lên"><i class="ti ti-photo-up"></i><input type="file" accept="image/*" hidden onchange="gmUploadImg('+p.id+',this)"></label>')+'</td>';
     return '<tr data-id="'+p.id+'">'+img+'<td><input class="gm-in" onchange="gmAutoSave(this)" data-f="label" value="'+gmEsc(p.label)+'">'+state+'</td><td><input class="gm-in" onchange="gmAutoSave(this)" data-f="content" value="'+gmEsc(p.content||'')+'"></td>'+extra
-      +'<td style="white-space:nowrap">'+close+'<button class="btn btn-danger" title="Xoá" onclick="gmDelPrize('+p.id+')"><i class="ti ti-trash"></i></button></td></tr>';
+      +'<td style="white-space:normal">'+close+'<button class="btn btn-danger" title="Xoá" onclick="gmDelPrize('+p.id+')"><i class="ti ti-trash"></i></button></td></tr>';
   }).join('');
   var note=t==='wheel'?'Trọng số càng lớn càng dễ trúng. “Còn lại” để trống = không giới hạn. Mọi ô tự lưu khi bạn nhập xong.':t==='box'?'Mỗi giải là 1 hộp. Sale bốc ngẫu nhiên, hộp đã mở sẽ biến mất. Mọi ô tự lưu.':'Mỗi giải là 1 phiên đấu giá. Bấm biểu tượng búa để chốt người thắng (trừ điểm người thắng). Mọi ô tự lưu.';
   return '<div class="gm-sub" style="margin-bottom:8px">'+note+'</div><div class="gm-tblwrap"><table class="gm-tbl gm-edtbl"><thead><tr>'+th+'</tr></thead><tbody>'+rows+'</tbody></table></div>'
@@ -3402,7 +3403,7 @@ function ocAuditRows(){
   if(!rows.length)return '<div class="gm-empty">Chưa có nhật ký.<\/div>';
   return '<div class="gm-tblwrap"><table class="gm-tbl"><thead><tr><th>When<\/th><th>Who<\/th><th>Table<\/th><th>Record<\/th><th>Changes<\/th><\/tr><\/thead><tbody>'+rows.map(function(a){
     var can=a.op!=='DELETE'&&a.row_id;var rid=/^\d+$/.test(a.row_id||'')?a.row_id:"'"+a.row_id+"'";var go=can?(a.table_name==='invoices'?'ocOpenInvId('+rid+')':'ocOpenCust('+rid+')'):'';
-    return '<tr'+(can?' class="oc-click" onclick="'+go+'"':'')+'><td style="white-space:nowrap">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Invoice':'Customer')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
+    return '<tr'+(can?' class="oc-click" onclick="'+go+'"':'')+'><td style="white-space:normal">'+ocWhen(a.at)+'<\/td><td>'+ocEsc(ocName(a.actor))+'<\/td><td>'+(a.table_name==='invoices'?'Invoice':'Customer')+'<\/td><td><b>'+ocEsc(a.label||'')+'<\/b><\/td><td style="font-size:11px">'+ocDiff(a)+'<\/td><\/tr>';}).join('')+'<\/tbody><\/table><\/div>';
 }
 
 // ═══════════════ PIPELINE: tuổi stage + phân tích ═══════════════
@@ -3647,6 +3648,110 @@ window._tkBadgeInit=function(){
 
 // ── Manager/Leader: Task Center ──
 var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{view:'new',from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{},to:[]},batches:null};
+
+// ═══════════════ LEAD ENGINE (tìm khách · email · trả lời · content) ═══════════════
+var _ld={tab:'leads',f:{status:'',state:'',email:''},sel:{},leads:null,tpls:null,msgs:null,posts:null,st:null,stats:null};
+var LD_ST={new:'Mới',queued:'Chờ gửi',contacted:'Đã gửi',replied:'Đã trả lời',interested:'Quan tâm',converted:'Đã chuyển KH',dead:'Bỏ',unsub:'Hủy đăng ký'};
+var LD_SET=[['from_name','Tên người gửi','text'],['from_email','Email gửi (subdomain đã xác thực)','text'],['reply_to','Reply-To (tùy chọn)','text'],['postal_address','Địa chỉ liên hệ (bắt buộc – CAN-SPAM)','text'],['sender','Ký tên cuối email','text'],['catalog_url','Link catalog / bảng giá','text'],['daily_cap','Trần email / ngày (tối đa)','num'],['send_hour_start','Giờ bắt đầu gửi (giờ Chicago)','num'],['send_hour_end','Giờ kết thúc gửi','num'],['search_per_run','Số lead mỗi lần tìm','num'],['search_states','State tìm kiếm (cách nhau dấu phẩy)','list'],['auto_reply','Tự gửi catalog khi khách hỏi giá/catalog','bool']];
+function ldIsMgr(){return currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin');}
+window.renderLead=function(){setTimeout(ldLoad,0);return '<div class="topbar"><div class="topbar-title">Lead</div></div><div class="content"><div class="gm-tabs" id="ld-tabs"></div><div id="ld-body"></div></div>';};
+window.ldTab=function(t){_ld.tab=t;ldLoad();};
+async function ldEdge(action,qs){
+  var ses=await sb.auth.getSession();var tok=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
+  var r=await fetch('https://ajsakaddylbpppxlidfe.supabase.co/functions/v1/lead-engine?action='+action+(qs||''),{method:'POST',headers:{'Authorization':'Bearer '+(tok||''),'apikey':SUPABASE_ANON,'Content-Type':'application/json'},body:'{}'});
+  var j=await r.json().catch(function(){return {error:'HTTP '+r.status};});if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));return j;
+}
+async function ldLoad(){
+  var tb=document.getElementById('ld-tabs'),b=document.getElementById('ld-body');if(!tb||!b)return;
+  tb.innerHTML=[['leads','Lead','ti-radar'],['mail','Email','ti-mail-forward'],['inbox','Hộp thư','ti-inbox'],['content','Content','ti-writing'],['set','Cài đặt','ti-settings']].map(function(t){return '<button class="gm-tab'+(_ld.tab===t[0]?' on':'')+'" onclick="ldTab(\''+t[0]+'\')"><i class="ti '+t[2]+'"></i> '+t[1]+'</button>';}).join('');
+  b.innerHTML='<div class="gm-skel"><i></i><i></i></div>';var E=_cwEsc;
+  try{
+  if(_ld.tab==='leads'){
+    var r=await sb.from('leads').select('*').order('score',{ascending:false}).limit(600);if(r.error)throw r.error;_ld.leads=r.data||[];b.innerHTML=ldLeadsHtml();
+  }else if(_ld.tab==='mail'){
+    var d1=new Date(Date.now()-86400000).toISOString();
+    var q=await Promise.all([sb.from('email_templates').select('*').eq('kind','seq').order('step'),sb.from('email_templates').select('*').eq('kind','auto_reply'),
+      sb.from('outreach_messages').select('id',{count:'exact',head:true}).eq('direction','out').eq('status','sent').gte('sent_at',d1),
+      sb.from('outreach_messages').select('id',{count:'exact',head:true}).eq('direction','out').eq('status','sent'),
+      sb.from('outreach_messages').select('id',{count:'exact',head:true}).eq('direction','in'),
+      sb.from('leads').select('id',{count:'exact',head:true}).in('status',['queued','contacted']).not('next_send_at','is',null),
+      sb.from('outreach_messages').select('id',{count:'exact',head:true}).eq('status','failed')]);
+    if(q[0].error)throw q[0].error;_ld.tpls=(q[0].data||[]).concat(q[1].data||[]);_ld.stats={d:q[2].count||0,all:q[3].count||0,inb:q[4].count||0,pend:q[5].count||0,fail:q[6].count||0};b.innerHTML=ldMailHtml();
+  }else if(_ld.tab==='inbox'){
+    var m=await sb.from('outreach_messages').select('*, lead:leads(id,name,email,city,state,phone,status)').or('and(direction.eq.in,status.eq.received),status.eq.needs_review').order('created_at',{ascending:false}).limit(100);if(m.error)throw m.error;_ld.msgs=m.data||[];b.innerHTML=ldInboxHtml();
+  }else if(_ld.tab==='content'){
+    var pp=await sb.from('social_posts').select('*').order('id',{ascending:false}).limit(60);if(pp.error)throw pp.error;_ld.posts=pp.data||[];b.innerHTML=ldContentHtml();
+  }else{
+    var ss=await sb.from('lead_settings').select('key,value');if(ss.error)throw ss.error;_ld.st={};(ss.data||[]).forEach(function(x){_ld.st[x.key]=x.value;});b.innerHTML=ldSetHtml();
+  }
+  }catch(e){b.innerHTML='<div class="gm-empty">'+E(e.message||String(e))+'<br>Chạy lead-pack.sql trước.</div>';}
+}
+function ldCss(){return '<style>.ld-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.ld-bar select,.ld-bar input,.ld-in{background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);color:var(--text);border-radius:10px;padding:7px 10px;font-size:13px}.ld-in{width:100%;box-sizing:border-box}textarea.ld-in{min-height:90px;resize:vertical;font-family:inherit}.ld-k{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.ld-k div{background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);border-radius:14px;padding:10px 16px;min-width:110px}.ld-k b{display:block;font-size:20px;color:var(--text)}.ld-k span{font-size:11px;color:var(--text3)}.ld-t{width:100%;border-collapse:collapse;font-size:13px}.ld-t th{text-align:left;color:var(--text3);font-size:11px;font-weight:600;padding:6px 8px}.ld-t td{padding:8px;border-top:1px solid var(--border);color:var(--text);vertical-align:middle}.ld-sc{display:inline-block;min-width:30px;text-align:center;font-weight:700;border-radius:8px;padding:2px 6px;background:rgba(34,197,94,.15);color:#4ade80}.ld-sc.m{background:rgba(245,158,11,.15);color:#fbbf24}.ld-sc.l{background:rgba(255,255,255,.08);color:var(--text3)}.ld-st{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.08);color:var(--text2)}.ld-st.interested,.ld-st.converted{background:rgba(34,197,94,.15);color:#4ade80}.ld-st.replied{background:rgba(59,130,246,.15);color:#60a5fa}.ld-st.unsub,.ld-st.dead{background:rgba(239,68,68,.12);color:#f87171}.ld-card{background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:12px}.ld-card h4{margin:0 0 8px;font-size:14px;color:var(--text)}.ld-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}@media(max-width:700px){.ld-row{grid-template-columns:1fr}.ld-t{display:block;overflow-x:auto}}</style>';}
+function ldLeadsHtml(){
+  var E=_cwEsc,L=_ld.leads,f=_ld.f,cnt={};L.forEach(function(x){cnt[x.status]=(cnt[x.status]||0)+1;});
+  var states={};L.forEach(function(x){if(x.state)states[x.state]=1;});
+  var V=L.filter(function(x){return (!f.status||x.status===f.status)&&(!f.state||x.state===f.state)&&(!f.email||(f.email==='y'?!!x.email:!x.email));});
+  var sales=(window.PROFILES||[]).filter(function(p){return p.role==='sale'||p.role==='leader';});
+  return ldCss()+'<div class="ld-k"><div><b>'+L.length+'</b><span>Tổng lead</span></div><div><b>'+L.filter(function(x){return x.email;}).length+'</b><span>Có email</span></div><div><b>'+(cnt.contacted||0)+'</b><span>Đã gửi</span></div><div><b>'+((cnt.replied||0)+(cnt.interested||0))+'</b><span>Phản hồi</span></div><div><b>'+(cnt.converted||0)+'</b><span>Đã chuyển KH</span></div></div>'
+  +'<div class="ld-bar"><select onchange="_ld.f.status=this.value;ldRe()"><option value="">Mọi trạng thái</option>'+Object.keys(LD_ST).map(function(k){return '<option value="'+k+'"'+(f.status===k?' selected':'')+'>'+LD_ST[k]+' ('+(cnt[k]||0)+')</option>';}).join('')+'</select>'
+  +'<select onchange="_ld.f.state=this.value;ldRe()"><option value="">Mọi state</option>'+Object.keys(states).sort().map(function(s){return '<option'+(f.state===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>'
+  +'<select onchange="_ld.f.email=this.value;ldRe()"><option value="">Email: tất cả</option><option value="y"'+(f.email==='y'?' selected':'')+'>Có email</option><option value="n"'+(f.email==='n'?' selected':'')+'>Chưa có email</option></select>'
+  +'<button class="btn btn-primary" onclick="ldSearch()"><i class="ti ti-radar"></i> Tìm thêm lead</button><button class="btn" onclick="ldEnqueue()"><i class="ti ti-mail-forward"></i> Đưa vào chuỗi email ('+Object.keys(_ld.sel).length+')</button></div>'
+  +(V.length?'<table class="ld-t"><tr><th></th><th>Điểm</th><th>Tiệm</th><th>Khu vực</th><th>Liên hệ</th><th>Trạng thái</th><th></th></tr>'+V.slice(0,200).map(function(x){
+    return '<tr><td><input type="checkbox" '+(_ld.sel[x.id]?'checked ':'')+(x.email&&(x.status==='new'||x.status==='dead')?'':'disabled ')+'onchange="ldSel('+x.id+',this.checked)"></td><td><span class="ld-sc '+(x.score>=70?'':x.score>=40?'m':'l')+'">'+x.score+'</span></td><td><b>'+E(x.name)+'</b><div style="font-size:11px;color:var(--text3)">'+(x.rating?x.rating+'★ · '+(x.reviews||0)+' reviews':'')+(x.website?' · <a href="'+E(x.website)+'" target="_blank" rel="noopener">web</a>':'')+'</div></td><td>'+E((x.city||'')+(x.state?', '+x.state:''))+'</td><td>'+E(x.phone||'—')+'<div style="font-size:11px;color:var(--text3)">'+E(x.email||'chưa có email')+'</div></td><td><span class="ld-st '+x.status+'">'+LD_ST[x.status]+'</span></td><td style="white-space:normal">'
+    +(x.customer_id?'':'<select id="ld-s-'+x.id+'" class="ld-in" style="width:auto;padding:4px 6px">'+sales.map(function(p){return '<option value="'+p.id+'"'+(p.id===currentUser.id?' selected':'')+'>'+E(p.nickname||p.full_name)+'</option>';}).join('')+'</select> <button class="btn" onclick="ldConvert('+x.id+')">→ Khách</button>')+'</td></tr>';}).join('')+'</table>'+(V.length>200?'<div class="gm-empty">Hiển thị 200/'+V.length+' — dùng bộ lọc</div>':''):'<div class="gm-empty">Chưa có lead. Bấm "Tìm thêm lead".</div>');
+}
+window.ldRe=function(){var b=document.getElementById('ld-body');if(b)b.innerHTML=ldLeadsHtml();};
+window.ldSel=function(id,on){if(on)_ld.sel[id]=1;else delete _ld.sel[id];};
+window.ldSearch=async function(){try{showLoading(true);var r=await ldEdge('search');showLoading(false);alert('Thêm '+r.added+' lead mới ('+r.withEmail+' có email, đã quét '+r.seen+').');ldLoad();}catch(e){showLoading(false);alert('Lỗi tìm lead: '+e.message);}};
+window.ldEnqueue=async function(){var ids=Object.keys(_ld.sel).map(Number);if(!ids.length){alert('Chọn lead có email (ô tích) trước.');return;}
+  var r=await sb.rpc('lead_enqueue',{p_ids:ids});if(r.error){alert('Lỗi: '+r.error.message);return;}_ld.sel={};alert('Đã đưa '+r.data+' lead vào chuỗi email (tự gửi trong giờ gửi, theo trần/ngày).');ldLoad();};
+window.ldConvert=async function(id){var el=document.getElementById('ld-s-'+id);var r=await sb.rpc('lead_convert',{p_id:id,p_sale:el&&el.value||null});if(r.error){alert('Lỗi: '+r.error.message);return;}alert('Đã tạo khách và giao sale.');ldLoad();};
+function ldMailHtml(){
+  var E=_cwEsc,s=_ld.stats;
+  return ldCss()+'<div class="ld-k"><div><b>'+s.d+'</b><span>Gửi 24h qua</span></div><div><b>'+s.all+'</b><span>Tổng đã gửi</span></div><div><b>'+s.inb+'</b><span>Thư trả lời</span></div><div><b>'+s.pend+'</b><span>Lead đang trong chuỗi</span></div><div><b>'+s.fail+'</b><span>Gửi lỗi</span></div></div>'
+  +'<div class="ld-bar"><button class="btn btn-primary" onclick="ldSendNow()"><i class="ti ti-send"></i> Gửi ngay (bỏ qua giờ gửi)</button><span style="font-size:12px;color:var(--text3)">Tự động chạy mỗi 15 phút trong giờ gửi · biến: {{name}} {{city}} {{state}} {{sender}} {{catalog_url}}</span></div>'
+  +_ld.tpls.map(function(t){return '<div class="ld-card"><h4>'+E(t.name)+' <span class="ld-st">'+(t.kind==='seq'?'Email '+t.step:'Tự trả lời')+'</span></h4><input class="ld-in" id="ld-ts-'+t.id+'" value="'+E(t.subject||'')+'" placeholder="Tiêu đề"><textarea class="ld-in" id="ld-tb-'+t.id+'" style="margin-top:8px">'+E(t.body)+'</textarea><div class="ld-bar" style="margin:8px 0 0"><label style="font-size:12px"><input type="checkbox" id="ld-ta-'+t.id+'" '+(t.active?'checked':'')+'> Dùng</label><button class="btn" onclick="ldTplSave('+t.id+')">Lưu</button></div></div>';}).join('');
+}
+window.ldTplSave=async function(id){var r=await sb.from('email_templates').update({subject:document.getElementById('ld-ts-'+id).value,body:document.getElementById('ld-tb-'+id).value,active:document.getElementById('ld-ta-'+id).checked}).eq('id',id);alert(r.error?r.error.message:'Đã lưu.');};
+window.ldSendNow=async function(){if(!confirm('Gửi ngay các email đến hạn (trong trần/ngày)?'))return;try{showLoading(true);var r=await ldEdge('send','&force=1');showLoading(false);alert(r.sent!=null?('Đã gửi '+r.sent+', lỗi '+r.failed+' (trần hôm nay '+r.cap+').'):(r.skipped||'Xong'));ldLoad();}catch(e){showLoading(false);alert('Lỗi: '+e.message);}};
+function ldInboxHtml(){
+  var E=_cwEsc,M=_ld.msgs,inn=M.filter(function(m){return m.direction==='in';}),pend=M.filter(function(m){return m.direction==='out';});
+  var h=ldCss();
+  if(pend.length)h+='<div class="ld-card"><h4><i class="ti ti-clock"></i> Chờ duyệt trả lời ('+pend.length+')</h4>'+pend.map(function(m){return '<div style="border-top:1px solid var(--border);padding:10px 0"><b>'+E(m.lead&&m.lead.name||'')+'</b> <span style="color:var(--text3);font-size:12px">'+E(m.lead&&m.lead.email||'')+'</span><input class="ld-in" id="ld-ps-'+m.id+'" value="'+E(m.subject||'')+'" style="margin-top:6px"><textarea class="ld-in" id="ld-pb-'+m.id+'" style="margin-top:6px">'+E(m.body||'')+'</textarea><div class="ld-bar" style="margin:8px 0 0">'+(ldIsMgr()?'<button class="btn btn-primary" onclick="ldApprove('+m.id+')">Duyệt &amp; gửi</button>':'<span style="font-size:12px;color:var(--text3)">Chờ manager duyệt</span>')+'</div></div>';}).join('')+'</div>';
+  h+=inn.length?inn.map(function(m){var l=m.lead||{};return '<div class="ld-card"><h4>'+E(l.name||'?')+' <span class="ld-st '+(l.status||'')+'">'+E(LD_ST[l.status]||'')+'</span> <span style="font-size:11px;color:var(--text3);font-weight:400">'+E(l.email||'')+' · '+E(l.phone||'')+' · '+tkDT(m.created_at)+'</span></h4><div style="white-space:pre-wrap;font-size:13px;color:var(--text2);background:rgba(255,255,255,.04);border-radius:10px;padding:10px;margin-bottom:8px">'+E((m.subject?m.subject+'\n\n':'')+(m.body||''))+'</div><textarea class="ld-in" id="ld-r-'+m.id+'">Hi '+E(l.name||'')+' team,\n\n\n\n'+E((_ld.st&&_ld.st.sender)||'')+'</textarea><div class="ld-bar" style="margin:8px 0 0"><button class="btn btn-primary" onclick="ldReply('+m.id+','+l.id+')">'+(ldIsMgr()?'Gửi':'Gửi duyệt')+'</button><button class="btn" onclick="ldMarkDone('+m.id+')">Đã xử lý</button></div></div>';}).join(''):(pend.length?'':'<div class="gm-empty">Không có thư cần trả lời.</div>');
+  return h;
+}
+window.ldReply=async function(mid,lid){var m=_ld.msgs.filter(function(x){return x.id===mid;})[0];var body=document.getElementById('ld-r-'+mid).value.trim();if(body.length<10){alert('Nội dung quá ngắn.');return;}
+  var subj='Re: '+String(m.subject||'').replace(/^re:\s*/i,'');
+  var ins=await sb.from('outreach_messages').insert({lead_id:lid,direction:'out',step:null,subject:subj,body:body,status:'needs_review',created_by:currentUser.id}).select('id').single();if(ins.error){alert(ins.error.message);return;}
+  if(ldIsMgr()){var ap=await sb.rpc('reply_approve',{p_msg:ins.data.id,p_subject:subj,p_body:body});if(ap.error){alert(ap.error.message);return;}}
+  await sb.from('outreach_messages').update({status:'handled'}).eq('id',mid);alert(ldIsMgr()?'Đã xếp hàng gửi.':'Đã gửi manager duyệt.');ldLoad();};
+window.ldApprove=async function(id){var r=await sb.rpc('reply_approve',{p_msg:id,p_subject:document.getElementById('ld-ps-'+id).value,p_body:document.getElementById('ld-pb-'+id).value});alert(r.error?r.error.message:'Đã duyệt, sẽ gửi ở lượt kế tiếp.');ldLoad();};
+window.ldMarkDone=async function(id){await sb.from('outreach_messages').update({status:'handled'}).eq('id',id);ldLoad();};
+function ldContentHtml(){
+  var E=_cwEsc,P=_ld.posts;
+  var prompt='Viết 5 bài đăng Facebook/Instagram tiếng Anh (60-90 từ, giọng thân thiện, có CTA nhắn tin) cho Maison De KCT, nhà cung cấp nội thất tiệm nail & spa tại Mỹ: ghế pedicure, bàn nail, tủ spa. Mỗi bài một chủ đề khác nhau (remodel, tiết kiệm không gian, độ bền, khách hàng hài lòng, ưu đãi). Trả về dạng: ### tiêu đề rồi nội dung.';
+  return ldCss()+'<div class="ld-card"><h4>Tạo content hàng tuần (dùng Claude Pro, không tốn API)</h4><div style="font-size:12px;color:var(--text3);margin-bottom:8px">Bấm sao chép prompt → dán vào Claude → dán từng bài vào ô dưới. Manager duyệt trước khi đăng.</div><div class="ld-bar"><button class="btn" onclick="ldCopyPrompt()">Sao chép prompt</button></div><input class="ld-in" id="ld-pt" placeholder="Tiêu đề"><textarea class="ld-in" id="ld-pbd" style="margin-top:8px" placeholder="Nội dung bài đăng"></textarea><div class="ld-bar" style="margin:8px 0 0"><select id="ld-pc"><option>facebook</option><option>instagram</option><option>blog</option></select><button class="btn btn-primary" onclick="ldPostAdd()">Thêm bản nháp</button></div></div>'
+  +(P.length?P.map(function(x){return '<div class="ld-card"><h4>'+E(x.title||'(không tiêu đề)')+' <span class="ld-st">'+E(x.channel)+'</span> <span class="ld-st '+(x.status==='posted'?'converted':'')+'">'+E(x.status==='draft'?'Nháp':x.status==='approved'?'Đã duyệt':'Đã đăng')+'</span></h4><div style="white-space:pre-wrap;font-size:13px;color:var(--text2)">'+E(x.body)+'</div><div class="ld-bar" style="margin:8px 0 0"><button class="btn" onclick="ldCopyPost('+x.id+')">Sao chép</button>'+(x.status==='draft'&&ldIsMgr()?'<button class="btn btn-primary" onclick="ldPostSet('+x.id+',\'approved\')">Duyệt</button>':'')+(x.status==='approved'?'<button class="btn" onclick="ldPostSet('+x.id+',\'posted\')">Đánh dấu đã đăng</button>':'')+'<button class="btn" onclick="ldPostDel('+x.id+')">Xóa</button></div></div>';}).join(''):'')
+  +'<script type="text/plain" id="ld-prompt-src">'+E(prompt)+'<\/script>';
+}
+window.ldCopyPrompt=function(){var t=document.getElementById('ld-prompt-src').textContent;try{navigator.clipboard.writeText(t);alert('Đã sao chép prompt.');}catch(e){prompt('Sao chép:',t);}};
+window.ldCopyPost=function(id){var x=_ld.posts.filter(function(p){return p.id===id;})[0];try{navigator.clipboard.writeText(x.body);alert('Đã sao chép.');}catch(e){prompt('Sao chép:',x.body);}};
+window.ldPostAdd=async function(){var b=document.getElementById('ld-pbd').value.trim();if(b.length<20){alert('Nội dung quá ngắn.');return;}var r=await sb.from('social_posts').insert({title:document.getElementById('ld-pt').value.trim()||null,body:b,channel:document.getElementById('ld-pc').value,created_by:currentUser.id});if(r.error){alert(r.error.message);return;}ldLoad();};
+window.ldPostSet=async function(id,s){var u={status:s};if(s==='approved')u.approved_by=currentUser.id;var r=await sb.from('social_posts').update(u).eq('id',id);if(r.error)alert(r.error.message);ldLoad();};
+window.ldPostDel=async function(id){if(!confirm('Xóa bài này?'))return;await sb.from('social_posts').delete().eq('id',id);ldLoad();};
+function ldSetHtml(){
+  var E=_cwEsc,S=_ld.st||{};
+  return ldCss()+'<div class="ld-card"><h4>Cài đặt Lead Engine</h4><div class="ld-row">'+LD_SET.map(function(f){var v=S[f[0]];
+    if(f[2]==='bool')return '<label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ld-set-'+f[0]+'" '+(v===true?'checked':'')+'> '+f[1]+'</label>';
+    if(f[2]==='list')v=(v||[]).join(', ');
+    return '<label style="font-size:12px;color:var(--text3)">'+f[1]+'<input class="ld-in" id="ld-set-'+f[0]+'" value="'+E(v==null?'':v)+'" style="margin-top:4px"></label>';}).join('')+'</div><div class="ld-bar"><button class="btn btn-primary" onclick="ldSetSave()">Lưu cài đặt</button></div><div style="font-size:12px;color:var(--text3)">Khóa API (Google Places, Resend) đặt ở Edge Function Secrets, không nhập ở đây.</div></div>';
+}
+window.ldSetSave=async function(){var rows=LD_SET.map(function(f){var el=document.getElementById('ld-set-'+f[0]);var v;
+  if(f[2]==='bool')v=el.checked;else if(f[2]==='num')v=Number(el.value)||0;else if(f[2]==='list')v=el.value.split(',').map(function(x){return x.trim().toUpperCase();}).filter(Boolean);else v=el.value.trim();
+  return {key:f[0],value:v,updated_at:new Date().toISOString()};});
+  var r=await sb.from('lead_settings').upsert(rows);alert(r.error?r.error.message:'Đã lưu.');};
 window.renderTaskCenter=function(){setTimeout(tcLoad,0);return '<div class="topbar"><div class="topbar-title">Task center</div></div><div class="content"><div class="gm-tabs" id="tc-tabs"></div><div id="tc-body"></div></div>';};
 window.tcTab=function(t){_tc.tab=t;tcLoad();};
 async function tcLoad(){
@@ -4349,6 +4454,7 @@ async function initApp(user){
     if(sysNav&&(currentProfile.role==='manager'||currentProfile.role==='admin'))sysNav.style.display='flex';
     var opsNav=document.getElementById('nav-opsc');if(opsNav&&(currentProfile.role==='manager'||currentProfile.role==='admin'))opsNav.style.display='flex';
     var tcNav=document.getElementById('nav-taskc');if(tcNav)tcNav.style.display='flex';
+    var ldNav=document.getElementById('nav-lead');if(ldNav&&['manager','admin','leader'].indexOf(currentProfile.role)>=0)ldNav.style.display='flex';
   }
   (function(){var tn=document.getElementById('nav-tasks');if(tn&&(currentProfile.role==='sale'||currentProfile.role==='leader'))tn.style.display='flex';})();
   // ── Switch account: hiện cho manager/admin/leader luôn; sale/affiliate thấy nếu có saved accounts ──
@@ -14147,6 +14253,7 @@ function render(){
   else if(page==='opsc')m.innerHTML=renderOpsCenter();
   else if(page==='tasks')m.innerHTML=renderTasks();
   else if(page==='taskc')m.innerHTML=renderTaskCenter();
+  else if(page==='lead')m.innerHTML=renderLead();
   else if(page==='pending')m.innerHTML=renderPending();
   else if(page==='kpi'){
     m.innerHTML='<div class="topbar"><div class="topbar-title">Dashboard<\/div><\/div><div class="content"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:var(--text3)"><i class="ti ti-loader" style="animation:spin 1s linear infinite;font-size:24px"></i><\/div><\/div>';
