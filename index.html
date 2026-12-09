@@ -3767,7 +3767,7 @@ function ldSeg(x,k){
   if(k==='none')return !x.phone&&!x.email&&!x.website;
   return true;}
 function ldFilt(x){var f=_ld.f;
-  if(f.status&&x.status!==f.status)return false;if(f.state&&x.state!==f.state)return false;if(f.src&&(x.source||'places')!==f.src)return false;if(f.batch&&x.batch!==f.batch)return false;if(f.camp==='__none__'&&x.campaign_name)return false;if(f.camp&&f.camp!=='__none__'&&x.campaign_name!==f.camp)return false;if(f.seg&&f.seg!=='all'&&!ldSeg(x,f.seg))return false;
+  if(!f.status&&x.status==='converted')return false;if(f.status&&f.status!=='__all__'&&x.status!==f.status)return false;if(f.state&&x.state!==f.state)return false;if(f.src&&(x.source||'places')!==f.src)return false;if(f.batch&&x.batch!==f.batch)return false;if(f.camp==='__none__'&&x.campaign_name)return false;if(f.camp&&f.camp!=='__none__'&&x.campaign_name!==f.camp)return false;if(f.seg&&f.seg!=='all'&&!ldSeg(x,f.seg))return false;
   if(f.q){var q=f.q.toLowerCase(),qd=q.replace(/\D/g,'');var hay=[x.name,x.email,x.city,x.address,x.website].join(' ').toLowerCase();
     if(hay.indexOf(q)<0&&!(qd.length>=3&&String(x.phone||'').replace(/\D/g,'').indexOf(qd)>=0))return false;}
   return true;}
@@ -3776,7 +3776,7 @@ function ldLeadsHtml(){
   L.forEach(function(x){cnt[x.status]=(cnt[x.status]||0)+1;});
   var states={};L.forEach(function(x){if(x.state)states[x.state]=1;});var sm={},bm={},cm={},bc={};L.forEach(function(x){sm[x.source||'places']=1;if(x.batch){bm[x.batch]=1;bc[x.batch]=(bc[x.batch]||0)+1;}if(x.campaign_name)cm[x.campaign_name]=1;});var srcs=Object.keys(sm).sort(),batches=Object.keys(bm).sort().reverse(),camps=Object.keys(cm).sort();
   var segs=[['all','Tất cả'],['email','Có email'],['web','Có website, thiếu email'],['phone','Có SĐT, thiếu email'],['none','Thiếu liên hệ']];
-  var sc={};segs.forEach(function(g){sc[g[0]]=L.filter(function(x){return ldSeg(x,g[0]);}).length;});
+  var sc={};segs.forEach(function(g){sc[g[0]]=L.filter(function(x){return x.status!=='converted'&&ldSeg(x,g[0]);}).length;});
   var V=L.filter(ldFilt),per=50,pages=Math.max(1,Math.ceil(V.length/per));if(_ld.pg>=pages)_ld.pg=pages-1;
   var PG=V.slice(_ld.pg*per,_ld.pg*per+per),nsel=Object.keys(_ld.sel).length;
   var sales=(window.PROFILES||[]).filter(function(p){return p.role==='sale'||p.role==='leader';});
@@ -3790,7 +3790,7 @@ function ldLeadsHtml(){
   +'<div class="ld-flt"><div class="ld-fr"><input class="ld-q" id="ld-q" placeholder="Tìm tên tiệm, SĐT, email, thành phố…" value="'+E(f.q||'')+'" oninput="ldQ(this.value)"><select class="ld-in" style="width:auto" onchange="ldSetF(\'state\',this.value)"><option value="">Mọi state</option>'+Object.keys(states).sort().map(function(k){return '<option'+(f.state===k?' selected':'')+'>'+k+'</option>';}).join('')+'</select>'+((f.q||f.state||f.status||f.src||f.batch||f.camp||f.seg!=='all')?'<button class="btn" onclick="ldClr()">Xóa lọc</button>':'')+'</div>'
   +'<div class="ld-fr"><span class="ld-lbl">Liên hệ</span><div class="ld-scroll">'+segs.map(function(g){return chip(f.seg===g[0],"ldSetF('seg','"+g[0]+"')",g[1],sc[g[0]]);}).join('')+'</div></div>'
   +'<div class="ld-fr"><span class="ld-lbl">Nguồn gốc</span><select class="ld-in" style="width:auto" onchange="ldSetF(\'src\',this.value)"><option value="">Mọi nguồn</option>'+srcs.map(function(k){return '<option value="'+k+'"'+(f.src===k?' selected':'')+'>'+({osm:'OpenStreetMap',csv:'File CSV',places:'Google'}[k]||k)+'</option>';}).join('')+'</select><select class="ld-in" style="width:auto" onchange="ldSetF(\'batch\',this.value)"><option value="">Mọi đợt nhập</option>'+batches.map(function(k){return '<option value="'+E(k)+'"'+(f.batch===k?' selected':'')+'>'+E(k)+' ('+bc[k]+')</option>';}).join('')+'</select><select class="ld-in" style="width:auto" onchange="ldSetF(\'camp\',this.value)"><option value="">Mọi chiến dịch</option><option value="__none__"'+(f.camp==='__none__'?' selected':'')+'>Chưa vào chiến dịch</option>'+camps.map(function(k){return '<option value="'+E(k)+'"'+(f.camp===k?' selected':'')+'>'+E(k)+'</option>';}).join('')+'</select></div>'
-  +'<div class="ld-fr"><span class="ld-lbl">Trạng thái</span><div class="ld-scroll">'+chip(!f.status,"ldSetF('status','')",'Tất cả',L.length)+Object.keys(LD_ST).filter(function(k){return cnt[k];}).map(function(k){return chip(f.status===k,"ldSetF('status','"+k+"')",LD_ST[k],cnt[k]);}).join('')+'</div></div></div>'
+  +'<div class="ld-fr"><span class="ld-lbl">Trạng thái</span><div class="ld-scroll">'+chip(!f.status,"ldSetF('status','')",'Chưa chuyển',L.length-(cnt.converted||0))+Object.keys(LD_ST).filter(function(k){return cnt[k];}).map(function(k){return chip(f.status===k,"ldSetF('status','"+k+"')",LD_ST[k],cnt[k]);}).join('')+chip(f.status==='__all__',"ldSetF('status','__all__')",'Hiện tất cả',L.length)+'</div></div></div>'
   +(nsel?'<div class="ld-bulk"><b>'+nsel+' đã chọn</b><button class="btn btn-primary" onclick="ldCamp()"><i class="ti ti-speakerphone"></i> Tạo chiến dịch gọi</button><button class="btn" onclick="ldEnqueue()"><i class="ti ti-mail-forward"></i> Đưa vào chuỗi email</button><button class="btn" onclick="ldFindEmails()"><i class="ti ti-mail-search"></i> Tìm email</button><button class="btn" onclick="ldConvertBulk()"><i class="ti ti-user-plus"></i> Chuyển thành khách</button><button class="btn d" onclick="ldDelete()"><i class="ti ti-trash"></i> Xóa</button><button class="btn" onclick="_ld.sel={};ldRe()" style="margin-left:auto">Bỏ chọn</button></div>':'');
   h+=V.length?'<div class="ld-wrap"><table class="ld-t p"><tr><th style="width:30px"><input type="checkbox" title="Chọn tất cả '+V.length+' kết quả" onchange="ldSelAll(this.checked)"></th><th>Tiệm</th><th>Liên hệ</th><th class="ld-hide-m">Điểm</th><th class="ld-hide-m">Trạng thái</th><th></th></tr>'+PG.map(function(x){
     var host='';try{host=x.website?new URL(x.website).hostname.replace(/^www\./,''):'';}catch(e){host=x.website||'';}
@@ -4012,12 +4012,23 @@ window.ldCamp=function(){
   ov.innerHTML='<div style="background:var(--bg2,#1d1a28);border:1px solid var(--border);border-radius:18px;padding:20px;width:100%;max-width:460px;max-height:92vh;overflow:auto;color:var(--text)">'
    +'<div style="font-size:16px;font-weight:700;margin-bottom:4px">Tạo chiến dịch gọi</div>'
    +'<div style="font-size:12px;color:var(--text3);margin-bottom:12px">'+ok.length+' lead sẽ thành khách và giao cứng cho sale'+(bad?' · bỏ qua '+bad+' (thiếu SĐT / đã là khách / hủy)':'')+'</div>'
-   +'<label class="ld-lbl">Tên chiến dịch</label><input class="ld-in" id="ldc-name" list="ldc-list" placeholder="VD: Gọi tiệm WA 12/2026">'+'<datalist id="ldc-list">'+camps.map(function(n){return '<option value="'+E(n)+'">';}).join('')+'</datalist>'
+   +'<label class="ld-lbl">Chiến dịch</label><select class="ld-in" id="ldc-exist" style="margin-bottom:6px"><option value="">+ Tạo chiến dịch mới</option>'+camps.map(function(n){return '<option value="'+E(n)+'">Thêm vào: '+E(n)+'</option>';}).join('')+'</select><input class="ld-in" id="ldc-name" list="ldc-list" placeholder="Tên chiến dịch mới, VD: Gọi tiệm WA 12/2026">'+'<div id="ldc-info" style="font-size:11px;color:var(--text3);margin-top:4px"></div>'+'<datalist id="ldc-list">'+camps.map(function(n){return '<option value="'+E(n)+'">';}).join('')+'</datalist>'
    +'<div class="ld-row" style="margin-top:10px"><div><label class="ld-lbl">Deadline</label><input class="ld-in" id="ldc-dl" type="date" value="'+d+'"></div><div><label class="ld-lbl">Cách chia</label><select class="ld-in" id="ldc-mode"><option value="even">Chia đều</option><option value="load">Cân theo tải hiện tại</option></select></div></div>'
    +'<label class="ld-lbl">Sale nhận lead</label><div id="ldc-sales" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+sales.map(function(p){return '<label style="display:flex;gap:6px;align-items:center;background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer"><input type="checkbox" value="'+p.id+'"> '+E(p.nickname||p.full_name)+'</label>';}).join('')+'</div>'
    +'<div style="font-size:11px;color:var(--text3);margin-bottom:12px">Sale sẽ thấy khách trong trang Campaign và gọi như campaign thường. Không nghe máy thì gọi lại ở lượt sau.</div>'
    +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="ldc-x">Huỷ</button><button class="btn btn-primary" id="ldc-ok">Tạo chiến dịch</button></div></div>';
   document.body.appendChild(ov);
+  var _norm=function(t){return String(t||'').replace(/\s+/g,' ').trim().toLowerCase();};
+  var applyEx=function(){var nm=document.getElementById('ldc-name').value,hit=camps.filter(function(c){return _norm(c)===_norm(nm);})[0],dl=document.getElementById('ldc-dl'),inf=document.getElementById('ldc-info'),today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+    document.getElementById('ldc-exist').value=hit||'';
+    if(!hit){dl.disabled=false;inf.textContent='';return;}
+    var cs=(window.CUSTOMERS||[]).filter(function(c){return c.campaign_name===hit;}),dls=cs.map(function(c){return c.assigned_deadline;}).filter(Boolean).sort(),last=dls.length?String(dls[dls.length-1]).slice(0,10):'',ids={};
+    cs.forEach(function(c){if(c.assigned_to)ids[c.assigned_to]=1;});
+    [].forEach.call(document.querySelectorAll('#ldc-sales input'),function(i){i.checked=!!ids[i.value];});document.getElementById('ldc-mode').value='load';
+    if(last&&last>=today){dl.value=last;dl.disabled=true;inf.innerHTML='Đã có <b>'+cs.length+'</b> khách. Deadline theo chiến dịch: <b>'+last.split('-').reverse().join('/')+'</b>. Đã chọn sẵn sale đang phụ trách, cân theo tải.';}
+    else{dl.disabled=false;inf.innerHTML='Đã có <b>'+cs.length+'</b> khách. '+(last?'Deadline cũ '+last.split('-').reverse().join('/')+' đã qua, chọn deadline mới.':'Chưa có deadline, chọn deadline.');}};
+  document.getElementById('ldc-exist').onchange=function(){document.getElementById('ldc-name').value=this.value;applyEx();};
+  document.getElementById('ldc-name').oninput=applyEx;document.getElementById('ldc-name').onchange=applyEx;
   document.getElementById('ldc-x').onclick=function(){ov.remove();};
   document.getElementById('ldc-ok').onclick=async function(){
     var name=(document.getElementById('ldc-name').value||'').replace(/\s+/g,' ').trim(),dl=document.getElementById('ldc-dl').value,mode=document.getElementById('ldc-mode').value;
@@ -8659,15 +8670,15 @@ window._campShowDetail=function(campName){
     +'<i id="camp-sale-ic" class="ti ti-chevron-down" style="font-size:10px;transition:transform 0.2s;transform:rotate(-90deg)"><\/i>Hiệu suất theo Sale ('+Object.keys(bySale).length+')<\/div>'
     +'<div id="camp-sale-body" style="display:none">'
     +'<div style="overflow-x:clip"><table style="min-width:460px;width:100%">'
-    +'<thead><tr style="font-size:10px;background:#1a1240"><th>Sale<\/th><th>Data<\/th>'
+    +'<thead><tr style="font-size:10px;background:var(--bg2,#1a1240)"><th>Sale<\/th><th>Data<\/th>'
     +'<th>Called<\/th><th style="color:var(--accent)">Pot.<\/th>'
     +'<th style="color:var(--accent2)">Ord<\/th><th style="color:var(--brand2)">Rev<\/th>'
     +'<th style="color:var(--warn)">EstOrd<\/th><th style="color:var(--warn)">EstRev<\/th>'
     +'<\/tr></thead>'
-    +'<tbody style="background:#1a1240">'+saleRows+_unRow+'</tbody><\/table><\/div><\/div><\/div>'
+    +'<tbody style="background:var(--bg2,#1a1240)">'+saleRows+_unRow+'</tbody><\/table><\/div><\/div><\/div>'
     // Customer list — flex:1 scroll riêng, thead sticky
     +'<div style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0" id="camp-detail-cust-section">'
-    +'<div style="padding:8px 12px;position:sticky;top:0;z-index:6;background:#1a1240;border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex-shrink:0">'
+    +'<div style="padding:8px 12px;position:sticky;top:0;z-index:6;background:var(--bg2,#1a1240);border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex-shrink:0">'
     +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
     +'<div style="font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap">Danh sách khách<\/div>'
     +(function(){
@@ -8838,7 +8849,7 @@ window._campDetailRenderPage=function(pg){
   }
 
   tableEl.innerHTML='<table style="min-width:640px;width:100%">'
-    +'<thead><tr style="font-size:10px;position:sticky;top:0;z-index:5;background:#1a1240;box-shadow:0 1px 0 var(--border)"><th>Mã KH<\/th><th>Business<\/th><th>Bus.Phone<\/th><th>Cellphone<\/th><th>Potential<\/th><th>Status<\/th><th>Sub-status<\/th><th>Invoice<\/th><th>Sale<\/th><th>Deadline<\/th><\/tr></thead>'
+    +'<thead><tr style="font-size:10px;position:sticky;top:0;z-index:5;background:var(--bg2,#1a1240);box-shadow:0 1px 0 var(--border)"><th>Mã KH<\/th><th>Business<\/th><th>Bus.Phone<\/th><th>Cellphone<\/th><th>Potential<\/th><th>Status<\/th><th>Sub-status<\/th><th>Invoice<\/th><th>Sale<\/th><th>Deadline<\/th><\/tr></thead>'
     +'<tbody>'+custRows+'</tbody><\/table>'
     +pgBar;
 };
@@ -9032,8 +9043,8 @@ function custAssignDropdown(btn){
   var rect=btn.getBoundingClientRect();
   var drop=document.createElement('div');
   drop.id='cust-assign-dropdown';
-  drop.style.cssText='position:fixed;top:'+(rect.bottom+4)+'px;left:'+rect.left+'px;background:#1a1240;border:1px solid color-mix(in srgb,var(--brand) 30%,transparent);border-radius:9px;overflow:hidden;z-index:9999;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,0.4)';
-  var html='<div style="padding:6px 12px;font-size:10px;color:rgba(240,238,255,0.4);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,0.06)">Chọn Sale để Assign<\/div>';
+  drop.style.cssText='position:fixed;top:'+(rect.bottom+4)+'px;left:'+rect.left+'px;background:var(--bg2,#1a1240);border:1px solid color-mix(in srgb,var(--brand) 30%,transparent);border-radius:9px;overflow:hidden;z-index:9999;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,0.4)';
+  var html='<div style="padding:6px 12px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,0.06)">Chọn Sale để Assign<\/div>';
   PROFILES.filter(function(p){return p.role==='sale'||p.role==='leader'||p.role==='manager';}).forEach(function(p){
     html+='<div onclick="custAssignToSale(\''+p.id+'\',\''+p.full_name.replace(/'/g,'\\\'') +'\');document.getElementById(\'cust-assign-dropdown\').remove()" style="padding:9px 14px;font-size:12px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.04)" onmouseover="this.style.background=\'color-mix(in srgb,var(--brand) 10%,transparent)\'" onmouseout="this.style.background=\'\'"><div class="avatar '+saleAvClass(p.id)+'" style="width:20px;height:20px;font-size:9px">'+p.full_name.split(' ').pop().charAt(0)+'<\/div>'+p.full_name+'<\/div>';
   });
@@ -9094,8 +9105,8 @@ function toggleAddToCampDropdown(btn){
   var dropMaxH=260;
   var spaceAbove=rect.top-8;
   var actualH=Math.min(dropMaxH,spaceAbove);
-  drop.style.cssText='position:fixed;bottom:'+(window.innerHeight-rect.top+4)+'px;left:'+rect.left+'px;background:#1a1240;border:1px solid color-mix(in srgb,var(--brand2) 30%,transparent);border-radius:9px;overflow:hidden;z-index:9999;min-width:220px;max-height:'+actualH+'px;overflow-y:auto;box-shadow:0 -8px 24px rgba(0,0,0,0.4)';
-  var html='<div style="padding:6px 12px;font-size:10px;color:rgba(240,238,255,0.4);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,0.06)">Chọn chiến dịch<\/div>';
+  drop.style.cssText='position:fixed;bottom:'+(window.innerHeight-rect.top+4)+'px;left:'+rect.left+'px;background:var(--bg2,#1a1240);border:1px solid color-mix(in srgb,var(--brand2) 30%,transparent);border-radius:9px;overflow:hidden;z-index:9999;min-width:220px;max-height:'+actualH+'px;overflow-y:auto;box-shadow:0 -8px 24px rgba(0,0,0,0.4)';
+  var html='<div style="padding:6px 12px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,0.06)">Chọn chiến dịch<\/div>';
   campNames.forEach(function(name){
     html+='<div onclick="addToCampaign(\''+name.replace(/'/g,'\\\'')+'\');document.getElementById(\'add-to-camp-dropdown\').remove()" style="padding:9px 14px;font-size:12px;color:var(--brand2);cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.04)" onmouseover="this.style.background=\'color-mix(in srgb,var(--brand2) 8%,transparent)\'" onmouseout="this.style.background=\'\'"><i class=\"ti ti-speakerphone\"></i> '+name+'<\/div>';
   });
