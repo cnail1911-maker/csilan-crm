@@ -3723,7 +3723,7 @@ window._tkBadgeInit=function(){
 var _tc={tab:'review',rev:null,auto:null,all:null,snap:null,days:14,sale:'all',as:{view:'new',from:'',lead:true,pot:'any',days:'',state:'',list:'',prio:'must',due:'',title:'',ex:{},to:[]},batches:null};
 
 // ═══════════════ LEAD ENGINE (tìm khách · email · trả lời · content) ═══════════════
-var _ld={tab:'leads',f:{status:'',state:'',seg:'all',q:''},pg:0,sel:{},leads:null,tpls:null,msgs:null,posts:null,st:null,stats:null};
+var _ld={tab:'leads',f:{status:'',state:'',seg:'all',q:'',src:'',batch:'',camp:''},pg:0,sel:{},leads:null,tpls:null,msgs:null,posts:null,st:null,stats:null};
 var LD_ST={new:'Mới',queued:'Chờ gửi',contacted:'Đã gửi',replied:'Đã trả lời',interested:'Quan tâm',converted:'Đã chuyển KH',dead:'Bỏ',unsub:'Hủy đăng ký'};
 var LD_SET=[['from_name','Tên người gửi','text'],['from_email','Email gửi (subdomain đã xác thực)','text'],['reply_to','Reply-To (tùy chọn)','text'],['postal_address','Địa chỉ liên hệ (bắt buộc – CAN-SPAM)','text'],['sender','Ký tên cuối email','text'],['catalog_url','Link catalog / bảng giá','text'],['daily_cap','Trần email / ngày (tối đa)','num'],['send_hour_start','Giờ bắt đầu gửi (giờ Chicago)','num'],['send_hour_end','Giờ kết thúc gửi','num'],['search_per_run','Số lead mỗi lần tìm','num'],['search_states','State tìm kiếm (cách nhau dấu phẩy)','list'],['auto_reply','Tự gửi catalog khi khách hỏi giá/catalog','bool']];
 function ldIsMgr(){return currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin');}
@@ -3767,14 +3767,14 @@ function ldSeg(x,k){
   if(k==='none')return !x.phone&&!x.email&&!x.website;
   return true;}
 function ldFilt(x){var f=_ld.f;
-  if(f.status&&x.status!==f.status)return false;if(f.state&&x.state!==f.state)return false;if(f.seg&&f.seg!=='all'&&!ldSeg(x,f.seg))return false;
+  if(f.status&&x.status!==f.status)return false;if(f.state&&x.state!==f.state)return false;if(f.src&&(x.source||'places')!==f.src)return false;if(f.batch&&x.batch!==f.batch)return false;if(f.camp==='__none__'&&x.campaign_name)return false;if(f.camp&&f.camp!=='__none__'&&x.campaign_name!==f.camp)return false;if(f.seg&&f.seg!=='all'&&!ldSeg(x,f.seg))return false;
   if(f.q){var q=f.q.toLowerCase(),qd=q.replace(/\D/g,'');var hay=[x.name,x.email,x.city,x.address,x.website].join(' ').toLowerCase();
     if(hay.indexOf(q)<0&&!(qd.length>=3&&String(x.phone||'').replace(/\D/g,'').indexOf(qd)>=0))return false;}
   return true;}
 function ldLeadsHtml(){
   var E=_cwEsc,L=_ld.leads,f=_ld.f,cnt={};if(!f.seg)f.seg='all';if(_ld.pg==null)_ld.pg=0;
   L.forEach(function(x){cnt[x.status]=(cnt[x.status]||0)+1;});
-  var states={};L.forEach(function(x){if(x.state)states[x.state]=1;});
+  var states={};L.forEach(function(x){if(x.state)states[x.state]=1;});var sm={},bm={},cm={},bc={};L.forEach(function(x){sm[x.source||'places']=1;if(x.batch){bm[x.batch]=1;bc[x.batch]=(bc[x.batch]||0)+1;}if(x.campaign_name)cm[x.campaign_name]=1;});var srcs=Object.keys(sm).sort(),batches=Object.keys(bm).sort().reverse(),camps=Object.keys(cm).sort();
   var segs=[['all','Tất cả'],['email','Có email'],['web','Có website, thiếu email'],['phone','Có SĐT, thiếu email'],['none','Thiếu liên hệ']];
   var sc={};segs.forEach(function(g){sc[g[0]]=L.filter(function(x){return ldSeg(x,g[0]);}).length;});
   var V=L.filter(ldFilt),per=50,pages=Math.max(1,Math.ceil(V.length/per));if(_ld.pg>=pages)_ld.pg=pages-1;
@@ -3787,14 +3787,15 @@ function ldLeadsHtml(){
   +'<div class="ld-acts"><label class="ld-lbl" style="min-width:0">Giao cho</label><select id="ld-bulk-sale" class="ld-in" style="width:auto">'+sales.map(function(p){return '<option value="'+p.id+'"'+(p.id===currentUser.id?' selected':'')+'>'+E(p.nickname||p.full_name)+'</option>';}).join('')+'</select>'
   +'<details class="ld-dd"><summary class="btn btn-primary"><i class="ti ti-plus"></i> Thêm lead</summary><div><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldOsm()"><i class="ti ti-map-search"></i> Tìm trên OpenStreetMap (máy bạn)</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldImport()"><i class="ti ti-file-import"></i> Nhập từ file CSV</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldSearch()"><i class="ti ti-radar"></i> Tìm tự động (Google/server)</button></div></details>'
   +'<details class="ld-dd"><summary class="btn"><i class="ti ti-dots"></i></summary><div><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldFindEmails()"><i class="ti ti-mail-search"></i> Tìm email từ website</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldClean()" style="color:#f87171"><i class="ti ti-eraser"></i> Dọn lead thiếu liên hệ ('+empty+')</button></div></details></div></div>'
-  +'<div class="ld-flt"><div class="ld-fr"><input class="ld-q" id="ld-q" placeholder="Tìm tên tiệm, SĐT, email, thành phố…" value="'+E(f.q||'')+'" oninput="ldQ(this.value)"><select class="ld-in" style="width:auto" onchange="ldSetF(\'state\',this.value)"><option value="">Mọi state</option>'+Object.keys(states).sort().map(function(k){return '<option'+(f.state===k?' selected':'')+'>'+k+'</option>';}).join('')+'</select>'+((f.q||f.state||f.status||f.seg!=='all')?'<button class="btn" onclick="ldClr()">Xóa lọc</button>':'')+'</div>'
+  +'<div class="ld-flt"><div class="ld-fr"><input class="ld-q" id="ld-q" placeholder="Tìm tên tiệm, SĐT, email, thành phố…" value="'+E(f.q||'')+'" oninput="ldQ(this.value)"><select class="ld-in" style="width:auto" onchange="ldSetF(\'state\',this.value)"><option value="">Mọi state</option>'+Object.keys(states).sort().map(function(k){return '<option'+(f.state===k?' selected':'')+'>'+k+'</option>';}).join('')+'</select>'+((f.q||f.state||f.status||f.src||f.batch||f.camp||f.seg!=='all')?'<button class="btn" onclick="ldClr()">Xóa lọc</button>':'')+'</div>'
   +'<div class="ld-fr"><span class="ld-lbl">Liên hệ</span><div class="ld-scroll">'+segs.map(function(g){return chip(f.seg===g[0],"ldSetF('seg','"+g[0]+"')",g[1],sc[g[0]]);}).join('')+'</div></div>'
+  +'<div class="ld-fr"><span class="ld-lbl">Nguồn gốc</span><select class="ld-in" style="width:auto" onchange="ldSetF(\'src\',this.value)"><option value="">Mọi nguồn</option>'+srcs.map(function(k){return '<option value="'+k+'"'+(f.src===k?' selected':'')+'>'+({osm:'OpenStreetMap',csv:'File CSV',places:'Google'}[k]||k)+'</option>';}).join('')+'</select><select class="ld-in" style="width:auto" onchange="ldSetF(\'batch\',this.value)"><option value="">Mọi đợt nhập</option>'+batches.map(function(k){return '<option value="'+E(k)+'"'+(f.batch===k?' selected':'')+'>'+E(k)+' ('+bc[k]+')</option>';}).join('')+'</select><select class="ld-in" style="width:auto" onchange="ldSetF(\'camp\',this.value)"><option value="">Mọi chiến dịch</option><option value="__none__"'+(f.camp==='__none__'?' selected':'')+'>Chưa vào chiến dịch</option>'+camps.map(function(k){return '<option value="'+E(k)+'"'+(f.camp===k?' selected':'')+'>'+E(k)+'</option>';}).join('')+'</select></div>'
   +'<div class="ld-fr"><span class="ld-lbl">Trạng thái</span><div class="ld-scroll">'+chip(!f.status,"ldSetF('status','')",'Tất cả',L.length)+Object.keys(LD_ST).filter(function(k){return cnt[k];}).map(function(k){return chip(f.status===k,"ldSetF('status','"+k+"')",LD_ST[k],cnt[k]);}).join('')+'</div></div></div>'
-  +(nsel?'<div class="ld-bulk"><b>'+nsel+' đã chọn</b><button class="btn" onclick="ldEnqueue()"><i class="ti ti-mail-forward"></i> Đưa vào chuỗi email</button><button class="btn" onclick="ldFindEmails()"><i class="ti ti-mail-search"></i> Tìm email</button><button class="btn" onclick="ldConvertBulk()"><i class="ti ti-user-plus"></i> Chuyển thành khách</button><button class="btn d" onclick="ldDelete()"><i class="ti ti-trash"></i> Xóa</button><button class="btn" onclick="_ld.sel={};ldRe()" style="margin-left:auto">Bỏ chọn</button></div>':'');
+  +(nsel?'<div class="ld-bulk"><b>'+nsel+' đã chọn</b><button class="btn btn-primary" onclick="ldCamp()"><i class="ti ti-speakerphone"></i> Tạo chiến dịch gọi</button><button class="btn" onclick="ldEnqueue()"><i class="ti ti-mail-forward"></i> Đưa vào chuỗi email</button><button class="btn" onclick="ldFindEmails()"><i class="ti ti-mail-search"></i> Tìm email</button><button class="btn" onclick="ldConvertBulk()"><i class="ti ti-user-plus"></i> Chuyển thành khách</button><button class="btn d" onclick="ldDelete()"><i class="ti ti-trash"></i> Xóa</button><button class="btn" onclick="_ld.sel={};ldRe()" style="margin-left:auto">Bỏ chọn</button></div>':'');
   h+=V.length?'<div class="ld-wrap"><table class="ld-t p"><tr><th style="width:30px"><input type="checkbox" title="Chọn tất cả '+V.length+' kết quả" onchange="ldSelAll(this.checked)"></th><th>Tiệm</th><th>Liên hệ</th><th class="ld-hide-m">Điểm</th><th class="ld-hide-m">Trạng thái</th><th></th></tr>'+PG.map(function(x){
     var host='';try{host=x.website?new URL(x.website).hostname.replace(/^www\./,''):'';}catch(e){host=x.website||'';}
     return '<tr><td><input type="checkbox" '+(_ld.sel[x.id]?'checked ':'')+(!x.customer_id?'':'disabled ')+'onchange="ldSel('+x.id+',this.checked)"></td>'
-     +'<td><div class="ld-nm">'+E(x.name)+'</div><div class="ld-sub">'+E([[x.city,x.state].filter(Boolean).join(', '),x.rating?x.rating+'★ ('+(x.reviews||0)+')':''].filter(Boolean).join(' · ')||x.address||'')+'</div></td>'
+     +'<td><div class="ld-nm">'+E(x.name)+(x.campaign_name?' <span class="ld-st interested" title="Chiến dịch">'+E(x.campaign_name)+'</span>':'')+'</div><div class="ld-sub">'+E([[x.city,x.state].filter(Boolean).join(', '),x.rating?x.rating+'★ ('+(x.reviews||0)+')':''].filter(Boolean).join(' · ')||x.address||'')+'</div></td>'
      +'<td><div class="ld-ct">'+(x.phone?'<span><i class="ti ti-phone"></i>'+E(x.phone)+'</span>':'<span class="ld-mu"><i class="ti ti-phone-off"></i>Chưa có SĐT</span>')+(x.email?'<span><i class="ti ti-mail"></i>'+E(x.email)+'</span>':'<span class="ld-mu"><i class="ti ti-mail-off"></i>Chưa có email</span>')+(host?'<a href="'+E(x.website)+'" target="_blank" rel="noopener"><i class="ti ti-world"></i>'+E(host)+'</a>':'')+'</div></td>'
      +'<td class="ld-hide-m"><span class="ld-sc '+(x.score>=70?'':x.score>=40?'m':'l')+'">'+x.score+'</span></td><td class="ld-hide-m"><span class="ld-st '+x.status+'">'+LD_ST[x.status]+'</span></td>'
      +'<td style="text-align:right;white-space:nowrap">'+(x.customer_id?'<span class="ld-mu">Đã là khách</span>':'<button class="btn" onclick="ldConvert('+x.id+')">→ Khách</button>')+'</td></tr>';}).join('')+'</table></div>'
@@ -3803,7 +3804,7 @@ function ldLeadsHtml(){
   return h;
 }
 window.ldSetF=function(k,v){_ld.f[k]=v;_ld.pg=0;ldRe();};
-window.ldClr=function(){_ld.f={status:'',state:'',seg:'all',q:''};_ld.pg=0;ldRe();};
+window.ldClr=function(){_ld.f={status:'',state:'',seg:'all',q:'',src:'',batch:'',camp:''};_ld.pg=0;ldRe();};
 window.ldQ=function(v){_ld.f.q=v;_ld.pg=0;clearTimeout(_ld._qt);_ld._qt=setTimeout(ldRe,200);};
 window.ldPg=function(d){_ld.pg+=d;ldRe();window.scrollTo(0,0);};
 window.ldFindEmails=async function(){
@@ -3888,11 +3889,11 @@ window.ldImpGo=async function(){
     for(var j=0;j<phs.length;j+=100){var r3=await sb.from('leads').select('phone').in('phone',phs.slice(j,j+100));(r3.data||[]).forEach(function(x){ex.p[String(x.phone||'').replace(/\D/g,'').replace(/^1(\d{10})$/,'$1')]=1;});}
     var pids=L.filter(function(x){return x._pid;}).map(function(x){return x._pid;});ex.i={};
     for(var pi=0;pi<pids.length;pi+=100){var r4=await sb.from('leads').select('place_id').in('place_id',pids.slice(pi,pi+100));(r4.data||[]).forEach(function(x){ex.i[x.place_id]=1;});}
-    var dup=0,rows=[];
+    var dup=0,rows=[],_n=new Date(Date.now()+7*3600000),bd=('0'+_n.getUTCDate()).slice(-2)+'/'+('0'+(_n.getUTCMonth()+1)).slice(-2);
     L.forEach(function(x){if((x._pid&&ex.i[x._pid])||(x.email&&ex.e[x.email])||(x._dg&&ex.p[x._dg])){dup++;return;}
       var em=x.email&&!sup[x.email]?x.email:null;
       var sc=Math.min(100,10+(em?25:0)+(x.website?10:0)+(x.phone?5:0));
-      rows.push({place_id:x._pid||('csv:'+x._key.slice(0,120)),name:x.name,email:em,phone:x.phone,website:x.website,address:x.address,city:x.city,state:x.state,zip:x.zip,score:sc,source:x._pid?'osm':'csv',reviews:0});});
+      rows.push({place_id:x._pid||('csv:'+x._key.slice(0,120)),name:x.name,email:em,phone:x.phone,website:x.website,address:x.address,city:x.city,state:x.state,zip:x.zip,score:sc,source:x._pid?'osm':'csv',reviews:0,batch:(x._pid?'OSM-'+(x.state||'??')+'-':'CSV-')+bd});});
     var ok=0,fail=0;st.textContent='Đang nhập '+rows.length+' lead…';
     for(var k=0;k<rows.length;k+=100){var ch=rows.slice(k,k+100);var ins=await sb.from('leads').insert(ch);
       if(!ins.error)ok+=ch.length;else{for(var q=0;q<ch.length;q++){var one=await sb.from('leads').insert(ch[q]);if(one.error)fail++;else ok++;}}
@@ -3947,6 +3948,38 @@ window.ldConvert=async function(id){var el=document.getElementById('ld-s-'+id)||
 window.ldDelete=async function(one){var ids=one?[one]:Object.keys(_ld.sel).map(Number);if(!ids.length){alert('Chọn lead (ô tích) trước.');return;}
   if(!confirm('Xóa '+ids.length+' lead khỏi danh sách?\nKhông xóa khách hàng trong CRM. Không hoàn tác được.'))return;
   var r=await sb.from('leads').delete().in('id',ids);if(r.error){alert('Lỗi: '+r.error.message);return;}_ld.sel={};ldLoad();};
+
+window.ldCamp=function(){
+  var L=_ld.leads.filter(function(x){return _ld.sel[x.id];});if(!L.length){alert('Chọn lead (ô tích) trước.');return;}
+  var ok=L.filter(function(x){return !x.customer_id&&x.phone&&x.status!=='unsub'&&x.status!=='dead';}),bad=L.length-ok.length;
+  if(!ok.length){alert('Không có lead nào đủ điều kiện (cần có SĐT và chưa là khách).');return;}
+  var E=_cwEsc,sales=(window.PROFILES||[]).filter(function(p){return (p.role==='sale'||p.role==='leader')&&p.is_active!==false;});
+  var camps=[];try{camps=[...new Set((window.CUSTOMERS||[]).map(function(c){return c.campaign_name;}).filter(function(n){return n&&n!=='__active_pool__'&&n!=='Invalid';}))].sort();}catch(e){}
+  var d=new Date(Date.now()+7*3600000+7*86400000).toISOString().slice(0,10);
+  var ov=document.createElement('div');ov.id='ld-camp-ov';ov.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.innerHTML='<div style="background:var(--bg2,#1d1a28);border:1px solid var(--border);border-radius:18px;padding:20px;width:100%;max-width:460px;max-height:92vh;overflow:auto;color:var(--text)">'
+   +'<div style="font-size:16px;font-weight:700;margin-bottom:4px">Tạo chiến dịch gọi</div>'
+   +'<div style="font-size:12px;color:var(--text3);margin-bottom:12px">'+ok.length+' lead sẽ thành khách và giao cứng cho sale'+(bad?' · bỏ qua '+bad+' (thiếu SĐT / đã là khách / hủy)':'')+'</div>'
+   +'<label class="ld-lbl">Tên chiến dịch</label><input class="ld-in" id="ldc-name" list="ldc-list" placeholder="VD: Gọi tiệm WA 12/2026">'+'<datalist id="ldc-list">'+camps.map(function(n){return '<option value="'+E(n)+'">';}).join('')+'</datalist>'
+   +'<div class="ld-row" style="margin-top:10px"><div><label class="ld-lbl">Deadline</label><input class="ld-in" id="ldc-dl" type="date" value="'+d+'"></div><div><label class="ld-lbl">Cách chia</label><select class="ld-in" id="ldc-mode"><option value="even">Chia đều</option><option value="load">Cân theo tải hiện tại</option></select></div></div>'
+   +'<label class="ld-lbl">Sale nhận lead</label><div id="ldc-sales" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+sales.map(function(p){return '<label style="display:flex;gap:6px;align-items:center;background:var(--bg3,rgba(255,255,255,.06));border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer"><input type="checkbox" value="'+p.id+'"> '+E(p.nickname||p.full_name)+'</label>';}).join('')+'</div>'
+   +'<div style="font-size:11px;color:var(--text3);margin-bottom:12px">Sale sẽ thấy khách trong trang Campaign và gọi như campaign thường. Không nghe máy thì gọi lại ở lượt sau.</div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="ldc-x">Huỷ</button><button class="btn btn-primary" id="ldc-ok">Tạo chiến dịch</button></div></div>';
+  document.body.appendChild(ov);
+  document.getElementById('ldc-x').onclick=function(){ov.remove();};
+  document.getElementById('ldc-ok').onclick=async function(){
+    var name=(document.getElementById('ldc-name').value||'').replace(/\s+/g,' ').trim(),dl=document.getElementById('ldc-dl').value,mode=document.getElementById('ldc-mode').value;
+    var ss=[].slice.call(document.querySelectorAll('#ldc-sales input:checked')).map(function(i){return i.value;});
+    if(name.length<2){alert('Nhập tên chiến dịch.');return;}if(!dl){alert('Chọn deadline.');return;}if(!ss.length){alert('Chọn ít nhất 1 sale.');return;}
+    if(!confirm('Tạo chiến dịch "'+name+'": '+ok.length+' lead → khách, chia '+(mode==='even'?'đều':'theo tải')+' cho '+ss.length+' sale?\nKhông hoàn tác hàng loạt được (có thể thu hồi từng khách trong trang Campaign).'))return;
+    var b=this;b.disabled=true;b.textContent='Đang tạo…';
+    var r=await sb.rpc('lead_to_campaign',{p_name:name,p_deadline:dl,p_ids:ok.map(function(x){return x.id;}),p_sales:ss,p_opts:{mode:mode,skip_closedeal:true,skip_invoice:true,skip_potential:false,skip_in_other:false,skip_same:true,golden:0},p_meta:{}});
+    if(r.error){b.disabled=false;b.textContent='Tạo chiến dịch';var m=(r.error.message||'').match(/CAMP:(\w+)/);alert('Không tạo được: '+(m&&window._campErr?window._campErr({code:m[1]}):r.error.message));return;}
+    ov.remove();_ld.sel={};var x=r.data||{};
+    alert('Đã tạo chiến dịch "'+x.name+'": '+(x.added||0)+' khách giao cho sale'+((x.skipped_nophone||0)?' · bỏ '+x.skipped_nophone+' thiếu SĐT':'')+'.\nSale xem ở trang Campaign và nhận thông báo.');
+    try{if(window._campRefetch)await window._campRefetch([]);}catch(e){}ldLoad();
+  };
+};
 window.ldSelAll=function(on){_ld.leads.forEach(function(x){if(x.customer_id||!ldFilt(x))return;if(on)_ld.sel[x.id]=1;else delete _ld.sel[x.id];});ldRe();};
 window.ldConvertBulk=async function(){var ids=Object.keys(_ld.sel).map(Number);if(!ids.length){alert('Chọn lead (ô tích) trước.');return;}
   var el=document.getElementById('ld-bulk-sale');var who=el&&el.options[el.selectedIndex]?el.options[el.selectedIndex].text:'';
