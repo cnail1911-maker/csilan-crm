@@ -3858,23 +3858,32 @@ window.ldImport=function(){
    +'<input type="file" id="ld-imp-f" accept=".csv,.tsv,.txt" onchange="ldImpRead(this)"><div id="ld-imp-b" style="margin-top:12px"></div></div>';
   document.body.appendChild(ov);
 };
+function ldFmtPhone(t){t=String(t||'').replace(/^(tel|phone):/i,'').trim();var d=t.replace(/\D/g,'').replace(/^1(\d{10})$/,'$1');return d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):t;}
+function ldAddr(a){var m=String(a||'').match(/^(.*?),\s*([^,]+),\s*([A-Za-z]{2})\s+(\d{5})(?:-\d{4})?\s*$/);return m?{street:m[1].trim(),city:m[2].trim(),state:m[3].toUpperCase(),zip:m[4]}:null;}
+function ldGuess(rows,m){var body=rows.slice(1,201),n=body.length||1,H=rows[0].length;
+  var cnt=function(re){var o=[];for(var c=0;c<H;c++){var k=0;body.forEach(function(r){if(re.test(String(r[c]||'').trim()))k++;});o.push(k/n);}return o;};
+  var used=function(i){return Object.keys(m).some(function(o){return m[o]===i;});};
+  if(m.phone==null){var ph=cnt(/^((tel|phone):)?\+?1?[\s().-]*\d{3}[\s().-]*\d{3}[\s.-]*\d{4}$/i);var bi=-1,bv=.5;ph.forEach(function(v,i){if(v>bv&&!used(i)){bv=v;bi=i;}});if(bi>=0)m.phone=bi;}
+  if(m.address==null){var ad=cnt(/,\s*[A-Za-z]{2}\s+\d{5}/);var bj=-1,bw=.5;ad.forEach(function(v,i){if(v>bw&&!used(i)){bw=v;bj=i;}});if(bj>=0)m.address=bj;}
+  if(m.name==null){for(var c=0;c<H;c++){if(!used(c)){m.name=c;m._guessName=rows[0][c];break;}}}
+  return m;}
 window.ldImpRead=function(inp){
   var f=inp.files[0];if(!f)return;var b=document.getElementById('ld-imp-b');b.innerHTML='Đang đọc…';
   var rd=new FileReader();rd.onload=function(){
     var rows=ldCsv(rd.result);if(rows.length<2){b.innerHTML='<span style="color:#f87171">File trống hoặc không đọc được.</span>';return;}
-    var m=ldMap(rows[0]);if(m.name==null){b.innerHTML='<span style="color:#f87171">Không tìm thấy cột tên tiệm. Cột hiện có: '+_cwEsc(rows[0].join(', '))+'</span>';return;}
+    var m=ldMap(rows[0]);ldGuess(rows,m);if(m.name==null){b.innerHTML='<span style="color:#f87171">Không tìm thấy cột tên tiệm. Cột hiện có: '+_cwEsc(rows[0].join(', '))+'</span>';return;}
     var g=function(r,k){return m[k]==null?'':String(r[m[k]]||'').trim();};
     var seen={},out=[],bad=0;
     rows.slice(1).forEach(function(r){
       var name=g(r,'name');if(!name){bad++;return;}
       var email=g(r,'email').toLowerCase().split(/[;, ]/)[0];if(email&&!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email))email='';
-      var phone=g(r,'phone'),dg=phone.replace(/\D/g,'').replace(/^1(\d{10})$/,'$1');
+      var phone=ldFmtPhone(g(r,'phone')),dg=phone.replace(/\D/g,'').replace(/^1(\d{10})$/,'$1');
       var web=g(r,'website');if(web&&!/^https?:/i.test(web))web='https://'+web;
-      var st=g(r,'state').toUpperCase().slice(0,2),zip=g(r,'zip').slice(0,5);
+      var st=g(r,'state').toUpperCase().slice(0,2),zip=g(r,'zip').slice(0,5),cty=g(r,'city'),adr=g(r,'address');var pa=ldAddr(adr);if(pa){if(!st)st=pa.state;if(!zip)zip=pa.zip;if(!cty)cty=pa.city;}
       var key=email||dg||(name.toLowerCase()+'|'+zip);if(seen[key]){bad++;return;}seen[key]=1;
-      out.push({name:name,email:email||null,phone:phone||null,_dg:dg,website:web||null,address:[g(r,'address'),g(r,'city'),st,zip].filter(Boolean).join(', ')||null,city:g(r,'city')||null,state:st||null,zip:zip||null,_key:key});});
+      out.push({name:name,email:email||null,phone:phone||null,_dg:dg,website:web||null,address:(pa&&!g(r,'city')?adr:[adr,cty,st,zip].filter(Boolean).join(', '))||null,city:cty||null,state:st||null,zip:zip||null,_key:key});});
     window._ldImp=out;
-    b.innerHTML='<div style="font-size:13px">Đọc được <b>'+out.length+'</b> dòng hợp lệ ('+bad+' dòng trống/trùng trong file). Có email: <b>'+out.filter(function(x){return x.email;}).length+'</b> · có website: <b>'+out.filter(function(x){return x.website;}).length+'</b> · có SĐT: <b>'+out.filter(function(x){return x.phone;}).length+'</b></div>'
+    b.innerHTML=(m._guessName!=null?'<div style="font-size:11px;color:#fbbf24;margin-bottom:6px">Không thấy cột "tên", dùng cột "'+_cwEsc(m._guessName)+'" làm tên tiệm.</div>':'')+'<div style="font-size:13px">Đọc được <b>'+out.length+'</b> dòng hợp lệ ('+bad+' dòng trống/trùng trong file). Có email: <b>'+out.filter(function(x){return x.email;}).length+'</b> · có website: <b>'+out.filter(function(x){return x.website;}).length+'</b> · có SĐT: <b>'+out.filter(function(x){return x.phone;}).length+'</b></div>'
      +'<div style="font-size:11px;color:var(--text3);margin:6px 0">Ví dụ: '+_cwEsc(out.slice(0,3).map(function(x){return x.name+(x.state?' ('+x.state+')':'');}).join(' · '))+'</div>'
      +'<button class="btn btn-primary" onclick="ldImpGo()">Nhập '+out.length+' lead</button><div id="ld-imp-s" style="font-size:12px;margin-top:8px"></div>';
   };rd.readAsText(f);
@@ -3885,6 +3894,7 @@ window.ldImpGo=async function(){
     var emails=L.filter(function(x){return x.email;}).map(function(x){return x.email;}),ex={e:{},p:{}},sup={};
     for(var i=0;i<emails.length;i+=100){var r=await sb.from('leads').select('email').in('email',emails.slice(i,i+100));(r.data||[]).forEach(function(x){ex.e[(x.email||'').toLowerCase()]=1;});
       var r2=await sb.from('suppression').select('email').in('email',emails.slice(i,i+100));(r2.data||[]).forEach(function(x){sup[x.email]=1;});}
+    (_ld.leads||[]).forEach(function(x){var d0=String(x.phone||'').replace(/\D/g,'').replace(/^1(\d{10})$/,'$1');if(d0)ex.p[d0]=1;});
     var phs=L.filter(function(x){return x.phone;}).map(function(x){return x.phone;});
     for(var j=0;j<phs.length;j+=100){var r3=await sb.from('leads').select('phone').in('phone',phs.slice(j,j+100));(r3.data||[]).forEach(function(x){ex.p[String(x.phone||'').replace(/\D/g,'').replace(/^1(\d{10})$/,'$1')]=1;});}
     var pids=L.filter(function(x){return x._pid;}).map(function(x){return x._pid;});ex.i={};
