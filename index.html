@@ -3785,7 +3785,7 @@ function ldLeadsHtml(){
   var h=ldCss()+'<style>.ld-top{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}.ld-top .ld-k{flex:1;margin:0;min-width:260px}.ld-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ld-dd{position:relative}.ld-dd>summary{list-style:none;cursor:pointer}.ld-dd>summary::-webkit-details-marker{display:none}.ld-dd>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;background:var(--bg2,#1d1a28);border:1px solid var(--border);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45)}.ld-dd>div button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px}.ld-dd>div button:hover{background:rgba(255,255,255,.07)}.ld-flt{background:var(--bg3,rgba(255,255,255,.05));border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:12px;display:grid;gap:10px}.ld-fr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ld-q{flex:1;min-width:200px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px}.ld-chip{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text2);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap}.ld-chip b{color:var(--text);margin-left:4px}.ld-chip.on{background:var(--brand,#e8964b);border-color:var(--brand,#e8964b);color:#fff}.ld-chip.on b{color:#fff}.ld-lbl{font-size:11px;color:var(--text3);min-width:64px}.ld-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex:1}.ld-bulk{position:sticky;top:8px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--brand,#e8964b);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.ld-bulk .btn{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}.ld-bulk .btn.d{background:rgba(0,0,0,.28)}.ld-wrap{border:1px solid var(--border);border-radius:14px;overflow:auto}.ld-t.p td{padding:10px 8px}.ld-nm{font-weight:600;color:var(--text)}.ld-sub{font-size:11px;color:var(--text3);margin-top:2px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld-ct{display:grid;gap:2px;font-size:12px}.ld-ct span{color:var(--text3)}.ld-ct a{color:var(--text2)}.ld-ct i{margin-right:5px;opacity:.7}.ld-mu{color:var(--text3);opacity:.6}.ld-pg{display:flex;justify-content:center;align-items:center;gap:12px;margin:12px 0;font-size:12px;color:var(--text2)}.ld-flt,.ld-fr,.ld-scroll,.ld-wrap,.ld-top{min-width:0;max-width:100%}.ld-fr{flex-wrap:wrap}.ld-q{min-width:0;flex:1 1 100%}@media(max-width:720px){.ld-acts{width:100%}.ld-dd>div{left:0;right:auto}.ld-hide-m{display:none}}</style>'
   +'<div class="ld-top"><div class="ld-k"><div><b>'+L.length+'</b><span>Tổng lead</span></div><div><b>'+sc.email+'</b><span>Có email</span></div><div><b>'+(cnt.contacted||0)+'</b><span>Đã gửi</span></div><div><b>'+((cnt.replied||0)+(cnt.interested||0))+'</b><span>Phản hồi</span></div><div><b>'+(cnt.converted||0)+'</b><span>Đã chuyển KH</span></div></div>'
   +'<div class="ld-acts"><label class="ld-lbl" style="min-width:0">Giao cho</label><select id="ld-bulk-sale" class="ld-in" style="width:auto">'+sales.map(function(p){return '<option value="'+p.id+'"'+(p.id===currentUser.id?' selected':'')+'>'+E(p.nickname||p.full_name)+'</option>';}).join('')+'</select>'
-  +'<details class="ld-dd"><summary class="btn btn-primary"><i class="ti ti-plus"></i> Thêm lead</summary><div><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldOsm()"><i class="ti ti-map-search"></i> Tìm trên OpenStreetMap (máy bạn)</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldImport()"><i class="ti ti-file-import"></i> Nhập từ file CSV</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldSearch()"><i class="ti ti-radar"></i> Tìm tự động (Google/server)</button></div></details>'
+  +'<details class="ld-dd"><summary class="btn btn-primary"><i class="ti ti-plus"></i> Thêm lead</summary><div><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldOsm()"><i class="ti ti-map-search"></i> Tìm trên OpenStreetMap (máy bạn)</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldImport()"><i class="ti ti-file-import"></i> Nhập từ file CSV</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldSerp()"><i class="ti ti-map-pin-search"></i> Tìm bằng SerpApi (Google Maps)</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldSearch()"><i class="ti ti-radar"></i> Tìm tự động (Google/server)</button></div></details>'
   +'<details class="ld-dd"><summary class="btn"><i class="ti ti-dots"></i></summary><div><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldFindEmails()"><i class="ti ti-mail-search"></i> Tìm email từ website</button><button onclick="this.closest(\'details\').removeAttribute(\'open\');ldClean()" style="color:#f87171"><i class="ti ti-eraser"></i> Dọn lead thiếu liên hệ ('+empty+')</button></div></details></div></div>'
   +'<div class="ld-flt"><div class="ld-fr"><input class="ld-q" id="ld-q" placeholder="Tìm tên tiệm, SĐT, email, thành phố…" value="'+E(f.q||'')+'" oninput="ldQ(this.value)"><select class="ld-in" style="width:auto" onchange="ldSetF(\'state\',this.value)"><option value="">Mọi state</option>'+Object.keys(states).sort().map(function(k){return '<option'+(f.state===k?' selected':'')+'>'+k+'</option>';}).join('')+'</select>'+((f.q||f.state||f.status||f.src||f.batch||f.camp||f.seg!=='all')?'<button class="btn" onclick="ldClr()">Xóa lọc</button>':'')+'</div>'
   +'<div class="ld-fr"><span class="ld-lbl">Liên hệ</span><div class="ld-scroll">'+segs.map(function(g){return chip(f.seg===g[0],"ldSetF('seg','"+g[0]+"')",g[1],sc[g[0]]);}).join('')+'</div></div>'
@@ -3939,6 +3939,39 @@ window.ldOsmGo=async function(){
   window._ldImp=out;
   b.innerHTML='OSM có <b>'+total+'</b> tiệm ở '+code+', giữ lại <b>'+out.length+'</b> theo điều kiện.<br> Có email: <b>'+out.filter(function(x){return x.email;}).length+'</b> · có website: <b>'+out.filter(function(x){return x.website;}).length+'</b> · có SĐT: <b>'+out.filter(function(x){return x.phone;}).length+'</b><div style="margin-top:8px"><button class="btn btn-primary" onclick="ldImpGo()">Nhập vào Lead</button></div>';
 };
+
+window.ldSerp=function(){
+  var E=_cwEsc,stn=(typeof LD_STN!=='undefined'?LD_STN:{WA:'Washington'});
+  var ov=document.createElement('div');ov.id='ld-serp-ov';ov.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+  ov.innerHTML='<div style="background:var(--bg2,#1d1a28);border:1px solid var(--border);border-radius:18px;padding:20px;width:100%;max-width:480px;max-height:92vh;overflow:auto;color:var(--text)">'
+   +'<div style="font-size:16px;font-weight:700;margin-bottom:4px">Tìm lead bằng SerpApi (Google Maps)</div>'
+   +'<div style="font-size:12px;color:var(--text3);margin-bottom:12px">Mỗi trang 20 kết quả = 1 lượt tìm. Gói miễn phí 250 lượt/tháng. Kết quả có SĐT, website, rating.</div>'
+   +'<div class="ld-row"><div><label class="ld-lbl">State</label><select class="ld-in" id="lds-st">'+Object.keys(stn).sort().map(function(k){return '<option value="'+k+'"'+(k==='WA'?' selected':'')+'>'+k+' · '+E(stn[k])+'</option>';}).join('')+'</select></div>'
+   +'<div><label class="ld-lbl">Số trang / thành phố</label><select class="ld-in" id="lds-pg"><option value="1">1 trang (20 tiệm)</option><option value="2">2 trang (40)</option><option value="3">3 trang (60)</option></select></div></div>'
+   +'<label class="ld-lbl">Thành phố (mỗi dòng một thành phố)</label><textarea class="ld-in" id="lds-ct" placeholder="Seattle\nBellevue\nKent\nKirkland"></textarea>'
+   +'<div id="lds-est" style="font-size:12px;color:var(--text3);margin:8px 0">0 lượt tìm</div><div id="lds-log" style="font-size:12px;max-height:150px;overflow:auto;margin-bottom:10px"></div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="lds-x">Đóng</button><button class="btn btn-primary" id="lds-go">Bắt đầu tìm</button></div></div>';
+  document.body.appendChild(ov);
+  var cities=function(){return (document.getElementById('lds-ct').value||'').split(/[\n,;]+/).map(function(x){return x.trim();}).filter(Boolean);};
+  var est=function(){document.getElementById('lds-est').textContent=cities().length*(+document.getElementById('lds-pg').value)+' lượt tìm tối đa (trừ vào hạn mức SerpApi)';};
+  document.getElementById('lds-ct').oninput=est;document.getElementById('lds-pg').onchange=est;
+  document.getElementById('lds-x').onclick=function(){if(window._ldSerpRun&&!confirm('Đang tìm, đóng sẽ dừng lại. Đóng?'))return;window._ldSerpStop=true;ov.remove();ldLoad();};
+  document.getElementById('lds-go').onclick=async function(){
+    var cs=cities(),st=document.getElementById('lds-st').value,pg=+document.getElementById('lds-pg').value;if(!cs.length){alert('Nhập ít nhất 1 thành phố.');return;}
+    if(!confirm('Tìm '+cs.length+' thành phố ở '+st+', tối đa '+cs.length*pg+' lượt SerpApi?'))return;
+    var b=this,lg=document.getElementById('lds-log'),tot={a:0,s:0,c:0,d:0};b.disabled=true;window._ldSerpRun=true;window._ldSerpStop=false;
+    for(var i=0;i<cs.length&&!window._ldSerpStop;i++){
+      b.textContent='Đang tìm '+(i+1)+'/'+cs.length+'…';
+      try{var r=await ldEdge('serp','',{city:cs[i],state:st,pages:pg});tot.a+=r.added||0;tot.s+=r.seen||0;tot.c+=r.credits||0;tot.d+=r.dupes||0;
+        lg.insertAdjacentHTML('beforeend','<div>'+E(cs[i])+': +'+(r.added||0)+' mới · '+(r.dupes||0)+' trùng · '+(r.credits||0)+' lượt'+(r.error?' <span style="color:#f87171">· '+E(r.error)+'</span>':'')+'</div>');
+        if(r.error&&/SERPAPI_KEY|Invalid API|run out|limit/i.test(r.error))break;}
+      catch(e){lg.insertAdjacentHTML('beforeend','<div style="color:#f87171">'+E(cs[i])+': '+E(e.message||String(e))+'</div>');break;}
+      lg.scrollTop=lg.scrollHeight;
+    }
+    window._ldSerpRun=false;b.disabled=false;b.textContent='Tìm tiếp';
+    lg.insertAdjacentHTML('beforeend','<div style="margin-top:6px"><b>Xong: thêm '+tot.a+' lead mới</b> · '+tot.d+' trùng · đã dùng '+tot.c+' lượt SerpApi.</div>');ldLoad();
+  };
+};
 window.ldSearch=async function(){try{showLoading(true);var r=await ldEdge('search');showLoading(false);alert('Thêm '+r.added+' lead mới ('+r.withEmail+' có email, đã quét '+r.seen+').'+(r.dbg&&r.dbg.length?'\n'+r.dbg.join('\n'):''));ldLoad();}catch(e){showLoading(false);alert('Lỗi tìm lead: '+e.message);}};
 window.ldEnqueue=async function(){var ids=Object.keys(_ld.sel).map(Number);if(!ids.length){alert('Chọn lead có email (ô tích) trước.');return;}
   var r=await sb.rpc('lead_enqueue',{p_ids:ids});if(r.error){alert('Lỗi: '+r.error.message);return;}_ld.sel={};alert('Đã đưa '+r.data+' lead vào chuỗi email (tự gửi trong giờ gửi, theo trần/ngày).');ldLoad();};
@@ -3977,7 +4010,8 @@ window.ldCamp=function(){
     if(r.error){b.disabled=false;b.textContent='Tạo chiến dịch';var m=(r.error.message||'').match(/CAMP:(\w+)/);alert('Không tạo được: '+(m&&window._campErr?window._campErr({code:m[1]}):r.error.message));return;}
     ov.remove();_ld.sel={};var x=r.data||{};
     alert('Đã tạo chiến dịch "'+x.name+'": '+(x.added||0)+' khách giao cho sale'+((x.skipped_nophone||0)?' · bỏ '+x.skipped_nophone+' thiếu SĐT':'')+'.\nSale xem ở trang Campaign và nhận thông báo.');
-    try{if(window._campRefetch)await window._campRefetch([]);}catch(e){}ldLoad();
+    try{var cid=[],from=0;for(;;){var q=await sb.from('customers').select('id').eq('campaign_name',x.name).range(from,from+999);if(q.error||!q.data||!q.data.length)break;q.data.forEach(function(r){cid.push(r.id);});if(q.data.length<1000)break;from+=1000;}
+      if(cid.length&&window._campRefetch)await window._campRefetch(cid);window.CUSTOMERS=CUSTOMERS;if(typeof updateBadges==='function')updateBadges();if(window.page==='campaign'&&typeof render==='function')render();}catch(e){console.warn('[lead→camp] refetch',e);}ldLoad();
   };
 };
 window.ldSelAll=function(on){_ld.leads.forEach(function(x){if(x.customer_id||!ldFilt(x))return;if(on)_ld.sel[x.id]=1;else delete _ld.sel[x.id];});ldRe();};
@@ -5004,19 +5038,16 @@ async function initApp(user){
   } // end if !window._channelsInit['crm-invoices-rt']
 
   // ── REALTIME: Customers ──
+  window._rtRender=window._rtRender||function(){clearTimeout(window._rtT);window._rtT=setTimeout(function(){render();},400);};
   window._channelsInit=window._channelsInit||{};
   if(!window._channelsInit['crm-customers-rt']){
   window._channelsInit['crm-customers-rt']=true;
   sb.channel('crm-customers-rt')
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'customers'},async function(payload){
       if(!CUSTOMERS.find(function(c){return c.id===payload.new.id;})){
-        // Fetch full customer with joins (payload.new lacks assigned_profile etc.)
-        try{
-          const {data:full}=await sb.from('customers')
-            .select('*, assigned_profile:profiles!assigned_to(id,full_name,role), last_contacted, campaign_name')
-            .eq('id',payload.new.id).single();
-          CUSTOMERS.unshift(full||payload.new);
-        }catch(e){CUSTOMERS.unshift(payload.new);}
+        // Không fetch từng dòng (tạo hàng trăm khách cùng lúc sẽ nghẽn): ghép assigned_profile từ PROFILES có sẵn
+        var _nw=payload.new;_nw.assigned_profile=(window.PROFILES||[]).find(function(p){return p.id===_nw.assigned_to;})||null;
+        CUSTOMERS.unshift(_nw);
         const isM=currentProfile&&(currentProfile.role==='manager'||currentProfile.role==='admin'||currentProfile.role==='leader');
         if(isM&&payload.new.approval_status==='pending'){
           showCrmToast('👤 KH mới chờ duyệt',
@@ -5025,12 +5056,13 @@ async function initApp(user){
           updateBadges();
         }
       }
-      render();
+      window._rtRender();
     })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'customers'},function(payload){
       const idx=CUSTOMERS.findIndex(function(c){return c.id===payload.new.id;});
       if(idx>=0)Object.assign(CUSTOMERS[idx],payload.new);else CUSTOMERS.unshift(payload.new);
-      render();
+      var _cu=idx>=0?CUSTOMERS[idx]:CUSTOMERS[0];if(_cu&&payload.new.assigned_to!==undefined){_cu.assigned_profile=(window.PROFILES||[]).find(function(p){return p.id===payload.new.assigned_to;})||_cu.assigned_profile||null;}
+      window._rtRender();
     })
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'customers'},function(payload){
       // Xử lý khi khách bị xóa từ DB (bao gồm từ tab/thiết bị khác)
