@@ -5284,6 +5284,7 @@ function renderCustomers(){
     if(search&&!((c.customer_name||'').toLowerCase().includes(search))&&!((c.cellphone?String(c.cellphone):'').includes(search))&&!((c.business_phone||'').includes(search))&&!((c.cellphone_2||'').includes(search))&&!((c.business_name||'').toLowerCase().includes(search))&&!((c.ma_kh||'').toLowerCase().includes(search)))return false;
     return true;
   });
+  window._custView=data;
   const won=data.filter(function(c){return c.lead_status==='Closedeal';}).length;
   const followup=data.filter(function(c){return c.status==='Follow'||c.status==='Follow Up';}).length;
   const pageData=data.slice((curPage-1)*PAGE_SIZE,curPage*PAGE_SIZE);
@@ -12874,15 +12875,15 @@ function _xlsHeaderStyle(ws){
 // Export Khách hàng — FORM MẪU đầy đủ theo bảng chi tiết khách hàng (chỉ Manager/Admin)
 async function exportCustomers(){
   if(!_isMgrAdm()){alert('Chỉ Manager mới được xuất file này.');return;}
-  try{sb.from('audit_log').insert({actor:currentUser&&currentUser.id,table_name:'export',op:'EXPORT',label:'CRM_KhachHang',changes:{sheet:'Khách hàng',rows:(CUSTOMERS||[]).length,by:currentProfile&&currentProfile.full_name}}).then(function(){},function(){});}catch(e){}
   if(!window.ExcelJS){alert('ExcelJS chưa load, thử lại sau vài giây.');return;}
+  var data=Array.isArray(window._custView)?window._custView:null;
+  if(!data){alert('Hãy mở trang Khách hàng rồi xuất lại.');return;}
+  if(!data.length){alert('Danh sách đang lọc không có khách nào để xuất.');return;}
+  var total=(CUSTOMERS||[]).length;
+  if(!(await window._confirm('Xuất '+data.length+' khách theo bộ lọc hiện tại'+(data.length===total?' (toàn bộ dữ liệu)':' (trên tổng '+total+')')+'?')))return;
+  try{sb.from('audit_log').insert({actor:currentUser&&currentUser.id,table_name:'export',op:'EXPORT',label:'CRM_KhachHang',changes:{sheet:'Khách hàng',rows:data.length,total:total,filtered:data.length!==total,by:currentProfile&&currentProfile.full_name}}).then(function(){},function(){});}catch(e){}
   showLoading(true);
   try{
-    var data=CUSTOMERS;
-    var head=await sb.from('customers').select('id',{count:'exact',head:true});
-    if(head.count&&data.length<head.count){
-      data=await _fetchAllPaged('*, last_contacted, campaign_name',head.count);
-    }
     var cols=[
       {header:'Mã KH',key:'ma_kh',width:11},{header:'Business Name',key:'business_name',width:28},
       {header:'Address',key:'address',width:30},{header:'City',key:'city',width:16},
