@@ -152,6 +152,29 @@ table.inv-table tr:last-child td{border-bottom:none}
 .inv-thank{text-align:center;font-style:italic;font-size:12px;color:var(--red);font-weight:600;padding:10px 0;border-top:1px solid var(--border)}
 .inv-divider-bottom{height:1px;background:var(--red);margin-bottom:10px}
 
+/* INVOICE C&T (mẫu riêng cho công ty C&T — giữ tông đỏ) */
+#invoice-preview.inv-ct{padding:0 !important;border-top:6px solid var(--red);border-bottom:6px solid var(--red);color:#2b2b2b}
+.inv-ct .inv-header{background:#F4F4F4;border-bottom:1px solid #E2E2E2;padding:22px 36px;margin:0;align-items:center}
+.inv-ct .inv-company-name{color:#2b2b2b;font-size:23px;font-weight:700;line-height:1.1}
+.inv-ct .inv-company-info{color:#555}
+.inv-ct .ct-body{padding:22px 36px 0}
+.inv-ct .ct-body>.inv-divider:first-child{display:none}
+.inv-ct .inv-title{color:#2b2b2b;font-size:38px;font-weight:800;letter-spacing:.5px;line-height:1;margin-bottom:0}
+.inv-ct .ct-sub{display:flex;align-items:center;gap:12px;margin:6px 0 0;font-size:11.5px;color:#555}
+.inv-ct .ct-sub::after{content:"";width:40px;height:3px;background:var(--red);display:block}
+.inv-ct .inv-meta{background:#F4F4F4;border-radius:6px;padding:12px 16px;margin:16px 0}
+.inv-ct .inv-meta-label{color:#2b2b2b !important;letter-spacing:.3px}
+.inv-ct .inv-bill-to{width:fit-content;clip-path:polygon(0 0,100% 0,90% 100%,0 100%);padding:5px 30px 5px 14px;border-radius:8px 0 0 0;margin:0}
+.inv-ct .inv-customer{border:1px solid #DADADA;border-radius:0 8px 8px 8px;background:#F9F9F9;padding:10px 16px;margin:-1px 0 16px}
+.inv-ct .inv-customer-name{color:#2b2b2b}
+.inv-ct table.inv-table th{background:#2b2b2b;border-bottom:3px solid var(--red)}
+.inv-ct table.inv-table td{border-bottom:1px solid #E6E6E6}
+.inv-ct .inv-notes{font-size:8.8px;line-height:1.5;color:#555}
+.inv-ct .inv-totals-box{background:#F4F4F4;border:1px solid #DADADA;border-radius:8px;padding:10px 14px}
+.inv-ct .inv-grand-total{border-top:1px solid #DADADA;border-bottom:1px solid #DADADA}
+.inv-ct .inv-divider-bottom{display:none}
+.inv-ct .inv-thank{margin-top:10px;padding:10px 0 14px}
+
 /* TEAM MANAGEMENT */
 .team-row{display:flex;align-items:center;gap:8px;padding:9px 18px;border-bottom:1px solid var(--light)}
 .team-row.inactive{opacity:0.45}
@@ -1342,6 +1365,14 @@ function buildVarianceBox(items){
   return '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:8px 12px;border:2px solid '+color+';border-radius:6px;font-weight:700;color:'+color+'"><span>Variance</span><span>'+fmt(totalVariance)+'</span></div>';
 }
 
+// Điều khoản invoice của C&T — sửa nội dung tại đây
+const CT_TERMS=[
+  'A 50% deposit is required to confirm each order. The remaining balance is due before shipment.',
+  'Lead times are estimates and may shift with production and carrier schedules.',
+  'Custom and special orders cannot be canceled once production begins; deposits on such orders are non-refundable.',
+  'Please inspect the delivery and report any visible damage to C&T within 3 days, with photos.',
+  'Returns, restocking and warranty terms are confirmed in writing at order placement.'
+];
 function renderPreview(){
   const co=selectedCompany||{name:'Company Name',address:'Address',phone:'Phone',logo_url:''};
   const cu=selectedCustomer;
@@ -1361,6 +1392,7 @@ function renderPreview(){
   const saleRep=editInvoiceOriginalSaleName||(currentProfile&&(currentProfile.nickname||currentProfile.full_name))||'Sale Rep';
   const custId=cu?cu.ma_kh:'KH-------';
   const docLabel='INVOICE';
+  const isCT=/(^|[^a-z0-9])c\s*(&|&amp;|and)\s*t([^a-z0-9]|$)/i.test(co.name||'');
 
   let prodRows='';
   if(items.length===0){
@@ -1441,16 +1473,17 @@ function renderPreview(){
 
   const cuAddr=cu?[cu.address,cu.city,cu.zipcode,cu.state].filter(Boolean).join(' '):'';
 
-  document.getElementById('invoice-preview').innerHTML=
+  let invHtml=
     '<div class="inv-header">'
     +'<div>'
     +'<div class="inv-company-name">'+co.name+'</div>'
-    +'<div class="inv-company-info">'+(co.address||'')+'<br>'+(co.phone||'')+'</div>'
+    +'<div class="inv-company-info">'+(co.address||'')+'<br>'+(co.phone||'')+(isCT&&co.email?' · '+co.email:'')+'</div>'
     +'</div>'
     +(co.logo_url?'<img class="inv-logo" src="'+co.logo_url+'" onerror="this.style.display=\'none\'" alt="'+co.name+'">':'<div class="inv-logo-placeholder">LOGO</div>')
     +'</div>'
     +'<div class="inv-divider"></div>'
     +'<div class="inv-title">'+docLabel+'</div>'
+    +(isCT?'<div class="ct-sub">'+po+'</div>':'')
     +'<div class="inv-meta">'
     +'<div class="inv-meta-item"><div class="inv-meta-label">Date</div><div class="inv-meta-val">'+(date||'-')+'</div></div>'
     +'<div class="inv-meta-item"><div class="inv-meta-label">PO Number</div><div class="inv-meta-val">'+po+'</div></div>'
@@ -1473,9 +1506,16 @@ function renderPreview(){
     +'<tbody>'+prodRows+'</tbody>'
     +'</table>'
     +'<div class="inv-divider" style="margin-bottom:10px"></div>'
-    +'<div class="inv-notes-totals">'    +'<div class="inv-notes">'    +'<p>* Includes a '+warrantyMonths+'-month warranty and lifetime technical support. Products are sourced directly from the manufacturer, ensuring quality, authenticity, and reliable after-sales service. Meets U.S. quality and safety standards.</p>'    +'<p>* Full payment must be received prior to delivery or shipment.</p>'    +'<p>* Deposits for all custom-made and pre-order items are non-refundable. If a custom or pre-order is canceled by the customer, the deposit will be forfeited. Custom-made items are non-refundable and non-returnable once produced.</p>'    +'<p>* Eligible returned items will be refunded minus original shipping fees and a 30% restocking fee.</p>'    +'<p>* We reserve the right to withhold or repossess any unpaid merchandise if full payment is not received.</p>'    +(noteVal?'<p style="margin-top:6px;color:#555;font-style:italic">Note: '+noteVal+'</p>':'')    +'</div>'    +'<div class="inv-totals"><div class="inv-totals-box">'    +'<div class="inv-total-row"><span class="inv-total-label">Subtotal</span><span class="inv-total-val">'+fmt(subtotal)+'</span></div>'    +(tax>0?'<div class="inv-total-row"><span class="inv-total-label">Tax</span><span class="inv-total-val">'+fmt(tax)+'</span></div>':'')    +(chargeFee>0?'<div class="inv-total-row"><span class="inv-total-label">Charge Fee</span><span class="inv-total-val">'+fmt(chargeFee)+'</span></div>':'')    +(extraDisc>0?'<div class="inv-total-row" style="color:#27AE60"><span class="inv-total-label">Extra Discount</span><span class="inv-total-val">-'+fmt(extraDisc)+'</span></div>':'')    +'<div class="inv-grand-total">'+fmt(total)+'</div>'    +'<div class="inv-total-row"><span class="inv-total-label">Deposit</span><span class="inv-total-val">'+fmt(deposit)+'</span></div>'    +'<div class="inv-balance-row"><span class="inv-balance-label">Balance Due</span><span class="inv-balance-val">'+fmt(balance)+'</span></div>'+buildVarianceBox(items)+'</div></div>'+'</div>'
+    +'<div class="inv-notes-totals">'    +'<div class="inv-notes">'+(isCT?CT_TERMS.map(function(t){return '<p>* '+t+'</p>';}).join(''):(''    +'<p>* Includes a '+warrantyMonths+'-month warranty and lifetime technical support. Products are sourced directly from the manufacturer, ensuring quality, authenticity, and reliable after-sales service. Meets U.S. quality and safety standards.</p>'    +'<p>* Full payment must be received prior to delivery or shipment.</p>'    +'<p>* Deposits for all custom-made and pre-order items are non-refundable. If a custom or pre-order is canceled by the customer, the deposit will be forfeited. Custom-made items are non-refundable and non-returnable once produced.</p>'    +'<p>* Eligible returned items will be refunded minus original shipping fees and a 30% restocking fee.</p>'    +'<p>* We reserve the right to withhold or repossess any unpaid merchandise if full payment is not received.</p>'))+(noteVal?'<p style="margin-top:6px;color:#555;font-style:italic">Note: '+noteVal+'</p>':'')    +'</div>'    +'<div class="inv-totals"><div class="inv-totals-box">'    +'<div class="inv-total-row"><span class="inv-total-label">Subtotal</span><span class="inv-total-val">'+fmt(subtotal)+'</span></div>'    +(tax>0?'<div class="inv-total-row"><span class="inv-total-label">Tax</span><span class="inv-total-val">'+fmt(tax)+'</span></div>':'')    +(chargeFee>0?'<div class="inv-total-row"><span class="inv-total-label">Charge Fee</span><span class="inv-total-val">'+fmt(chargeFee)+'</span></div>':'')    +(extraDisc>0?'<div class="inv-total-row" style="color:#27AE60"><span class="inv-total-label">Extra Discount</span><span class="inv-total-val">-'+fmt(extraDisc)+'</span></div>':'')    +(isCT?'<div class="inv-grand-total" style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:#2b2b2b">Total</span><span>'+fmt(total)+'</span></div>':'<div class="inv-grand-total">'+fmt(total)+'</div>')    +'<div class="inv-total-row"><span class="inv-total-label">Deposit</span><span class="inv-total-val">'+fmt(deposit)+'</span></div>'    +'<div class="inv-balance-row"><span class="inv-balance-label">Balance Due</span><span class="inv-balance-val">'+fmt(balance)+'</span></div>'+buildVarianceBox(items)+'</div></div>'+'</div>'
     +'<div class="inv-divider-bottom"></div>'
     +'<div class="inv-thank">\'Thank You for Your Business\'</div>';
+  const _pv=document.getElementById('invoice-preview');
+  if(isCT){
+    const _cut=invHtml.indexOf('<div class="inv-divider"></div>');
+    if(_cut>0)invHtml=invHtml.slice(0,_cut)+'<div class="ct-body">'+invHtml.slice(_cut)+'</div>';
+  }
+  _pv.className=isCT?'inv-ct':'';
+  _pv.innerHTML=invHtml;
 }
 
 // SAVE + DOWNLOAD
