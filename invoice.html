@@ -652,6 +652,7 @@ async function initApp(user){
     // Set select value
     const sel=document.getElementById('company-select');
     if(sel)sel.value=COMPANIES[0].id;
+    refreshProdSearchHint();
   }
 
   // Auto load customer if coming from CRM
@@ -688,7 +689,26 @@ function renderCompanyCards(){
 }
 
 function selectCompany(id){
+  const _prev=selectedCompany;
   selectedCompany=COMPANIES.find(function(c){return c.id===id;})||null;
+  if(isCTCompany()){
+    const _bad=items.filter(function(it){
+      if(it.is_shipping)return false;
+      const pr=PRODUCTS.find(function(x){return x.id===it.product_id;});
+      return !(pr&&isCTBrand(pr.brand));
+    });
+    if(_bad.length){
+      if(!confirm('Có '+_bad.length+' sản phẩm không thuộc vendor C&T sẽ bị xóa khỏi invoice. Tiếp tục?')){
+        selectedCompany=_prev;
+        const _sel=document.getElementById('company-select');
+        if(_sel&&_prev)_sel.value=_prev.id;
+        return;
+      }
+      items=items.filter(function(it){return _bad.indexOf(it)<0;});
+      renderItems();calcTotals();
+    }
+  }
+  refreshProdSearchHint();
   renderPreview();
   updateZelleQrDisplay();
 }
@@ -1042,10 +1062,22 @@ async function addTeamMember(){
   refreshSaleDropdown();
 }
 
+// ── C&T: khi chọn công ty C&T, sale chỉ thêm được sản phẩm brand C&T ──
+function isCTName(n){return /(^|[^a-z0-9])c\s*(&|&amp;|and)\s*t([^a-z0-9]|$)/i.test(n||'');}
+function isCTCompany(){return !!(selectedCompany&&isCTName(selectedCompany.name));}
+function isCTBrand(b){return /^c\s*(&|&amp;|and)?\s*t$/i.test((b||'').trim());}
+function visibleProducts(){return isCTCompany()?PRODUCTS.filter(function(p){return isCTBrand(p.brand);}):PRODUCTS;}
+function refreshProdSearchHint(){
+  const el=document.getElementById('prod-search');
+  if(!el)return;
+  if(!el.dataset.ph)el.dataset.ph=el.placeholder||'';
+  el.placeholder=isCTCompany()?'Chỉ sản phẩm C&T — tìm theo tên / SKU...':el.dataset.ph;
+}
+
 function searchProduct(q){
   const res=document.getElementById('prod-results');
   if(!q||q.length<1){res.style.display='none';return;}
-  const filtered=PRODUCTS.filter(function(p){
+  const filtered=visibleProducts().filter(function(p){
     return (p.name||'').toLowerCase().includes(q.toLowerCase())
       ||(p.sku||'').toLowerCase().includes(q.toLowerCase())
       ||(p.brand||'').toLowerCase().includes(q.toLowerCase())
@@ -1070,6 +1102,7 @@ function searchProduct(q){
 }
 
 function addItem(p){
+  if(isCTCompany()&&!isCTBrand(p.brand)){alert('Công ty C&T chỉ được thêm sản phẩm của vendor C&T.');return;}
   const item={
     _id:Date.now(),
     product_id:p.id,
@@ -1392,7 +1425,7 @@ function renderPreview(){
   const saleRep=editInvoiceOriginalSaleName||(currentProfile&&(currentProfile.nickname||currentProfile.full_name))||'Sale Rep';
   const custId=cu?cu.ma_kh:'KH-------';
   const docLabel='INVOICE';
-  const isCT=/(^|[^a-z0-9])c\s*(&|&amp;|and)\s*t([^a-z0-9]|$)/i.test(co.name||'');
+  const isCT=isCTName(co.name);
 
   let prodRows='';
   if(items.length===0){
