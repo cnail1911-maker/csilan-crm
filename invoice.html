@@ -860,7 +860,7 @@ function clearCustomer(){
 
 // PRODUCT SEARCH
 // PRODUCT CATALOG (xem toàn bộ, dành cho affiliate)
-const CAT_VENDOR_OPTS=['BOLSA','ONS','TSPA'];
+const CAT_VENDOR_OPTS=['BOLSA','ONS','TSPA','C&T'];
 let catVendorFilter='all',catSkuFilter='all',catSearchQ='';
 
 function openCatalog(){
@@ -887,7 +887,7 @@ function renderCatalog(q){
   const allVisible=PRODUCTS.filter(function(p){return p.is_active!==false;});
 
   // ── Stat cards: Tất cả + theo vendor ──
-  var vendorColors={'BOLSA':'#fdcb6e','ONS':'#74b9ff','TSPA':'#a29bfe'};
+  var vendorColors={'BOLSA':'#fdcb6e','ONS':'#74b9ff','TSPA':'#a29bfe','C&T':'#C0392B'};
   var statsHtml='<div class="cat-stat-card" style="cursor:pointer;border-color:'+(catVendorFilter==='all'?'var(--red)':'var(--border)')+'" onclick="catSetVendor(\'all\')">'
     +'<div class="cat-stat-label">Tất cả</div><div class="cat-stat-val" style="color:var(--red)">'+allVisible.length+'</div></div>';
   CAT_VENDOR_OPTS.forEach(function(v){
