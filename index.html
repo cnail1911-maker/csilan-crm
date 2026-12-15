@@ -9452,7 +9452,7 @@ window._campAnalytics=async function(name){
 // ============================================================
 // RENDER PRODUCTS (Manager only)
 // ============================================================
-const VENDOR_OPTS=['BOLSA','ONS','TSPA'];
+const VENDOR_OPTS=['BOLSA','ONS','TSPA','C&T'];
 /* ── Coverflow gallery (shared component) ── */
 window._cflow=window._cflow||{};
 window._cflowCss=function(){
@@ -9603,8 +9603,8 @@ function renderProducts(){
   // ── Vendor stat cards ──
   let statsHtml='<div class="stat-card sc0" style="cursor:pointer;border:'+(fVendor==='all'&&fSku==='all'?'2px solid var(--brand2)':'1px solid var(--border)')+'" onclick="sessionStorage.setItem(\'prodVendor\',\'all\');sessionStorage.setItem(\'prodSkuPrefix\',\'all\');sessionStorage.setItem(\'prodMgPage\',1);render()"><div class="stat-label">Tất cả<\/div><div class="stat-val" style="color:var(--brand2)">'+allVisible.length+'<\/div>'+(fVendor==='all'&&fSku==='all'?'<div style="font-size:9px;color:var(--brand2)">▼ Đang xem<\/div>':'')+'<\/div>';
 
-  var vendorColors=['var(--accent2)','var(--accent)','var(--warn)'];
-  var vendorSc=['sc1','sc2','sc3'];
+  var vendorColors=['var(--accent2)','var(--accent)','var(--warn)','var(--brand2)'];
+  var vendorSc=['sc1','sc2','sc3','sc0'];
   VENDOR_OPTS.forEach(function(v,i){
     var cnt=allVisible.filter(function(p){return p.brand===v;}).length;
     var inStock=allVisible.filter(function(p){return p.brand===v&&p.in_stock;}).length;
