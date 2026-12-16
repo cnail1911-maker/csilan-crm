@@ -1899,6 +1899,9 @@ html[data-skin=glass] .fp-panel,html[data-skin=glass] .cw-rail,html[data-skin=gl
   .panel th,.panel td,.pipe-list th,.pipe-list td{white-space:nowrap}
   .panel td{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
 }
+.dv-sw{display:inline-flex;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:12px}
+.dv-sw button{border:0;background:transparent;color:var(--text2);font-size:12px;font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.dv-sw button.on{background:var(--brand2,#e8964b);color:#fff}
 .sb-card{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
 .sb-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.sb-hd small{color:var(--text3);font-weight:400}
 .sb-cp{background:none;border:1px solid var(--border);border-radius:8px;color:var(--text2);padding:4px 10px;cursor:pointer;font-size:12px}
@@ -14289,7 +14292,10 @@ async function renderDailyData(){
   var _dLead='<div class="kd-rank">'+_dRank.map(function(s,i){
       return '<div class="kd-rank-row"><span class="kd-medal m'+(i<3?i+1:0)+'">'+(i+1)+'<\/span><span class="kd-rn">'+s.name+'<\/span><div class="kd-rbar"><i style="width:'+Math.round(s.u/_dRankMax*100)+'%"><\/i><\/div><b>'+s.u+'<\/b><\/div>';
     }).join('')+'<\/div>';
-  dc.innerHTML='<div class="sb-card"><div class="sb-root"><\/div><\/div><div id="dd-stats" class="dd-stats">'+_dailyStatCards()+'<\/div>'
+  var _dv=window._dailyView||'stats';
+  dc.innerHTML='<div class="dv-sw"><button id="dv-b-stats" class="'+(_dv==='stats'?'on':'')+'" onclick="window._dailyShow(\'stats\')"><i class="ti ti-chart-bar"><\/i> Thống kê<\/button><button id="dv-b-sb" class="'+(_dv==='sb'?'on':'')+'" onclick="window._dailyShow(\'sb\')"><i class="ti ti-target-arrow"><\/i> Sale Briefing<\/button><\/div>'
+    +'<div id="dv-sb" style="'+(_dv==='sb'?'':'display:none')+'"><div class="sb-card"><div class="sb-root"><\/div><\/div><\/div>'
+    +'<div id="dv-stats" style="'+(_dv==='stats'?'':'display:none')+'"><div id="dd-stats" class="dd-stats">'+_dailyStatCards()+'<\/div>'
     +'<div class="kd-grid2"><div class="panel" style="padding:14px"><div class="kd-title">Data thao tác theo ngày<\/div>'+_dChart+'<\/div>'
     +'<div class="panel" style="padding:14px"><div class="kd-title">Top sale theo data<\/div>'+_dLead+'<\/div><\/div>'
     +'<div class="table-scroll-always" style="margin-top:4px"><table style="table-layout:fixed;width:100%;min-width:660px"><colgroup>'
@@ -14305,7 +14311,15 @@ async function renderDailyData(){
     +'<span style="color:var(--success)">■</span> Pot.New = potential mới trong kỳ &nbsp;·&nbsp; '
     +'<span style="color:var(--warn)">■</span> Pot.Old = potential cũ có thao tác trong kỳ &nbsp;·&nbsp; '
     +'Báo giá = đơn tạo · Invoice = đơn approved &nbsp;·&nbsp; Data = unique khách/ngày'
-    +'</div>';
+    +'</div><\/div>';
+  window._dailyShow=function(v){
+    window._dailyView=v;
+    var a=document.getElementById('dv-sb'),b=document.getElementById('dv-stats');
+    if(a)a.style.display=v==='sb'?'':'none';
+    if(b)b.style.display=v==='stats'?'':'none';
+    var x=document.getElementById('dv-b-sb'),y=document.getElementById('dv-b-stats');
+    if(x)x.classList.toggle('on',v==='sb');if(y)y.classList.toggle('on',v==='stats');
+  };
   if(window._sbRender)window._sbRender();
 }
 
