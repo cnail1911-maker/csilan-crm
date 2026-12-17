@@ -1121,6 +1121,7 @@ function addItem(p){
     amount:p.price||0,
     vendor_cost:null,
     crm_price:p.price||0,
+    vendor:isCTBrand(p.brand)?'CT':null,   // mã vendor C&T trong Portal = CT → đơn vào đúng workspace C&T (không rơi về BOLSA mặc định)
     is_shipping:!!(p.sku&&(p.sku.toUpperCase().includes('SHIP')||p.sku.toUpperCase()==='SHIPPING'))||(p.name&&p.name.toLowerCase().includes('shipping'))
   };
   items.push(item);
