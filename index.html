@@ -5944,7 +5944,7 @@ window._syncInvoiceToFinance=async function(inv,empCode){
             });
             var _ctSrc=String((prodRecord&&(prodRecord.vendor||prodRecord.brand))||'').toLowerCase().trim();
             if(/^c\s*(&|&amp;|and)?\s*t$/.test(_ctSrc)||_ctSrc.includes('c&t')){
-              vendor='C&T'; // sản phẩm C&T (brand/vendor = C&T) — không để rơi vào heuristic tên (pedicure → ONS)
+              vendor='CT'; // sản phẩm C&T (brand/vendor = C&T): mã vendor trong Portal là CT — không để rơi vào heuristic tên (pedicure → ONS)
               if(!giaBanGoc)giaBanGoc=prodRecord.vendor_cost||0;
               chenhLech=(giaBanThuc-giaBanGoc)*qty;
             } else if(prodRecord&&prodRecord.vendor){
