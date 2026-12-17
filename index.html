@@ -16167,7 +16167,7 @@ function tok(){return window.sb.auth.getSession().then(function(r){return r.data
 async function api(body){
   if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
   // Chỉ bypass Edge Function cho poll — gọi nhiều nhất, không cần auth phức tạp
-  if(body.action==='poll_new_messages'){
+  if(body.action==='poll_new_messages'&&!isVRoom(body.room_id)){
     try{
       var {data:msgData,error}=await chatSb.from('messages')
         .select('*').eq('room_id',body.room_id)
@@ -16187,11 +16187,13 @@ async function api(body){
 }
 
 function mgr(){return window.currentProfile&&['manager','leader','admin'].includes(window.currentProfile.role);}
+function isVRoom(id){var r=rooms.find(function(x){return x.id===id;});return !!(r&&r.vendor_channel);}
 function uid(){return window.currentUser?window.currentUser.id:'';}
 function uname(){return(window.currentProfile&&window.currentProfile.full_name)||'Sale';}
 function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function markup(t){
-  return esc(t).replace(/@([\w\s\u00C0-\u1EF9]{2,30}?)(?=[\s,.]|$)/g,'<span class="chat-mention">@$1<\/span>');
+  return esc(t).replace(/(^|\s)#([A-Za-z0-9._\-]{3,})/g,'$1<span class="chat-mention">#$2<\/span>')
+    .replace(/@([\w\s\u00C0-\u1EF9]{2,30}?)(?=[\s,.]|$)/g,'<span class="chat-mention">@$1<\/span>');
 }
 function ts(d){
   if(!d)return'';
@@ -16436,6 +16438,7 @@ async function loadRooms(){
 async function loadMsgs(roomId,before){
   if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
   try{
+    if(isVRoom(roomId))throw new Error('vendor-room');   // phòng vendor: tin nằm ở chat_messages, đọc qua Edge Function (kiểm tra quyền)
     var q=chatSb.from('messages')
       .select('*')
       .eq('room_id',roomId)
@@ -16451,7 +16454,7 @@ async function loadMsgs(roomId,before){
     if(ordered.length)lastTs[roomId]=ordered[ordered.length-1].created_at;
   }catch(e){
     // Fallback về Edge Function nếu direct query lỗi
-    console.warn('[loadMsgs] direct query failed, fallback:',e);
+    if(!isVRoom(roomId))console.warn('[loadMsgs] direct query failed, fallback:',e);
     var res=await api({action:'get_messages',room_id:roomId,before:before,limit:PAGE_SIZE});
     if(!msgs[roomId])msgs[roomId]=[];
     if(before)msgs[roomId]=(res.messages||[]).concat(msgs[roomId]);
@@ -16643,6 +16646,11 @@ function showCreateRoom(){
         +'<button class="chat-modal-close" onclick="this.closest(\'.chat-modal\').remove()">×<\/button>'
       +'<\/div>'
       +'<div class="chat-modal-body">'
+        +(mgr()?'<div class="chat-field"><label>Loại phòng<\/label>'
+          +'<div style="display:flex;gap:8px"><button type="button" id="rt-int" class="btn btn-primary" onclick="window._cRoomType(\'int\')">Nội bộ<\/button><button type="button" id="rt-ven" class="btn" onclick="window._cRoomType(\'ven\')">🏭 Vendor<\/button><\/div>'
+          +'<div id="rt-vwrap" style="display:none;margin-top:8px"><select id="room-vendor-sel" style="width:100%;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:13px"><option value="">Đang tải vendor…<\/option><\/select>'
+          +'<div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.5">Phòng liên kết với tài khoản vendor bên Maison Vendor. Vendor chỉ thấy kênh của mình; chọn sale được chat bên dưới. Mỗi vendor chỉ có 1 phòng.<\/div><\/div>'
+        +'<\/div>':'')
         +'<div class="chat-field"><label>Tên phòng<\/label>'
           +'<input id="room-name-inp" placeholder="VD: Dự án X, Ca nhóm A..." style="font-size:14px"/>'
         +'<\/div>'
@@ -16686,11 +16694,37 @@ function showCreateRoom(){
     btn.style.borderColor='var(--brand)';btn.style.background='color-mix(in srgb,var(--brand) 20%,transparent)';
     var prev=document.getElementById('room-icon-preview');if(prev)prev.textContent=selIcon;
   };
+  var roomType='int',vendorsLoaded=false;
+  window._cRoomType=async function(t){
+    roomType=t;
+    var a=document.getElementById('rt-int'),b=document.getElementById('rt-ven'),w=document.getElementById('rt-vwrap');
+    if(a)a.className='btn'+(t==='int'?' btn-primary':'');
+    if(b)b.className='btn'+(t==='ven'?' btn-primary':'');
+    if(w)w.style.display=t==='ven'?'block':'none';
+    if(t==='ven'&&!vendorsLoaded){
+      var res=await api({action:'vendor_list'});
+      var sel=document.getElementById('room-vendor-sel');
+      if(sel){
+        var vs=(res&&res.vendors)||[];
+        sel.innerHTML=vs.length?'<option value="">— Chọn vendor —<\/option>'+vs.map(function(v){return '<option value="'+esc(v.code)+'" data-name="'+esc(v.name)+'">'+esc(v.name)+'<\/option>';}).join(''):'<option value="">Không tải được danh sách vendor<\/option>';
+        sel.onchange=function(){var o=sel.options[sel.selectedIndex];var n=document.getElementById('room-name-inp');if(n&&o&&o.dataset.name&&(!n.value.trim()||n.dataset.auto==='1')){n.value=o.dataset.name+' · Maison';n.dataset.auto='1';n.oninput=function(){n.dataset.auto='';};}};
+        vendorsLoaded=vs.length>0;
+      }
+    }
+  };
   window._chatDoCreate=async function(){
     var n=document.getElementById('room-name-inp');
     if(!n||!n.value.trim()){if(n)n.focus();return;}
     var chips=box.querySelectorAll('.chat-chip.sel');
     var members=Array.from(chips).map(function(e){return e.dataset.id;});
+    var vsel=document.getElementById('room-vendor-sel');
+    if(roomType==='ven'){
+      if(!vsel||!vsel.value){alert('Chọn vendor cho phòng');return;}
+      var vres=await api({action:'create_room',name:'🏭 '+n.value.trim(),members:members,created_by:uid(),is_direct:false,vendor:vsel.value});
+      if(vres.room){rooms.unshift(vres.room);box.remove();renderMain();selectRoom(vres.room.id);}
+      else alert(vres.error||'Lỗi tạo phòng vendor');
+      return;
+    }
     var res=await api({action:'create_room',name:selIcon+' '+n.value.trim(),members:members,created_by:uid(),is_direct:false});
     if(res.room){rooms.unshift(res.room);box.remove();renderMain();selectRoom(res.room.id);}
     else alert(res.error||'Lỗi tạo phòng');
@@ -16838,9 +16872,21 @@ function roomName(r){
 
 function renderRoomList(){
   var el=document.getElementById('crooms');if(!el)return;
-  var groups=rooms.filter(function(r){return !r.is_direct;});
+  var groups=rooms.filter(function(r){return !r.is_direct&&!r.vendor_channel;});
+  var vrooms=rooms.filter(function(r){return !r.is_direct&&r.vendor_channel;});
   var dms=rooms.filter(function(r){return r.is_direct;});
   var h='';
+  if(vrooms.length){
+    h+='<div class="chat-section-lbl">Vendor<\/div>';
+    vrooms.forEach(function(r){
+      var n=unread[r.id]||0,active=r.id===curRoom?' active':'';
+      h+='<div class="chat-room-row'+active+'" data-rid="'+esc(r.id)+'" onclick="window._cs(this.dataset.rid)">'
+        +'<div class="chat-room-icon" style="background:color-mix(in srgb,var(--brand2) 22%,transparent)">🏭<\/div>'
+        +'<div class="chat-room-meta"><div class="chat-room-name">'+esc(r.name)+'<\/div><div style="font-size:10px;color:var(--text3)">Chat với vendor<\/div><\/div>'
+        +(n?'<div class="chat-unread">'+n+'<\/div>':'')
+        +'<\/div>';
+    });
+  }
   if(groups.length){
     h+='<div class="chat-section-lbl">Phòng chung<\/div>';
     groups.forEach(function(r){
@@ -16972,7 +17018,7 @@ function buildMsgHtml(m,list){
   var pinned=(pinnedMsgs[curRoom]||[]).find(function(p){return p.id===m.id;});
 
   var acts='';
-  if(!recalled){acts='<div class="chat-actions">'
+  if(!recalled&&!isVRoom(curRoom)){acts='<div class="chat-actions">'
     +'<button class="chat-act-btn" data-mid="'+m.id+'" onclick="window._cemojiPick(event,this.dataset.mid)" title="React">😊<\/button>'
     +'<button class="chat-act-btn" data-mid="'+m.id+'" onclick="window._crep(this.dataset.mid)" title="Reply"><i class="ti ti-corner-up-left"></i><\/button>'
     +(mgr()?'<button class="chat-act-btn" data-mid="'+m.id+'" onclick="window._cpin(this.dataset.mid)" title="'+(pinned?'B\u1ecf ghim':'Ghim')+'" style="'+(pinned?'color:var(--brand2)':'')+'"><i class="ti ti-pin'+(pinned?'-filled':'')+'"></i><\/button>':'')
@@ -17060,7 +17106,7 @@ function renderMain(){
               +'<button class="chat-reply-close" onclick="window._ccreply()">×<\/button>'
             +'<\/div>'
             +'<div class="chat-input-row">'
-              +'<label class="chat-attach-btn" title="Gửi ảnh" style="cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-photo"></i><input type="file" id="chat-file-inp" accept="image/*" style="display:none" onchange="window._cUpload(this)"><\/label>'              +'<textarea id="ci" class="chat-inp" placeholder="Nhập tin nhắn... (@tên để mention)" rows="1"></textarea>'
+              +'<label class="chat-attach-btn" title="Gửi ảnh" style="cursor:pointer;'+(isVRoom(curRoom)?'display:none':'display:flex')+';align-items:center;justify-content:center"><i class="ti ti-photo"></i><input type="file" id="chat-file-inp" accept="image/*" style="display:none" onchange="window._cUpload(this)"><\/label>'              +'<textarea id="ci" class="chat-inp" placeholder="Nhập tin nhắn... (@tên để mention)" rows="1"></textarea>'
               +'<button id="csend" class="chat-send" onclick="window._csend()" ontouchend="event.preventDefault();window._csend()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><\/button>'
             +'<\/div>'
           +'<\/div>'
@@ -17161,7 +17207,36 @@ window._cUpload=async function(input){
 };
 
 // ── @mention autocomplete ──
+var _vrefT=null,_vrefSeq=0;
+function checkVendorRef(inp){
+  var before=inp.value.slice(0,inp.selectionStart);
+  var m=before.match(/(^|\s)#([A-Za-z0-9._\-]*)$/);
+  if(!m){hideMentionDrop();return;}
+  var q=m[2],seq=++_vrefSeq;
+  clearTimeout(_vrefT);
+  _vrefT=setTimeout(async function(){
+    var res=await api({action:'vendor_lookup',room_id:curRoom,q:q});
+    if(seq!==_vrefSeq)return;
+    var items=(res&&res.items)||[];
+    if(!items.length){hideMentionDrop();return;}
+    var wrap=document.querySelector('.chat-input-wrap');if(!wrap)return;
+    var old=document.getElementById('mention-drop');if(old)old.remove();
+    var drop=document.createElement('div');
+    drop.id='mention-drop';drop.className='mention-drop';drop.dataset.vref='1';
+    drop.style.position='absolute';drop.style.display='block';
+    items.forEach(function(it,i){
+      var item=document.createElement('div');
+      item.className='mention-item'+(i===0?' active':'');
+      item.dataset.name=it.code;
+      item.innerHTML='<span>'+it.icon+'<\/span><span class="mi-name">'+esc(it.code)+'<\/span><span class="mi-role">'+esc(it.sub||'')+'<\/span>';
+      item.onclick=function(){insertMention(this.dataset.name);};
+      drop.appendChild(item);
+    });
+    wrap.style.position='relative';wrap.appendChild(drop);
+  },180);
+}
 function checkMentionTrigger(inp){
+  if(isVRoom(curRoom)&&/(^|\s)#[A-Za-z0-9._\-]*$/.test(inp.value.slice(0,inp.selectionStart))){checkVendorRef(inp);return;}
   var val=inp.value,pos=inp.selectionStart;
   var before=val.slice(0,pos);
   var m=before.match(/@([\w\sÀ-ỹ]*)$/);
@@ -17201,7 +17276,8 @@ function insertMention(name){
   var val=inp.value,pos=inp.selectionStart;
   var before=val.slice(0,pos);
   var after=val.slice(pos);
-  var newBefore=before.replace(/@[\w\sÀ-ỹ]*$/,'@'+name+' ');
+  var dEl=document.getElementById('mention-drop');
+  var newBefore=(dEl&&dEl.dataset.vref)?before.replace(/#[A-Za-z0-9._\-]*$/,'#'+name+' '):before.replace(/@[\w\sÀ-ỹ]*$/,'@'+name+' ');
   inp.value=newBefore+after;
   inp.selectionStart=inp.selectionEnd=newBefore.length;
   hideMentionDrop();
