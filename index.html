@@ -16191,9 +16191,29 @@ function isVRoom(id){var r=rooms.find(function(x){return x.id===id;});return !!(
 function uid(){return window.currentUser?window.currentUser.id:'';}
 function uname(){return(window.currentProfile&&window.currentProfile.full_name)||'Sale';}
 function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function openVRef(code){
+  code=String(code||'');
+  if(/^(INVC|INV|BG)[A-Z0-9]/i.test(code)){
+    if(typeof editInvoicePage==='function')editInvoicePage(code);return;
+  }
+  var p=(window.PRODUCTS_ALL||[]).find(function(x){return (x.sku||'').toLowerCase()===code.toLowerCase();});
+  if(p&&typeof openProdZoom==='function'){openProdZoom(p.id);return;}
+  if(typeof showCrmToast==='function')showCrmToast('Không mở được '+code,'Sản phẩm ẩn hoặc chưa tải','','info');
+}
 function markup(t){
-  return esc(t).replace(/(^|\s)#([A-Za-z0-9._\-]{3,})/g,'$1<span class="chat-mention">#$2<\/span>')
+  var refs=[];
+  var h=esc(t);
+  if(isVRoom(curRoom)){
+    h=h.replace(/(^|\s)([#@])([A-Za-z0-9._\-]{3,})/g,function(all,sp,ch,code){
+      var isOrder=/^(INVC|INV|BG)[A-Z0-9]/i.test(code),isSku=/^[A-Za-z]{2,5}-[A-Za-z0-9]/.test(code)&&!isOrder;
+      if(!isOrder&&!isSku)return all;
+      refs.push('<span class="chat-mention chat-ref" style="cursor:pointer;text-decoration:underline" title="Mở '+code+'" onclick="openVRef(this.dataset.ref)" data-ref="'+code+'">'+(isOrder?'\ud83e\uddfe ':'\ud83d\udce6 ')+code+'<\/span>');
+      return sp+'\u0001'+(refs.length-1)+'\u0002';
+    });
+  }
+  h=h.replace(/(^|\s)#([A-Za-z0-9._\-]{3,})/g,'$1<span class="chat-mention">#$2<\/span>')
     .replace(/@([\w\s\u00C0-\u1EF9]{2,30}?)(?=[\s,.]|$)/g,'<span class="chat-mention">@$1<\/span>');
+  return h.replace(/\u0001(\d+)\u0002/g,function(a,i){return refs[+i]||'';});
 }
 function ts(d){
   if(!d)return'';
@@ -17210,14 +17230,20 @@ window._cUpload=async function(input){
 var _vrefT=null,_vrefSeq=0;
 function checkVendorRef(inp){
   var before=inp.value.slice(0,inp.selectionStart);
-  var m=before.match(/(^|\s)#([A-Za-z0-9._\-]*)$/);
+  var m=before.match(/(^|\s)([#@])([A-Za-z0-9._\-]*)$/);
   if(!m){hideMentionDrop();return;}
-  var q=m[2],seq=++_vrefSeq;
+  var trig=m[2],q=m[3],seq=++_vrefSeq;
   clearTimeout(_vrefT);
   _vrefT=setTimeout(async function(){
     var res=await api({action:'vendor_lookup',room_id:curRoom,q:q});
     if(seq!==_vrefSeq)return;
-    var items=(res&&res.items)||[];
+    var items=((res&&res.items)||[]).map(function(it){return{pre:'#',code:it.code,icon:it.icon,sub:it.sub};});
+    if(trig==='@'){   // @ gợi ý cả thành viên lẫn SKU/PO
+      var ql=q.toLowerCase();
+      var mem=(window.PROFILES||[]).filter(function(p){return p.id!==uid()&&(p.full_name||'').toLowerCase().includes(ql);}).slice(0,4)
+        .map(function(p){return{pre:'@',code:p.full_name,icon:'\ud83d\udc64',sub:p.role||''};});
+      items=mem.concat(items.map(function(it){return{pre:'@',code:it.code,icon:it.icon,sub:it.sub};}));
+    }
     if(!items.length){hideMentionDrop();return;}
     var wrap=document.querySelector('.chat-input-wrap');if(!wrap)return;
     var old=document.getElementById('mention-drop');if(old)old.remove();
@@ -17227,7 +17253,7 @@ function checkVendorRef(inp){
     items.forEach(function(it,i){
       var item=document.createElement('div');
       item.className='mention-item'+(i===0?' active':'');
-      item.dataset.name=it.code;
+      item.dataset.name=it.code;item.dataset.pre=it.pre;
       item.innerHTML='<span>'+it.icon+'<\/span><span class="mi-name">'+esc(it.code)+'<\/span><span class="mi-role">'+esc(it.sub||'')+'<\/span>';
       item.onclick=function(){insertMention(this.dataset.name);};
       drop.appendChild(item);
@@ -17236,7 +17262,7 @@ function checkVendorRef(inp){
   },180);
 }
 function checkMentionTrigger(inp){
-  if(isVRoom(curRoom)&&/(^|\s)#[A-Za-z0-9._\-]*$/.test(inp.value.slice(0,inp.selectionStart))){checkVendorRef(inp);return;}
+  if(isVRoom(curRoom)&&/(^|\s)[#@][A-Za-z0-9._\-]*$/.test(inp.value.slice(0,inp.selectionStart))){checkVendorRef(inp);return;}
   var val=inp.value,pos=inp.selectionStart;
   var before=val.slice(0,pos);
   var m=before.match(/@([\w\sÀ-ỹ]*)$/);
@@ -17277,7 +17303,12 @@ function insertMention(name){
   var before=val.slice(0,pos);
   var after=val.slice(pos);
   var dEl=document.getElementById('mention-drop');
-  var newBefore=(dEl&&dEl.dataset.vref)?before.replace(/#[A-Za-z0-9._\-]*$/,'#'+name+' '):before.replace(/@[\w\sÀ-ỹ]*$/,'@'+name+' ');
+  var newBefore;
+  if(dEl&&dEl.dataset.vref){
+    var it=[].slice.call(dEl.querySelectorAll('.mention-item')).find(function(x){return x.dataset.name===name;});
+    var pre=(it&&it.dataset.pre)||'#';
+    newBefore=before.replace(/[#@][A-Za-z0-9._\-]*$/,function(){return pre+name+' ';});
+  }else newBefore=before.replace(/@[\w\sÀ-ỹ]*$/,'@'+name+' ');
   inp.value=newBefore+after;
   inp.selectionStart=inp.selectionEnd=newBefore.length;
   hideMentionDrop();
