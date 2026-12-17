@@ -16200,6 +16200,7 @@ function openVRef(code){
   if(p&&typeof openProdZoom==='function'){openProdZoom(p.id);return;}
   if(typeof showCrmToast==='function')showCrmToast('Không mở được '+code,'Sản phẩm ẩn hoặc chưa tải','','info');
 }
+window.openVRef=openVRef;   // onclick inline cần hàm global (code nằm trong IIFE)
 function markup(t){
   var refs=[];
   var h=esc(t);
