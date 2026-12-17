@@ -1072,12 +1072,13 @@ async function addTeamMember(){
 function isCTName(n){return /(^|[^a-z0-9])c\s*(&|&amp;|and)\s*t([^a-z0-9]|$)/i.test(n||'');}
 function isCTCompany(){return !!(selectedCompany&&isCTName(selectedCompany.name));}
 function isCTBrand(b){return /^c\s*(&|&amp;|and)?\s*t$/i.test((b||'').trim());}
-function visibleProducts(){return isCTCompany()?PRODUCTS.filter(function(p){return isCTBrand(p.brand);}):PRODUCTS;}
+function isShipProduct(p){return !!(p&&((p.sku&&(p.sku.toUpperCase().includes('SHIP')))||(p.name&&p.name.toLowerCase().includes('shipping'))));}
+function visibleProducts(){return isCTCompany()?PRODUCTS.filter(function(p){return isCTBrand(p.brand)||isShipProduct(p);}):PRODUCTS;}   // Shipping dùng chung cho mọi vendor
 function refreshProdSearchHint(){
   const el=document.getElementById('prod-search');
   if(!el)return;
   if(!el.dataset.ph)el.dataset.ph=el.placeholder||'';
-  el.placeholder=isCTCompany()?'Chỉ sản phẩm C&T — tìm theo tên / SKU...':el.dataset.ph;
+  el.placeholder=isCTCompany()?'Sản phẩm C&T + Shipping — tìm theo tên / SKU...':el.dataset.ph;
 }
 
 function searchProduct(q){
@@ -1108,7 +1109,7 @@ function searchProduct(q){
 }
 
 function addItem(p){
-  if(isCTCompany()&&!isCTBrand(p.brand)){alert('Công ty C&T chỉ được thêm sản phẩm của vendor C&T.');return;}
+  if(isCTCompany()&&!isCTBrand(p.brand)&&!isShipProduct(p)){alert('Công ty C&T chỉ được thêm sản phẩm của vendor C&T.');return;}
   const item={
     _id:Date.now(),
     product_id:p.id,
@@ -1121,7 +1122,7 @@ function addItem(p){
     amount:p.price||0,
     vendor_cost:null,
     crm_price:p.price||0,
-    vendor:isCTBrand(p.brand)?'CT':null,   // mã vendor C&T trong Portal = CT → đơn vào đúng workspace C&T (không rơi về BOLSA mặc định)
+    vendor:(isCTBrand(p.brand)||(isCTCompany()&&isShipProduct(p)))?'CT':null,   // mã vendor C&T trong Portal = CT → đơn vào đúng workspace C&T (không rơi về BOLSA mặc định)
     is_shipping:!!(p.sku&&(p.sku.toUpperCase().includes('SHIP')||p.sku.toUpperCase()==='SHIPPING'))||(p.name&&p.name.toLowerCase().includes('shipping'))
   };
   items.push(item);
@@ -1247,7 +1248,7 @@ function renderItems(){
       +'<div class="item-field"><label>Unit Price</label><input type="number" value="'+it.unit_price+'" min="0" onchange="updateItem('+it._id+',\'unit_price\',this.value)"></div>'
       +'<div class="item-field"><label>Disc($)</label><input type="number" value="'+it.discount+'" min="0" onchange="updateItem('+it._id+',\'discount\',this.value)"></div>'
       +(it.is_shipping
-        ?'<div class="item-field"><label>Vendor</label><select onchange="updateItem('+it._id+',\'vendor\',this.value)" style="height:34px;font-size:12px;border:none;background:var(--light);border-radius:4px;padding:0 4px">'          +['Bolsa','ONS','TSPA'].map(function(v){return'<option value="'+v+'"'+(it.vendor===v?' selected':'')+'>'+v+'</option>';}).join('')          +'</select></div>'          +'<div class="item-field"><label>Cost ($)</label><input type="number" value="'+(it.vendor_cost||0)+'" min="0" onchange="updateItem('+it._id+',\'vendor_cost\',this.value)" style="border-color:#e74c3c"></div>'        :'')
+        ?'<div class="item-field"><label>Vendor</label><select onchange="updateItem('+it._id+',\'vendor\',this.value)" style="height:34px;font-size:12px;border:none;background:var(--light);border-radius:4px;padding:0 4px">'          +[['Bolsa','Bolsa'],['ONS','ONS'],['TSPA','TSPA'],['CT','C&T'],['NEO','NeoBa']].map(function(o){var v=o[0];return'<option value="'+v+'"'+(it.vendor===v?' selected':'')+'>'+o[1]+'</option>';}).join('')          +'</select></div>'          +'<div class="item-field"><label>Cost ($)</label><input type="number" value="'+(it.vendor_cost||0)+'" min="0" onchange="updateItem('+it._id+',\'vendor_cost\',this.value)" style="border-color:#e74c3c"></div>'        :'')
       +'<div class="item-field"><label>Amount</label><input type="text" value="'+fmt(it.amount)+'" readonly style="background:var(--light);color:var(--red);font-weight:700"></div>'
       +'</div></div>';
   }).join('');
