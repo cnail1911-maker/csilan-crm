@@ -17258,6 +17258,17 @@ function checkVendorRef(inp){
     var res=await api({action:'vendor_lookup',room_id:curRoom,q:q});
     if(seq!==_vrefSeq)return;
     var items=((res&&res.items)||[]).map(function(it){return{pre:'#',code:it.code,icon:(it.icon==='\ud83d\udce6'?vSkuThumb(it.code,it.image_url):it.icon),sub:it.sub};});
+    if(!items.some(function(it){return /^<(img|span)/.test(String(it.icon));})){   // edge không trả sản phẩm → lấy từ danh sách sản phẩm đã tải, lọc theo thương hiệu vendor của phòng
+      var rm=rooms.find(function(x){return x.id===curRoom;}),vc=String((rm&&rm.vendor_channel)||'').replace(/^rs:/i,'').toLowerCase(),qq=q.toLowerCase();
+      var nz=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
+      var loc=(window.PRODUCTS_ALL||[]).filter(function(x){
+        if(x.is_active===false)return false;
+        if(vc&&nz(x.brand)!==nz(vc)&&nz(x.vendor)!==nz(vc))return false;
+        return !qq||(x.sku||'').toLowerCase().includes(qq)||(x.name||'').toLowerCase().includes(qq);
+      }).slice(0,6).map(function(x){return{pre:'#',code:x.sku,icon:vSkuThumb(x.sku,x.image_url),sub:x.name||''};});
+      items=items.concat(loc);
+      if(!loc.length&&window.console)console.warn('[vref] không có SP cho vendor',vc,'edge:',res);
+    }
     if(trig==='@'){   // @ gợi ý cả thành viên lẫn SKU/PO
       var ql=q.toLowerCase();
       var mem=(window.PROFILES||[]).filter(function(p){return p.id!==uid()&&(p.full_name||'').toLowerCase().includes(ql);}).slice(0,4)
