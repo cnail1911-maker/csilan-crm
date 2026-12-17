@@ -5942,7 +5942,12 @@ window._syncInvoiceToFinance=async function(inv,empCode){
             var prodRecord=PRODUCTS_ALL&&PRODUCTS_ALL.find(function(p){
               return (it.product_id&&p.id===it.product_id)||(it.sku&&p.sku===it.sku);
             });
-            if(prodRecord&&prodRecord.vendor){
+            var _ctSrc=String((prodRecord&&(prodRecord.vendor||prodRecord.brand))||'').toLowerCase().trim();
+            if(/^c\s*(&|&amp;|and)?\s*t$/.test(_ctSrc)||_ctSrc.includes('c&t')){
+              vendor='C&T'; // sản phẩm C&T (brand/vendor = C&T) — không để rơi vào heuristic tên (pedicure → ONS)
+              if(!giaBanGoc)giaBanGoc=prodRecord.vendor_cost||0;
+              chenhLech=(giaBanThuc-giaBanGoc)*qty;
+            } else if(prodRecord&&prodRecord.vendor){
               var v=prodRecord.vendor.toLowerCase();
               if(v.includes('ons'))vendor='ONS';
               else if(v.includes('tspa'))vendor='TSPA';
