@@ -16213,7 +16213,7 @@ function vSkuInfo(code){
 function markup(t){
   var refs=[],cards=[];
   var h=esc(t);
-  if(isVRoom(curRoom)){
+  {   // SKU/mã đơn dạng link + thẻ hình: áp dụng cho mọi phòng
     h=h.replace(/(^|\s)([#@])([A-Za-z0-9._\-]{3,})/g,function(all,sp,ch,code){
       var isOrder=/^(INVC|INV|BG)[A-Z0-9]/i.test(code),isSku=/^[A-Za-z]{2,5}-[A-Za-z0-9]/.test(code)&&!isOrder;
       if(!isOrder&&!isSku)return all;
@@ -17277,6 +17277,18 @@ function checkMentionTrigger(inp){
   if(isVRoom(curRoom)&&/(^|\s)[#@][A-Za-z0-9._\-]*$/.test(inp.value.slice(0,inp.selectionStart))){checkVendorRef(inp);return;}
   var val=inp.value,pos=inp.selectionStart;
   var before=val.slice(0,pos);
+  var rm=before.match(/(^|\s)([#@])([A-Za-z0-9._\-]*)$/);
+  if(rm){   // phòng thường: @ / # gợi ý cả thành viên lẫn sản phẩm (kèm hình)
+    var trig=rm[2],ql=rm[3].toLowerCase();
+    var items=[];
+    if(trig==='@'){
+      (window.PROFILES||[]).filter(function(p){return p.id!==uid()&&(p.full_name||'').toLowerCase().includes(ql);}).slice(0,4)
+        .forEach(function(p){items.push({pre:'@',code:p.full_name,icon:'\ud83d\udc64',sub:p.role||''});});
+    }
+    (window.PRODUCTS_ALL||[]).filter(function(x){return x.is_active!==false&&(!ql||(x.sku||'').toLowerCase().includes(ql)||(x.name||'').toLowerCase().includes(ql));}).slice(0,6)
+      .forEach(function(x){items.push({pre:trig,code:x.sku,icon:vSkuThumb(x.sku,x.image_url),sub:x.name||''});});
+    if(items.length){renderRefDrop(items);return;}
+  }
   var m=before.match(/@([\w\sÀ-ỹ]*)$/);
   if(!m){hideMentionDrop();return;}
   var query=m[1].toLowerCase();
@@ -17285,6 +17297,22 @@ function checkMentionTrigger(inp){
   });
   if(!profiles.length){hideMentionDrop();return;}
   showMentionDrop(profiles,query);
+}
+function renderRefDrop(items){
+  var wrap=document.querySelector('.chat-input-wrap');if(!wrap)return;
+  var old=document.getElementById('mention-drop');if(old)old.remove();
+  var drop=document.createElement('div');
+  drop.id='mention-drop';drop.className='mention-drop';drop.dataset.vref='1';
+  drop.style.position='absolute';drop.style.display='block';
+  items.forEach(function(it,i){
+    var item=document.createElement('div');
+    item.className='mention-item'+(i===0?' active':'');
+    item.dataset.name=it.code;item.dataset.pre=it.pre;
+    item.innerHTML='<span style="display:inline-flex">'+it.icon+'<\/span><span class="mi-name">'+esc(it.code)+'<\/span><span class="mi-role">'+esc(it.sub||'')+'<\/span>';
+    item.onclick=function(){insertMention(this.dataset.name);};
+    drop.appendChild(item);
+  });
+  wrap.style.position='relative';wrap.appendChild(drop);
 }
 function showMentionDrop(profiles){
   var wrap=document.querySelector('.chat-input-wrap');if(!wrap)return;
