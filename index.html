@@ -16210,6 +16210,14 @@ function vSkuInfo(code){
   if(img&&!/^(https?:|data:)/.test(img))img='https://cnail1911-maker.github.io/csilan-crm/'+img.replace(/^\//,'');
   return {name:name||K,image_url:img};
 }
+function vSkuThumb(code,img){
+  var K=String(code).toUpperCase(),i=vSkuInfo(K);
+  var u=img||(i&&i.image_url)||(/-CT\d/.test(K)?'https://cnail1911-maker.github.io/csilan-crm/ct-products/'+K+'.jpg':'');
+  var ph='<span style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,.08);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">\ud83d\udce6<\/span>';
+  if(!u)return ph;
+  if(!/^(https?:|data:)/.test(u))u='https://cnail1911-maker.github.io/csilan-crm/'+u.replace(/^\//,'');
+  return '<img src="'+esc(u)+'" alt="" loading="lazy" style="width:36px;height:36px;object-fit:cover;border-radius:6px;flex-shrink:0" onerror="this.outerHTML=this.dataset.ph" data-ph="'+esc(ph)+'">';
+}
 function markup(t){
   var refs=[],cards=[];
   var h=esc(t);
@@ -17249,7 +17257,7 @@ function checkVendorRef(inp){
   _vrefT=setTimeout(async function(){
     var res=await api({action:'vendor_lookup',room_id:curRoom,q:q});
     if(seq!==_vrefSeq)return;
-    var items=((res&&res.items)||[]).map(function(it){return{pre:'#',code:it.code,icon:it.icon,sub:it.sub};});
+    var items=((res&&res.items)||[]).map(function(it){return{pre:'#',code:it.code,icon:(it.icon==='\ud83d\udce6'?vSkuThumb(it.code,it.image_url):it.icon),sub:it.sub};});
     if(trig==='@'){   // @ gợi ý cả thành viên lẫn SKU/PO
       var ql=q.toLowerCase();
       var mem=(window.PROFILES||[]).filter(function(p){return p.id!==uid()&&(p.full_name||'').toLowerCase().includes(ql);}).slice(0,4)
