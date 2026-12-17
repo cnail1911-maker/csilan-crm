@@ -16391,6 +16391,13 @@ function startPoll(){
     if(curRoom){
       var since=lastTs[curRoom]||new Date(Date.now()-60000).toISOString();
       var res=await api({action:'poll_new_messages',room_id:curRoom,after:since});
+      if(res&&res.reaction_updates&&window._handleReactionUpdate){   // phòng vendor: icon do người khác (vendor/sale) vừa thả
+        Object.keys(res.reaction_updates).forEach(function(id){
+          var cached=(msgs[curRoom]||[]).find(function(x){return String(x.id)===String(id);});
+          var nr=res.reaction_updates[id]||{};
+          if(cached&&JSON.stringify(cached.reactions||{})!==JSON.stringify(nr))window._handleReactionUpdate({new:{id:cached.id,reactions:nr}});
+        });
+      }
       if(res.messages&&res.messages.length)res.messages.forEach(function(m){
         var existing=(msgs[curRoom]||[]).find(function(x){return x.id===m.id;});
         if(existing&&m.reactions!==undefined&&JSON.stringify(existing.reactions)!==JSON.stringify(m.reactions)){
@@ -16554,26 +16561,11 @@ window._cemojiPick=function(e,mid){
 
 window._ctoggleReaction=async function(mid,emoji){
   mid=parseInt(mid);
-  if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
-  // Lấy reactions hiện tại từ cache local trước
-  var list=msgs[curRoom]||[];
-  var msg=list.find(function(x){return x.id===mid;});
-  var rxs={};
-  if(msg&&msg.reactions)rxs=JSON.parse(JSON.stringify(msg.reactions));
-  else{
-    // Fallback: fetch từ DB
-    var res=await chatSb.from('messages').select('reactions').eq('id',mid).single();
-    if(!res.error&&res.data)rxs=res.data.reactions||{};
-  }
-  if(!rxs[emoji])rxs[emoji]=[];
   var me=uid();
-  var idx=rxs[emoji].indexOf(me);
-  if(idx>=0){rxs[emoji].splice(idx,1);}
-  else{rxs[emoji].push(me);}
-  if(!rxs[emoji].length)delete rxs[emoji];
-  // Update dùng service role key để bypass RLS
-  var upd=await api({action:'react',message_id:mid,reactions:rxs});
-  if(upd&&upd.error){showNotif('Lỗi reaction: '+upd.error,true);return;}
+  // Server bật/tắt icon của người đang đăng nhập (tránh ghi đè khi nhiều người cùng bấm)
+  var upd=await api({action:'react',room_id:curRoom,message_id:mid,emoji:emoji});
+  if(!upd||upd.error||!upd.reactions){showNotif('Lỗi reaction: '+((upd&&upd.error)||'không phản hồi'),true);return;}
+  var rxs=upd.reactions;
   // Update local cache
   var list=msgs[curRoom]||[];
   var msg=list.find(function(x){return x.id===mid;});
@@ -16590,7 +16582,7 @@ window._ctoggleReaction=async function(mid,emoji){
       rxEntries.forEach(function(em){
         var users=rxs[em]||[];
         var isMine=users.indexOf(me)>=0;
-        var names=users.map(function(id){var p=window.PROFILES&&window.PROFILES.find(function(x){return x.id===id;});return p?p.full_name.split(' ').pop():'?';}).join(', ');
+        var names=users.map(function(id){var p=window.PROFILES&&window.PROFILES.find(function(x){return x.id===id;});return p?p.full_name.split(' ').pop():(isVRoom(curRoom)?'Vendor':'?');}).join(', ');
         var chip=document.createElement('div');
         chip.className='chat-reaction'+(isMine?' mine':'');
         chip.dataset.mid=mid;
@@ -16625,7 +16617,7 @@ window._handleReactionUpdate=function(payload){
   rxEntries.forEach(function(em){
     var users=rxs[em]||[];
     var isMine=users.indexOf(uid())>=0;
-    var names=users.map(function(id){var p=window.PROFILES&&window.PROFILES.find(function(x){return x.id===id;});return p?p.full_name.split(' ').pop():'?';}).join(', ');
+    var names=users.map(function(id){var p=window.PROFILES&&window.PROFILES.find(function(x){return x.id===id;});return p?p.full_name.split(' ').pop():(isVRoom(curRoom)?'Vendor':'?');}).join(', ');
     var chip=document.createElement('div');
     chip.className='chat-reaction'+(isMine?' mine':'');
     chip.dataset.mid=mid;
@@ -17039,6 +17031,8 @@ function buildMsgHtml(m,list){
   var pinned=(pinnedMsgs[curRoom]||[]).find(function(p){return p.id===m.id;});
 
   var acts='';
+  if(!recalled&&isVRoom(curRoom)){acts='<div class="chat-actions">'
+    +'<button class="chat-act-btn" data-mid="'+m.id+'" onclick="window._cemojiPick(event,this.dataset.mid)" title="Thả icon">\ud83d\ude0a<\/button><\/div>';}
   if(!recalled&&!isVRoom(curRoom)){acts='<div class="chat-actions">'
     +'<button class="chat-act-btn" data-mid="'+m.id+'" onclick="window._cemojiPick(event,this.dataset.mid)" title="React">😊<\/button>'
     +'<button class="chat-act-btn" data-mid="'+m.id+'" onclick="window._crep(this.dataset.mid)" title="Reply"><i class="ti ti-corner-up-left"></i><\/button>'
@@ -17058,7 +17052,7 @@ function buildMsgHtml(m,list){
     rxEntries.forEach(function(emoji){
       var users=rxs[emoji]||[];
       var isMine=users.indexOf(uid())>=0;
-      var names=users.map(function(id){var p=window.PROFILES&&window.PROFILES.find(function(x){return x.id===id;});return p?p.full_name.split(' ').pop():'?';}).join(', ');
+      var names=users.map(function(id){var p=window.PROFILES&&window.PROFILES.find(function(x){return x.id===id;});return p?p.full_name.split(' ').pop():(isVRoom(curRoom)?'Vendor':'?');}).join(', ');
       reactionBar+='<div class="chat-reaction'+(isMine?' mine':'')+'" data-mid="'+m.id+'" data-emoji="'+emoji+'" onclick="window._ctoggleReaction(this.dataset.mid,this.dataset.emoji)" title="'+esc(names)+'">'
         +'<span class="rc">'+emoji+'<\/span><span class="rn">'+users.length+'<\/span><\/div>';
     });
