@@ -13575,28 +13575,110 @@ async function exportClosedeal(){
   }catch(e){showLoading(false);alert('Lỗi: '+e.message);}
 }
 
-// Export Sản phẩm
+// Export Sản phẩm (chỉ Manager/Admin): theo danh sách đang lọc trong tab, có HÌNH + GIÁ COST + margin
+async function _xlProdImage(url){   // tải ảnh, thu nhỏ ~90px JPEG để file gọn
+  try{
+    var u=String(url||'');if(!u)return null;
+    if(!/^(https?:|data:)/i.test(u))u=new URL(u.replace(/^\//,''),location.href).href;
+    var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort();},12000);
+    var r=await fetch(u,{signal:ctl.signal,mode:'cors'});clearTimeout(tm);
+    if(!r.ok)return null;
+    var bmp=await createImageBitmap(await r.blob());
+    var S=90,k=Math.min(1,S/Math.max(bmp.width,bmp.height)),w=Math.max(1,Math.round(bmp.width*k)),h=Math.max(1,Math.round(bmp.height*k));
+    var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(bmp,0,0,w,h);
+    var bl=await new Promise(function(res){cv.toBlob(res,'image/jpeg',0.82);});
+    return bl?{buf:await bl.arrayBuffer(),w:w,h:h}:null;
+  }catch(e){return null;}
+}
+async function _xlVendorCosts(list){   // giá cost: products.vendor_cost, thiếu thì hỏi get-vendor-cost (Finance / OPS neoba_products)
+  var out={},skus=[];
+  list.forEach(function(p){if(p.sku){if(Number(p.vendor_cost)>0)out[p.sku]=Number(p.vendor_cost);else skus.push(p.sku);}});
+  for(var i=0;i<skus.length;i+=80){
+    try{
+      var r=await fetch(SUPABASE_URL+'/functions/v1/get-vendor-cost',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(window._tok||SUPABASE_ANON)},body:JSON.stringify({skus:skus.slice(i,i+80),product_ids:[]})});
+      var d=await r.json();
+      if(d&&d.costs)Object.keys(d.costs).forEach(function(k){if(Number(d.costs[k])>0)out[k]=Number(d.costs[k]);});
+    }catch(e){console.warn('[export cost]',e);}
+  }
+  return out;
+}
 async function exportProducts(){
-  if(!window._exportGuard('products'))return;
+  if(!_isMgrAdm()){alert('Chỉ Manager/Admin được xuất file sản phẩm.');return;}
+  if(!window.ExcelJS){alert('ExcelJS chưa load, thử lại sau vài giây.');return;}
+  var toast=function(t,m,ty){if(window.showCrmToast)showCrmToast(t,m,'',ty||'info');};
   showLoading(true);
   try{
-    var data=window._PROD_CACHE||[];
+    var data=(window._prodNavList&&window._prodNavList.length)?window._prodNavList:(window.PRODUCTS_ALL||[]);
     if(!data.length){
-      var {data:pd}=await sb.from('products').select('*').order('vendor',{ascending:true}).limit(5000);
-      data=pd||[];
+      var pg=[],from=0;
+      for(;;){
+        var rs=await sb.from('products').select('*').order('id',{ascending:true}).range(from,from+999);
+        if(rs.error)throw rs.error;
+        pg=pg.concat(rs.data||[]);
+        if(!rs.data||rs.data.length<1000)break;from+=1000;
+      }
+      data=pg;
     }
-    var cols=[
-      {header:'SKU',key:'sku',width:14},{header:'Tên sản phẩm',key:'name',width:32},
-      {header:'Vendor',key:'vendor',width:16},{header:'Giá bán',key:'price',width:12},
-      {header:'Best Price',key:'best',width:12},{header:'Shipping',key:'ship',width:14},
-      {header:'Description',key:'desc',width:36}
+    if(!data.length){showLoading(false);alert('Không có sản phẩm nào để xuất.');return;}
+    if(!window._exportGuard('products',data.length)){showLoading(false);return;}
+    toast('Đang tạo file Excel','Đang tải '+data.length+' sản phẩm kèm hình & giá cost — vui lòng chờ…');
+    var costs=await _xlVendorCosts(data);
+    // tải ảnh song song (6 luồng)
+    var imgs=new Array(data.length),idx=0;
+    async function worker(){while(idx<data.length){var i=idx++;if(data[i].image_url)imgs[i]=await _xlProdImage(data[i].image_url);}}
+    await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+
+    var wb=new ExcelJS.Workbook();wb.creator='C-Silan CRM';wb.created=new Date();
+    var ws=wb.addWorksheet('Sản phẩm');
+    ws.columns=[
+      {header:'Hình',key:'img',width:15},{header:'SKU',key:'sku',width:14},{header:'Tên sản phẩm',key:'name',width:34},
+      {header:'Vendor',key:'brand',width:12},{header:'Màu / Variant',key:'variant',width:30},
+      {header:'Giá bán ($)',key:'price',width:12},{header:'Giá cost ($)',key:'cost',width:12},
+      {header:'Lợi nhuận ($)',key:'margin',width:13},{header:'Margin %',key:'mpct',width:10},
+      {header:'Best Price ($)',key:'best',width:13},{header:'Kho',key:'stock',width:10},{header:'Trạng thái',key:'act',width:11},
+      {header:'Mô tả',key:'desc',width:40},{header:'Ghi chú',key:'note',width:28}
     ];
-    var rows=data.map(function(p){
-      return [p.sku||'',p.name||'',p.vendor||'',p.price||0,p.best_price||0,p.shipping||'',p.description||''];
+    var hr=ws.getRow(1);hr.height=24;
+    hr.eachCell(function(c){
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFC00000'}};
+      c.font={bold:true,color:{argb:'FFFFFFFF'},name:'Arial',size:11};
+      c.alignment={horizontal:'center',vertical:'middle'};
     });
+    ws.views=[{state:'frozen',ySplit:1,xSplit:3,activeCell:'D2'}];
+    var thin={style:'thin',color:{argb:'FFDDDDDD'}},bd={top:thin,bottom:thin,left:thin,right:thin};
+    data.forEach(function(p,i){
+      var r=i+2,cost=costs[p.sku]||null,row=ws.getRow(r);
+      row.values=[
+        '',p.sku||'',p.name||'',p.brand||p.vendor||'',String(p.variant||'').replace(/^\s*(màu|colors?)\s*:\s*/i,''),
+        Number(p.price)||0,cost,
+        {formula:'IF(G'+r+'="","",F'+r+'-G'+r+')'},{formula:'IF(OR(G'+r+'="",F'+r+'=0),"",H'+r+'/F'+r+')'},
+        Number(p.best_price)>0?Number(p.best_price):null,
+        p.in_stock?'In stock':'Out',p.is_active===false?'Inactive':'Active',p.description||'',p._note||p.note||''
+      ];
+      row.height=imgs[i]?72:24;
+      row.eachCell({includeEmpty:true},function(c,col){
+        c.font={name:'Arial',size:10,bold:col===2};c.border=bd;
+        c.alignment={vertical:'middle',wrapText:col===3||col===5||col>=13,horizontal:(col===1||col>=11&&col<=12)?'center':undefined};
+        c.fill={type:'pattern',pattern:'solid',fgColor:{argb:i%2?'FFF7F7F7':'FFFFFFFF'}};
+      });
+      [6,7,8,10].forEach(function(col){row.getCell(col).numFmt='$#,##0.00';});
+      row.getCell(9).numFmt='0.0%';
+      if(p.is_active===false)row.eachCell({includeEmpty:true},function(c){c.font=Object.assign({},c.font,{color:{argb:'FF999999'}});});
+      if(imgs[i]){
+        var id=wb.addImage({buffer:imgs[i].buf,extension:'jpeg'});
+        ws.addImage(id,{tl:{col:0.08,row:i+1+0.06},ext:{width:imgs[i].w,height:imgs[i].h}});
+      }
+    });
+    ws.autoFilter={from:{row:1,column:1},to:{row:data.length+1,column:14}};
+    var noCost=data.filter(function(p){return !costs[p.sku];}).length;
+    var buf=await wb.xlsx.writeBuffer();
+    var url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    var a=document.createElement('a');a.href=url;a.download='CRM_SanPham_'+new Date().toISOString().slice(0,10)+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},4000);
     showLoading(false);
-    await exportToExcel('Sản phẩm',cols,rows,'CRM_SanPham');
-  }catch(e){showLoading(false);alert('Lỗi: '+e.message);}
+    toast('Đã xuất Excel',data.length+' sản phẩm (theo bộ lọc hiện tại)'+(noCost?' · '+noCost+' SP chưa có giá cost':''),'success');
+  }catch(e){showLoading(false);console.error('[exportProducts]',e);alert('Lỗi xuất Excel: '+(e&&e.message?e.message:e));}
 }
 
 async function renderSystemRefresh(){
