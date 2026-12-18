@@ -16894,6 +16894,7 @@ async function loadRooms(){
     });
   }
   renderRoomList();
+  setTimeout(prefetchRooms,700);
   // Fetch pinned_messages cho tất cả rooms từ chatSb (Edge Function không trả về field này)
   if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
   chatSb.from('chat_rooms').select('id,pinned_messages').limit(100).then(function(res){
@@ -16911,6 +16912,24 @@ async function loadRooms(){
   }).catch(function(e){console.warn('[loadRooms pin]',e);});
 }
 
+// ── Tăng tốc mở phòng: hiện ngay tin đã có (bộ nhớ / sessionStorage) rồi làm mới nền; tải trước các phòng đầu danh sách ──
+var loadedRooms={},_pf={};
+function msgSnapSave(id){try{sessionStorage.setItem('c_mc_'+id,JSON.stringify((msgs[id]||[]).slice(-40)));}catch(e){void e;}}
+function msgSnapLoad(id){try{var t=sessionStorage.getItem('c_mc_'+id);return t?JSON.parse(t):null;}catch(e){return null;}}
+async function prefetchRoom(id){
+  if(_pf[id]||loadedRooms[id]||id===curRoom)return;_pf[id]=1;
+  try{
+    if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
+    var list;
+    if(isVRoom(id)){var res=await api({action:'get_messages',room_id:id,limit:PAGE_SIZE});list=res.messages;if(!list)throw new Error('no msgs');}
+    else{var r=await chatSb.from('messages').select('*').eq('room_id',id).order('created_at',{ascending:false}).limit(PAGE_SIZE);if(r.error)throw r.error;list=(r.data||[]).reverse();}
+    if(!loadedRooms[id]){msgs[id]=list;loadedRooms[id]=1;if(list.length)lastTs[id]=list[list.length-1].created_at;msgSnapSave(id);}
+  }catch(e){delete _pf[id];}
+}
+function prefetchRooms(){
+  var ids=rooms.map(function(r){return r.id;}).filter(function(id){return id!==curRoom&&!loadedRooms[id];}).slice(0,8),i=0;
+  (async function w(){while(i<ids.length){await prefetchRoom(ids[i++]);await new Promise(function(r){setTimeout(r,150);});}})();
+}
 async function loadMsgs(roomId,before){
   if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
   try{
@@ -16937,7 +16956,7 @@ async function loadMsgs(roomId,before){
     else msgs[roomId]=res.messages||[];
     if(res.messages&&res.messages.length)lastTs[roomId]=res.messages[res.messages.length-1].created_at;
   }
-  unread[roomId]=0;
+  unread[roomId]=0;loadedRooms[roomId]=1;if(!before)msgSnapSave(roomId);
   try{localStorage.setItem('c_lr_'+roomId,new Date().toISOString());}catch(e){void e;}
   badge();
   renderMsgs(!!before);
@@ -17627,7 +17646,10 @@ function selectRoom(id){
   if(sb)sb.classList.remove('open');if(ov)ov.classList.remove('show');
   renderRoomList();renderHead();
   var c=document.getElementById('cmsgs');
-  if(c)c.innerHTML='<div class="chat-empty-state"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i><p>Đang tải...<\/p><\/div>';
+  var hadCache=!!loadedRooms[id];
+  if(!hadCache){var sn=msgSnapLoad(id);if(sn&&sn.length){msgs[id]=sn;if(!lastTs[id])lastTs[id]=sn[sn.length-1].created_at;hadCache=true;}}
+  if(hadCache)renderMsgs(false);   // hiện ngay, bản mới tải nền bên dưới sẽ thay thế
+  else if(c)c.innerHTML='<div class="chat-empty-state"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i><p>Đang tải...<\/p><\/div>';
   renderPinBanner();loadMsgs(id);startPoll();
   // Fetch fresh pinned_messages từ DB (background, không block)
   if(!chatSb){chatSb=window.supabase.createClient(CHAT_URL,CHAT_ANON);}
