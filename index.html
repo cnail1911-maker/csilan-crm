@@ -918,6 +918,18 @@ select option{background:var(--bg2,#1a1240);color:var(--text,#F0EEFF)}
 
 /* Main area */
 .chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.chat-tabs{display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--chat-border);background:rgba(0,0,0,.18);overflow-x:auto;overflow-y:hidden;flex-shrink:0;scrollbar-width:thin}
+.chat-tabs::-webkit-scrollbar{height:4px}.chat-tabs::-webkit-scrollbar-thumb{background:var(--chat-border);border-radius:4px}
+.ct-tab{display:flex;align-items:center;gap:6px;max-width:190px;min-width:92px;height:32px;padding:0 6px 0 11px;border-radius:9px 9px 0 0;border:1px solid transparent;border-bottom:0;color:var(--text2,var(--text));opacity:.72;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;position:relative;user-select:none;transition:background .12s,opacity .12s}
+.ct-tab:hover{opacity:1;background:var(--chat-hover)}
+.ct-tab.on{opacity:1;color:var(--text);background:var(--chat-bg);border-color:var(--chat-border);box-shadow:inset 0 2px 0 var(--brand2,var(--brand))}
+.ct-tab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--chat-bg)}
+.ct-tab.drop{box-shadow:inset 2px 0 0 var(--brand2,var(--brand))}
+.ct-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.ct-u{background:var(--danger);color:#fff;font-size:9.5px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;flex-shrink:0}
+.ct-x{width:18px;height:18px;border-radius:50%;border:0;background:none;color:inherit;opacity:.55;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0}
+.ct-x:hover{opacity:1;background:color-mix(in srgb,currentColor 18%,transparent)}
+.ct-add{width:30px;height:30px;margin:0 0 1px 4px;border-radius:8px;border:0;background:none;color:var(--text2,var(--text));opacity:.7;cursor:pointer;flex-shrink:0;font-size:16px}.ct-add:hover{opacity:1;background:var(--chat-hover)}
 .chat-head{padding:0 16px;height:52px;border-bottom:1px solid var(--chat-border);display:flex;align-items:center;gap:10px;flex-shrink:0;background:rgba(255,255,255,0.01);}
 .chat-head-icon{width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--brand) 20%,transparent);color:var(--brand2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
 .chat-head-icon.dm{border-radius:50%;}
@@ -16622,6 +16634,66 @@ function badge(){
   var n=Object.values(unread).reduce(function(a,b){return a+b;},0);
   var b=document.getElementById('badge-chat');
   if(b){b.textContent=n;b.style.display=n>0?'inline':'none';}
+  try{renderTabs();}catch(e){void e;}
+}
+
+// ── Tab phòng chat (như tab trình duyệt): nhiều phòng mở cùng lúc, đổi qua lại 1 chạm ──
+var openTabs=null,_tabDrag=null,_tabFocus=false;
+function tabsLoad(){
+  if(openTabs)return;
+  try{openTabs=JSON.parse(localStorage.getItem('crm_chat_tabs_'+uid())||'[]');}catch(e){openTabs=[];}
+  if(!Array.isArray(openTabs))openTabs=[];
+}
+function tabsSave(){try{localStorage.setItem('crm_chat_tabs_'+uid(),JSON.stringify(openTabs));}catch(e){void e;}}
+function closeTab(id){
+  tabsLoad();var i=openTabs.indexOf(id);if(i<0)return;
+  openTabs.splice(i,1);tabsSave();
+  if(id===curRoom){
+    var nx=openTabs[i]||openTabs[i-1];
+    if(nx){selectRoom(nx);return;}
+    curRoom=null;renderMain();return;
+  }
+  renderTabs();
+}
+function renderTabs(){
+  var el=document.getElementById('ctabs');if(!el)return;
+  tabsLoad();
+  if(rooms.length)openTabs=openTabs.filter(function(id){return rooms.some(function(r){return r.id===id;});});
+  if(curRoom&&openTabs.indexOf(curRoom)<0&&rooms.some(function(r){return r.id===curRoom;}))openTabs.push(curRoom);
+  tabsSave();
+  if(!openTabs.length){el.style.display='none';el.innerHTML='';return;}
+  var sl=el.scrollLeft;
+  el.style.display='flex';
+  el.innerHTML=openTabs.map(function(id){
+    var r=rooms.find(function(x){return x.id===id;});if(!r)return '';
+    var n=unread[id]||0,nm=roomName(r);
+    return '<div class="ct-tab'+(id===curRoom?' on':'')+'" draggable="true" data-id="'+esc(id)+'" title="'+esc(nm)+'"><span class="ct-n">'+esc(nm)+'<\/span>'
+      +(n&&id!==curRoom?'<span class="ct-u">'+(n>99?'99+':n)+'<\/span>':'')
+      +'<button class="ct-x" data-x="1" title="Đóng tab">×<\/button><\/div>';
+  }).join('')+'<button class="ct-add" data-add="1" title="Mở phòng khác"><i class="ti ti-plus"><\/i><\/button>';
+  el.scrollLeft=sl;
+  if(_tabFocus){_tabFocus=false;var on=el.querySelector('.ct-tab.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});}
+  if(!el._bound){
+    el._bound=true;
+    el.addEventListener('click',function(e){
+      var t=e.target.closest('.ct-tab'),x=e.target.closest('[data-x]');
+      if(e.target.closest('[data-add]')){window._ctog();return;}
+      if(!t)return;
+      if(x){e.stopPropagation();closeTab(t.dataset.id);return;}
+      if(t.dataset.id!==curRoom)selectRoom(t.dataset.id);
+    });
+    el.addEventListener('auxclick',function(e){if(e.button!==1)return;var t=e.target.closest('.ct-tab');if(t){e.preventDefault();closeTab(t.dataset.id);}});
+    el.addEventListener('mousedown',function(e){if(e.button===1&&e.target.closest('.ct-tab'))e.preventDefault();});
+    el.addEventListener('dragstart',function(e){var t=e.target.closest&&e.target.closest('.ct-tab');if(!t)return;_tabDrag=t.dataset.id;try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',_tabDrag);}catch(er){void er;}});
+    el.addEventListener('dragover',function(e){var t=e.target.closest&&e.target.closest('.ct-tab');if(!t||!_tabDrag)return;e.preventDefault();[].forEach.call(el.querySelectorAll('.drop'),function(d){d.classList.remove('drop');});if(t.dataset.id!==_tabDrag)t.classList.add('drop');});
+    el.addEventListener('drop',function(e){
+      var t=e.target.closest&&e.target.closest('.ct-tab');if(!t||!_tabDrag)return;e.preventDefault();
+      var a=openTabs.indexOf(_tabDrag),b=openTabs.indexOf(t.dataset.id);
+      if(a>=0&&b>=0&&a!==b){openTabs.splice(a,1);openTabs.splice(b,0,_tabDrag);tabsSave();}
+      _tabDrag=null;renderTabs();
+    });
+    el.addEventListener('dragend',function(){_tabDrag=null;[].forEach.call(el.querySelectorAll('.drop'),function(d){d.classList.remove('drop');});});
+  }
 }
 
 // ── Polling ──
@@ -17487,6 +17559,7 @@ function renderMain(){
 
       +'<\/div>'
       +'<div class="chat-main">'
+        +'<div id="ctabs" class="chat-tabs" style="display:none"><\/div>'
         +'<div id="cpinbanner"><\/div>'
         +'<div id="csearchbar"><\/div>'
         +'<div class="chat-head" id="chead">'
@@ -17511,7 +17584,7 @@ function renderMain(){
       +'<\/div>'
     +'<\/div>';
 
-  renderRoomList();renderHead();renderPinBanner();
+  renderRoomList();renderHead();renderPinBanner();_tabFocus=true;renderTabs();
   var inp=document.getElementById('ci');
   if(inp){
     inp.addEventListener('keydown',function(e){
@@ -17539,7 +17612,7 @@ function renderMain(){
 }
 
 function selectRoom(id){
-  curRoom=id;unread[id]=0;badge();
+  curRoom=id;unread[id]=0;_tabFocus=true;badge();
   // Debug: expose để kiểm tra
   window._rooms=rooms;window._chatSb=chatSb;window._pinnedMsgs=pinnedMsgs;
   // Load pinned từ cache trước để hiện ngay
@@ -17816,6 +17889,7 @@ window._cDeleteRoom=async function(roomId){
   if(res.success||!res.error){
     rooms=rooms.filter(function(r){return r.id!==roomId;});
     delete msgs[roomId];delete unread[roomId];
+    tabsLoad();openTabs=openTabs.filter(function(t){return t!==roomId;});tabsSave();
     if(curRoom===roomId){curRoom=null;}
     renderMain();if(rooms.length>0)selectRoom(rooms[0].id);
     showNotif('Đã xóa phòng');
