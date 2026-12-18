@@ -17637,8 +17637,8 @@ function renderMain(){
 
 
   root.innerHTML=
-    '<div id="chat-mob-overlay" class="chat-mobile-overlay" onclick="window._ctog()"><\/div>'
-    +'<div class="chat-wrap">'
+    '<div class="chat-wrap">'
+    +'<div id="chat-mob-overlay" class="chat-mobile-overlay" onclick="window._ctog()"><\/div>'   // trong .chat-wrap để nằm CÙNG lớp xếp chồng với ngăn phòng (trước đây phủ lên ngăn → bấm phòng chỉ đóng ngăn)
       +'<div class="chat-sb" id="csb">'
         +'<div class="chat-sb-top">'
           +'<span class="chat-sb-title"><i class="ti ti-messages" style="margin-right:6px;color:var(--brand2)"></i>Chat<\/span>'
