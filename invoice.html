@@ -13,6 +13,21 @@
   const SUPABASE_ANON = 'sb_publishable_1lwFx0Cg0lPnV90iFU9_MA_zhB6R3-f';
 </script>
 <style>
+
+/* ── Chọn màu (product_variants) ── */
+.cp-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.cp-box{background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.cp-hd{padding:14px 18px;border-bottom:1px solid #eee;display:flex;gap:12px;align-items:center}
+.cp-hd img{width:48px;height:48px;object-fit:cover;border-radius:6px;background:#f5f0eb}
+.cp-grid{padding:14px 18px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cp-chip{border:1.5px solid #ddd;border-radius:10px;padding:8px;cursor:pointer;display:flex;gap:8px;align-items:center;background:#fff;text-align:left;font:inherit}
+.cp-chip:hover{border-color:var(--red,#c0392b);background:#fff8f6}
+.cp-chip.out{border-style:dashed;background:#fafafa}
+.cp-chip img,.cp-chip .cp-ph{width:44px;height:44px;border-radius:6px;object-fit:cover;background:#f5f0eb;flex:none;display:flex;align-items:center;justify-content:center;font-size:16px}
+.cp-nm{font-size:12px;font-weight:600;line-height:1.25;word-break:break-word}
+.cp-st{font-size:10.5px;margin-top:2px}
+.cp-ft{padding:10px 18px;border-top:1px solid #eee;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:11px;color:#777}
+.item-color{margin-top:3px;height:26px;font-size:11px;border:1px solid #ddd;border-radius:4px;background:#fff;max-width:100%}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   --red:#C0392B;--red2:#E74C3C;--dark:#1a0a08;--cream:#FDF8F3;
@@ -587,6 +602,64 @@ function parseProofUrls(raw){
 }
 let selectedCompany=null,selectedCustomer=null;
 let items=[]; // [{id,name,sku,image_url,qty,unit_price,discount,amount}]
+// ── Màu theo sản phẩm (Maison → CRM). Sale thấy trạng thái; manager/leader/admin thấy thêm số lượng ──
+let PVARS={},PVQTY={};
+const ST_META={in_stock:['#1b7f3b','Còn hàng'],low:['#b26a00','Sắp hết'],out:['#c0392b','Hết hàng']};
+function canSeeQty(){return !!(currentProfile&&['manager','admin','leader'].indexOf(currentProfile.role)>=0);}
+async function loadVariants(){
+  try{
+    const rs=await Promise.all([sb.from('product_variants').select('*').limit(20000),sb.from('product_variant_qty').select('*').limit(20000)]);
+    PVARS={};PVQTY={};
+    ((rs[0]&&rs[0].data)||[]).forEach(function(v){(PVARS[v.sku]=PVARS[v.sku]||[]).push(v);});
+    Object.keys(PVARS).forEach(function(k){PVARS[k].sort(function(a,b){return (a.sort_order-b.sort_order)||String(a.color).localeCompare(b.color);});});
+    ((rs[1]&&rs[1].data)||[]).forEach(function(q){PVQTY[q.sku+'||'+q.color]=q.qty;});
+  }catch(e){console.warn('[variants]',e.message);}
+}
+function escHtml(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function realVariants(sku){const v=PVARS[sku]||[];return (v.length===1&&v[0].color==='(Default)')?[]:v;}
+function variantSummary(sku){
+  const v=realVariants(sku);if(!v.length)return '';
+  const out=v.filter(function(x){return x.status==='out';}).length,low=v.filter(function(x){return x.status==='low';}).length;
+  return v.length+' màu'+(out?' · '+out+' hết':'')+(low?' · '+low+' sắp hết':'');
+}
+function pickProduct(p){
+  const v=realVariants(p.sku);
+  if(!v.length){addItem(p);return;}
+  openColorPicker(p,v);
+}
+function openColorPicker(p,vs){
+  closeColorPicker();
+  const showQty=canSeeQty();
+  let latest='';vs.forEach(function(v){if(v.stock_date&&v.stock_date>latest)latest=v.stock_date;});
+  let ageNote='';
+  if(latest){const days=Math.floor((Date.now()-new Date(latest+'T00:00:00').getTime())/86400000);const d=latest.split('-');ageNote='Tồn kho cập nhật '+d[2]+'/'+d[1]+'/'+d[0]+(days>14?' · đã hơn 14 ngày, có thể đã thay đổi':'');}
+  const ov=document.createElement('div');ov.className='cp-ov';ov.id='cp-ov';
+  ov.onclick=function(e){if(e.target===ov)closeColorPicker();};
+  const chips=vs.map(function(v,i){
+    const m=ST_META[v.status]||ST_META.in_stock;
+    const q=showQty?PVQTY[v.sku+'||'+v.color]:undefined;
+    const img=v.image_url||p.image_url;
+    return '<button type="button" class="cp-chip'+(v.status==='out'?' out':'')+'" data-i="'+i+'">'
+      +(img?'<img src="'+escHtml(img)+'" onerror="this.style.visibility=\'hidden\'" alt="">':'<div class="cp-ph">📦</div>')
+      +'<div><div class="cp-nm">'+escHtml(v.color)+'</div><div class="cp-st" style="color:'+m[0]+'">● '+m[1]+(q!=null?' · '+q:'')+'</div>'
+      +(v.note?'<div class="cp-st" style="color:#777">'+escHtml(v.note)+'</div>':'')+'</div></button>';
+  }).join('');
+  ov.innerHTML='<div class="cp-box"><div class="cp-hd">'+(p.image_url?'<img src="'+escHtml(p.image_url)+'" alt="">':'')
+    +'<div style="flex:1"><div style="font-weight:700;font-size:14px">'+escHtml(p.name)+'</div><div style="font-size:11px;color:#777">'+escHtml(p.sku||'')+' · Chọn màu</div></div>'
+    +'<button type="button" class="item-del" onclick="closeColorPicker()"><i class="ti ti-x"></i></button></div>'
+    +'<div class="cp-grid">'+chips+'</div>'
+    +'<div class="cp-ft"><span>'+escHtml(ageNote)+'</span><a href="#" id="cp-skip" style="color:#777">Thêm không chọn màu</a></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelectorAll('.cp-chip').forEach(function(b){b.onclick=function(){const v=vs[parseInt(b.getAttribute('data-i'),10)];closeColorPicker();addItem(p,v);};});
+  document.getElementById('cp-skip').onclick=function(e){e.preventDefault();closeColorPicker();addItem(p);};
+}
+function closeColorPicker(){const o=document.getElementById('cp-ov');if(o)o.remove();}
+function setItemColor(id,color){
+  const it=items.find(function(x){return x._id===id;});if(!it)return;
+  const v=(PVARS[it.sku]||[]).find(function(x){return x.color===color;});if(!v)return;
+  it.color=v.color;it.name=it.base_name+' — '+v.color;it.image_url=v.image_url||it.base_image||it.image_url;
+  renderItems();calcTotals();
+}
 let docType='invoice'; // Always invoice
 let searchTimeout=null;
 
@@ -622,6 +695,7 @@ async function initApp(user){
   const {data:products,error:prodErr}=await sb.from('products').select('*').order('name').limit(1000);
   if(prodErr)console.error('Products error:',prodErr);
   PRODUCTS=products||[];
+  loadVariants();
 
   document.getElementById('user-info').textContent=(profile&&(profile.nickname||profile.full_name))||user.email;
   // Show sync button only for manager/admin
@@ -1100,21 +1174,29 @@ function searchProduct(q){
     item.innerHTML=imgHtml
       +'<div><div class="product-name">'+p.name+'</div>'
       +'<div class="product-sku">'+(p.sku||'')+(p.variant?' · '+p.variant:'')+'</div>'
+      +(variantSummary(p.sku)?'<div class="product-sku" style="color:#b26a00">'+variantSummary(p.sku)+'</div>':'')
       +'<div class="product-price">'+fmt(p.price)+'</div></div>';
-    item.onclick=function(){addItem(p);};
+    item.onclick=function(){pickProduct(p);};
     res.appendChild(item);
   });
   res.style.display='block';
 }
 
-function addItem(p){
+function addItem(p,v){
   if(isCTCompany()&&!isCTBrand(p.brand)&&!isShipProduct(p)){alert('Công ty C&T chỉ được thêm sản phẩm của vendor C&T.');return;}
+  if(v){ // cùng SKU + cùng màu đã có dòng → tăng số lượng thay vì tạo dòng trùng
+    const dup=items.find(function(x){return x.sku===p.sku&&x.color===v.color;});
+    if(dup){dup.qty=(parseInt(dup.qty,10)||1)+1;dup.amount=Math.max(0,dup.qty*dup.unit_price-(dup.discount||0));document.getElementById('prod-search').value='';document.getElementById('prod-results').style.display='none';renderItems();calcTotals();return;}
+  }
   const item={
     _id:Date.now(),
     product_id:p.id,
-    name:p.name,
+    name:v?p.name+' — '+v.color:p.name,
+    base_name:v?p.name:undefined,
+    base_image:v?p.image_url:undefined,
+    color:v?v.color:undefined,
     sku:p.sku,
-    image_url:p.image_url,
+    image_url:(v&&v.image_url)||p.image_url,
     qty:1,
     unit_price:p.price||0,
     discount:0,
@@ -1239,7 +1321,9 @@ function renderItems(){
       +'<div class="item-row-top">'
       +'<span class="item-drag-handle" title="Kéo để sắp xếp">&#8942;</span>'
       +imgHtml
-      +'<div class="item-name">'+it.name+'<div style="font-size:10px;color:var(--gray);font-weight:400">'+(it.sku||'')+'</div></div>'
+      +'<div class="item-name">'+it.name+'<div style="font-size:10px;color:var(--gray);font-weight:400">'+(it.sku||'')+'</div>'
+      +((it.color&&it.base_name&&realVariants(it.sku).length)?'<select class="item-color" onchange="setItemColor('+it._id+',this.value)">'+realVariants(it.sku).map(function(v){const m=ST_META[v.status]||ST_META.in_stock;return '<option value="'+escHtml(v.color)+'"'+(v.color===it.color?' selected':'')+'>'+escHtml(v.color)+(v.status==='out'?' (hết hàng)':v.status==='low'?' (sắp hết)':'')+'</option>';}).join('')+'</select>':'')
+      +'</div>'
       +'<button class="item-del" onclick="removeItem('+it._id+')"><i class="ti ti-x"></i></button>'
       +'</div>'
       +'<div class="item-fields">'
