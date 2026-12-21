@@ -5099,6 +5099,7 @@ async function initApp(user){
   _recallP.then(function(n){if(n>0){console.log('[recall] Đã thu hồi '+n+' khách');loadCustomers().then(function(){if(typeof updateBadges==='function')updateBadges();render();});}});
   // Products: nạp nền, không chặn khởi động
   var _prodReady=_prodP.then(function(r){PRODUCTS_ALL=(r&&r.data)||[];window.PRODUCTS_ALL=PRODUCTS_ALL;if(window.page==='products')render();}).catch(function(e){console.warn('[products]',e);});
+  loadVariantsCRM();
   // Fetch product notes từ Finance DB (background, không chặn UI)
   (async function(){
     try{
@@ -10072,9 +10073,44 @@ function renderProducts(){
 
 function setProdMgPage(p){sessionStorage.setItem('prodMgPage',p);render();}
 
+// ── Màu & tồn kho theo sản phẩm (Maison → CRM). Sale: trạng thái; manager/leader/admin: thêm số lượng ──
+var PVARS={},PVQTY={};
+var PV_META={in_stock:['var(--success)','Còn hàng'],low:['var(--warn)','Sắp hết'],out:['var(--danger)','Hết hàng']};
+function _pvEsc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function loadVariantsCRM(){
+  return Promise.all([sb.from('product_variants').select('*').limit(20000),sb.from('product_variant_qty').select('*').limit(20000)]).then(function(rs){
+    PVARS={};PVQTY={};
+    ((rs[0]&&rs[0].data)||[]).forEach(function(v){(PVARS[v.sku]=PVARS[v.sku]||[]).push(v);});
+    Object.keys(PVARS).forEach(function(k){PVARS[k].sort(function(a,b){return (a.sort_order-b.sort_order)||String(a.color).localeCompare(b.color);});});
+    ((rs[1]&&rs[1].data)||[]).forEach(function(q){PVQTY[q.sku+'||'+q.color]=q.qty;});
+    if(document.getElementById('prod-zoom-modal')&&window._pzCurId)openProdZoom(window._pzCurId);
+  }).catch(function(e){console.warn('[variants]',e);});
+}
+function pvPick(sku,i){
+  var v=(PVARS[sku]||[])[i];var im=document.querySelector('#prod-zoom-modal .pz-img img');
+  if(v&&v.image_url&&im)im.src=v.image_url;
+}
+function pvBlock(p,canQty){
+  var vs=PVARS[p.sku]||[];
+  if(!vs.length||(vs.length===1&&vs[0].color==='(Default)'))return '';
+  var latest='';vs.forEach(function(v){if(v.stock_date&&v.stock_date>latest)latest=v.stock_date;});
+  var age='';
+  if(latest){var days=Math.floor((Date.now()-new Date(latest+'T00:00:00').getTime())/86400000),d=latest.split('-');age='Cập nhật '+d[2]+'/'+d[1]+'/'+d[0]+(days>14?' · đã hơn 14 ngày, có thể đã thay đổi':'');}
+  var h='<div style="grid-column:1/-1"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px">Màu &amp; tồn kho'+(age?' <span style="text-transform:none;letter-spacing:0;margin-left:6px">'+_pvEsc(age)+'</span>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
+  vs.forEach(function(v,i){
+    var m=PV_META[v.status]||PV_META.in_stock,q=canQty?PVQTY[v.sku+'||'+v.color]:undefined;
+    h+='<div onclick="pvPick(\''+_pvEsc(p.sku).replace(/'/g,"\\'")+'\','+i+')" style="display:flex;gap:8px;align-items:center;border:1px '+(v.status==='out'?'dashed':'solid')+' var(--border);border-radius:10px;padding:6px 10px 6px 6px;cursor:'+(v.image_url?'pointer':'default')+';background:rgba(255,255,255,0.03)">'
+      +(v.image_url?'<img src="'+_pvEsc(v.image_url)+'" style="width:34px;height:34px;object-fit:cover;border-radius:6px" onerror="this.style.visibility=\'hidden\'" alt="">':'')
+      +'<div><div style="font-size:12px;font-weight:600;color:var(--text)">'+_pvEsc(v.color)+'</div>'
+      +'<div style="font-size:10.5px;color:'+m[0]+'">● '+m[1]+(q!=null?' · '+q:'')+'</div>'
+      +(v.note?'<div style="font-size:10px;color:var(--text3)">'+_pvEsc(v.note)+'</div>':'')+'</div></div>';
+  });
+  return h+'</div></div>';
+}
 function openProdZoom(id){
   var p=PRODUCTS_ALL.find(function(x){return x.id===id;});
   if(!p)return;
+  window._pzCurId=id;
   var existing=document.getElementById('prod-zoom-modal');
   // Nếu modal đang mở → update nội dung, giữ nguyên kích thước container
   var _reuseModal=(existing!=null);
@@ -10154,6 +10190,7 @@ function openProdZoom(id){
       '<div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:3px">'+d[0]+'<\/div>'+
       '<div style="font-size:13px;color:var(--text);font-weight:500">'+d[1]+'<\/div><\/div>';
   });
+  html+=pvBlock(p,isManagerProd);
   html+='<\/div>';
   html+='<\/div>';// end info col
   html+='<\/div>';// end body grid
