@@ -614,9 +614,8 @@ async function initApp(user){
   currentProfile=profile;
   const {data:companies}=await sb.from('companies').select('*').eq('is_active',true);
   COMPANIES=companies||[];
-  // Tạm ẩn công ty C&T với sale (chỉ manager/admin thấy) cho tới khi review xong danh sách sản phẩm.
-  // Muốn mở cho sale: đổi CT_HIDDEN_FOR_SALE thành false.
-  const CT_HIDDEN_FOR_SALE=true;
+  // C&T đã mở cho sale (promotion bắt đầu chạy). Muốn ẩn lại với sale: đổi CT_HIDDEN_FOR_SALE thành true.
+  const CT_HIDDEN_FOR_SALE=false;
   if(CT_HIDDEN_FOR_SALE&&!(profile&&(profile.role==='manager'||profile.role==='admin'))){
     COMPANIES=COMPANIES.filter(function(c){return !isCTName(c.name);});
   }
