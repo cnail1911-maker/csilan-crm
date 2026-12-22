@@ -6502,6 +6502,7 @@ async function syncDepositToFinance(inv){
 }
 
 // ── LỊCH SỬ THANH TOÁN (invoice_payments) ──
+var _PAY_PROOF_REQUIRED=false; // tạm tắt bắt buộc ảnh chứng từ; đổi true để bật lại
 var _PAY_METHODS=['Zelle','Check','Credit Card','Cash','Wire Transfer','Finance'];
 function _payEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
 function _payMoney(n){return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -6551,7 +6552,7 @@ window._iePayLoad=async function(id){
       +'<input id="pay-date" type="date" style="flex:1 1 130px;min-width:0" value="'+today+'" max="'+today+'"'+(minD?' min="'+minD+'"':'')+'>'
       +'<\/div><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pay-proof" type="file" accept="image\/*" multiple style="font-size:11px;flex:1 1 100%;min-width:0">'
       +'<input id="pay-note" placeholder="Ghi chú (tuỳ chọn)" style="flex:1 1 140px;min-width:0"><button class="btn btn-primary" id="pay-btn" onclick="window._iePaySubmit('+id+')">Ghi nhận<\/button><\/div>'
-      +'<div style="color:var(--text3);font-size:10.5px;margin-top:4px">Bắt buộc có ảnh chứng từ (trừ Cash). Ngày thanh toán quyết định tháng tất toán để tính bonus.<\/div><\/div>';
+      +'<div style="color:var(--text3);font-size:10.5px;margin-top:4px">Ảnh chứng từ: tuỳ chọn (tạm thời). Ngày thanh toán quyết định tháng tất toán để tính bonus.<\/div><\/div>';
   }else h+='<div style="color:var(--success)">Đã thanh toán đủ.<\/div>';
   box.innerHTML=h;
 };
@@ -6569,7 +6570,7 @@ window._iePaySubmit=async function(id){
   var note=document.getElementById('pay-note').value,files=Array.prototype.slice.call(document.getElementById('pay-proof').files||[]);
   if(!(amt>0)){alert('Nhập số tiền > 0.');return;}
   if(!method){alert('Chọn cách thanh toán.');return;}
-  if(method!=='Cash'&&!files.length){alert('Cần đính kèm ảnh chứng từ thanh toán.');return;}
+  if(_PAY_PROOF_REQUIRED&&method!=='Cash'&&!files.length){alert('Cần đính kèm ảnh chứng từ thanh toán.');return;}
   if(btn)btn.disabled=true;
   try{
     var urls=[];
@@ -6582,7 +6583,7 @@ window._iePaySubmit=async function(id){
       if(up.error)throw up.error;
       urls.push(sb.storage.from('payment-proofs').getPublicUrl(nm).data.publicUrl);
     }
-    if(method!=='Cash'&&!urls.length){alert('Không có ảnh hợp lệ — chưa ghi nhận.');if(btn)btn.disabled=false;return;}
+    if(_PAY_PROOF_REQUIRED&&method!=='Cash'&&!urls.length){alert('Không có ảnh hợp lệ — chưa ghi nhận.');if(btn)btn.disabled=false;return;}
     var r=await sb.rpc('record_payment',{p_invoice_id:id,p_amount:amt,p_method:method,p_paid_at:paidAt||null,p_proof:urls.length?JSON.stringify(urls):null,p_note:note||null});
     if(r.error)throw r.error;
     var d=r.data||{};
@@ -6601,6 +6602,15 @@ window._iePayVoid=async function(id,pid){
 };
 
 async function saveInvEdit(id){
+  // Nút Lưu KHÔNG ghi nhận tiền. Nếu đã chọn cách thanh toán/ảnh/ghi chú mà chưa bấm "Ghi nhận" → chặn, tránh tưởng đã thu tiền.
+  var _pb=document.getElementById('pay-btn');
+  if(_pb){
+    var _pm=document.getElementById('pay-method'),_pf=document.getElementById('pay-proof'),_pn=document.getElementById('pay-note');
+    if((_pm&&_pm.value)||(_pf&&_pf.files&&_pf.files.length)||(_pn&&_pn.value.trim())){
+      alert('Bạn đã nhập thanh toán nhưng CHƯA bấm "Ghi nhận" nên khoản tiền chưa được lưu.\n\nBấm "Ghi nhận" (cam, cạnh ô ghi chú) trước, rồi mới bấm "Lưu".');
+      return;
+    }
+  }
   showLoading(true);
   const oldInv=INVOICES.find(function(i){return i.id===id;})||{};
   const oldTracking=oldInv.tracking_number||'';
