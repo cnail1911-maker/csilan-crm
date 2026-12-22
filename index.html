@@ -6601,6 +6601,15 @@ window._iePayVoid=async function(id,pid){
 };
 
 async function saveInvEdit(id){
+  // Nút Lưu KHÔNG ghi nhận tiền. Nếu đã chọn cách thanh toán/ảnh/ghi chú mà chưa bấm "Ghi nhận" → chặn, tránh tưởng đã thu tiền.
+  var _pb=document.getElementById('pay-btn');
+  if(_pb){
+    var _pm=document.getElementById('pay-method'),_pf=document.getElementById('pay-proof'),_pn=document.getElementById('pay-note');
+    if((_pm&&_pm.value)||(_pf&&_pf.files&&_pf.files.length)||(_pn&&_pn.value.trim())){
+      alert('Bạn đã nhập thanh toán nhưng CHƯA bấm "Ghi nhận" nên khoản tiền chưa được lưu.\n\nBấm "Ghi nhận" (cam, cạnh ô ghi chú) trước, rồi mới bấm "Lưu".');
+      return;
+    }
+  }
   showLoading(true);
   const oldInv=INVOICES.find(function(i){return i.id===id;})||{};
   const oldTracking=oldInv.tracking_number||'';
