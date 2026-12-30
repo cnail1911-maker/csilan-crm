@@ -279,6 +279,7 @@ table.inv-table tr:last-child td{border-bottom:none}
 .pd-col:hover{border-color:var(--red2)}
 .pd-col .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .pd-ft{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--border)}
+.catalog-overlay.pane{inset:auto;right:0;bottom:0;z-index:900;border-left:1px solid var(--border);box-shadow:-6px 0 18px rgba(0,0,0,.08)}
 .cat-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1a0a08;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 @media(max-width:768px){
   .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -491,9 +492,14 @@ table.inv-table tr:last-child td{border-bottom:none}
         </div>
         <div class="product-results" id="prod-results"></div>
         <div id="items-list"></div>
-        <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:4px;border-style:dashed" onclick="document.getElementById('prod-search').focus()">
-          <i class="ti ti-plus"></i> Thêm sản phẩm
-        </button>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-outline" style="flex:1;justify-content:center;border-style:dashed" onclick="document.getElementById('prod-search').focus()">
+            <i class="ti ti-plus"></i> Thêm sản phẩm
+          </button>
+          <button class="btn btn-outline" id="browse-cat-btn" style="flex:1;justify-content:center" onclick="openCatalog(true)" title="Browse the product catalog in the preview pane">
+            <i class="ti ti-package"></i> Browse catalog
+          </button>
+        </div>
       </div>
 
       <!-- PAYMENT -->
@@ -602,9 +608,10 @@ table.inv-table tr:last-child td{border-bottom:none}
 <!-- PRODUCT CATALOG OVERLAY -->
 <div class="catalog-overlay" id="catalog-overlay">
   <div class="catalog-header">
-    <h2><i class="ti ti-package"></i> Danh sách sản phẩm</h2>
-    <button onclick="closeCatalog()" style="background:rgba(255,255,255,0.2);border:none;border-radius:7px;color:#fff;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:Arial,sans-serif">
-      <i class="ti ti-x"></i> Đóng
+    <h2><i class="ti ti-package"></i> <span id="cat-title">Danh sách sản phẩm</span></h2>
+    <span id="cat-sum" style="margin-left:auto;margin-right:14px;font-size:12px;font-weight:600;opacity:.95;display:none"></span>
+    <button id="cat-close-btn" onclick="closeCatalog()" style="background:rgba(255,255,255,0.2);border:none;border-radius:7px;color:#fff;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:Arial,sans-serif">
+      <i class="ti ti-x"></i> <span id="cat-close-lbl">Đóng</span>
     </button>
   </div>
   <div class="catalog-search">
@@ -618,6 +625,7 @@ table.inv-table tr:last-child td{border-bottom:none}
     </div>
   </div>
   <div class="catalog-stats" id="catalog-stats"></div>
+  <div class="catalog-sku-bar" id="catalog-brand-bar" style="display:none"></div>
   <div class="catalog-sku-bar" id="catalog-sku-bar"></div>
   <div class="catalog-body">
     <div id="catalog-grid"></div>
@@ -929,6 +937,7 @@ function refreshProofStatus(){
 
 function selectCompanyById(id){
   selectCompany(parseInt(id));
+  try{if(document.getElementById('catalog-overlay').classList.contains('show')){catBrandFilter='all';catSkuFilter='all';renderCatalog(catSearchQ);}}catch(e){}
 }
 
 // TYPE
@@ -1006,16 +1015,46 @@ function catColorSummary(sku){const v=realVariants(sku);if(!v.length)return '—
 function catMoney(n){return '$'+Number(n||0).toLocaleString('en-US');}
 function catToast(msg){const o=document.querySelector('.cat-toast');if(o)o.remove();const t=document.createElement('div');t.className='cat-toast';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},2200);}
 
-function openCatalog(){
+let catPane=false,catBrandFilter='all';
+function catBase(){
+  let l=PRODUCTS.filter(function(p){return p.is_active!==false;});
+  if(window.isAffiliate)return l; // affiliate: DB (RLS) đã giới hạn C&T
+  if(selectedCompany){ // sale/manager: tự lọc theo công ty đang chọn (khớp luật của addItem)
+    if(isCTCompany())l=l.filter(function(p){return isCTBrand(p.brand)||isShipProduct(p);});
+    else l=l.filter(function(p){return !isCTBrand(p.brand);});
+  }
+  return l;
+}
+function catPlace(){
+  const ov=document.getElementById('catalog-overlay');
+  if(!ov.classList.contains('show'))return;
+  if(catPane&&window.innerWidth>768){
+    const r=document.querySelector('.preview-wrap').getBoundingClientRect();
+    ov.classList.add('pane');ov.style.left=r.left+'px';ov.style.top=r.top+'px';
+  }else{ov.classList.remove('pane');ov.style.left='';ov.style.top='';}
+}
+function catUpdateStrip(){
+  const el=document.getElementById('cat-sum');if(!el)return;
+  const n=items.length,tot=items.reduce(function(a,x){return a+(Number(x.amount)||0);},0);
+  el.style.display=(catPane||window.isAffiliate)?'inline':'none';
+  el.textContent='Invoice: '+n+' item'+(n===1?'':'s')+' · '+catMoney(tot);
+}
+function openCatalog(pane){
+  catPane=(pane===true);
   document.getElementById('catalog-overlay').classList.add('show');
   document.getElementById('catalog-search-input').value='';
-  catSkuFilter='all';catStockFilter='all';catSearchQ='';
+  catSkuFilter='all';catStockFilter='all';catBrandFilter='all';catSearchQ='';
+  document.getElementById('cat-title').textContent=catPane?'Product catalog':'Danh sách sản phẩm';
+  document.getElementById('cat-close-lbl').textContent=catPane?'Back to preview':'Đóng';
+  catPlace();catUpdateStrip();
   renderCatalog('');
 }
 function closeCatalog(){
   catClosePd();
-  document.getElementById('catalog-overlay').classList.remove('show');
+  const ov=document.getElementById('catalog-overlay');
+  ov.classList.remove('show','pane');ov.style.left=ov.style.top='';
 }
+window.addEventListener('resize',catPlace);
 function catSetSku(prefix){catSkuFilter=(catSkuFilter===prefix?'all':prefix);renderCatalog(catSearchQ);}
 function catSetStock(k){catStockFilter=(catStockFilter===k?'all':k);renderCatalog(catSearchQ);}
 function catSetView(v){catView=v;try{localStorage.setItem('catView',v);}catch(e){}renderCatalog(catSearchQ);}
@@ -1023,7 +1062,7 @@ function catSetView(v){catView=v;try{localStorage.setItem('catView',v);}catch(e)
 function renderCatalog(q){
   catSearchQ=q||'';
   const qq=catSearchQ.toLowerCase().trim();
-  const allVisible=PRODUCTS.filter(function(p){return p.is_active!==false;});
+  const allVisible=catBase();
   document.getElementById('cat-v-table').classList.toggle('on',catView==='table');
   document.getElementById('cat-v-grid').classList.toggle('on',catView==='grid');
   document.getElementById('catalog-sort').value=catSort;
@@ -1041,7 +1080,19 @@ function renderCatalog(q){
   }).join('');
 
   // SKU prefix chips (luôn hiện, đếm theo bộ lọc tồn kho + tìm kiếm hiện tại)
+  // Brand chips (sale/manager, khi có >1 vendor sau khi lọc theo công ty)
+  const brands=[];allVisible.forEach(function(p){if(p.brand&&brands.indexOf(p.brand)<0)brands.push(p.brand);});brands.sort();
+  if(catBrandFilter!=='all'&&brands.indexOf(catBrandFilter)<0)catBrandFilter='all';
+  const bb=document.getElementById('catalog-brand-bar');
+  const showBrands=!window.isAffiliate&&brands.length>1;
+  bb.style.display=showBrands?'flex':'none';
+  if(showBrands){
+    const inBrand=function(b){return allVisible.filter(function(p){return p.brand===b;}).length;};
+    bb.innerHTML='<div class="cat-sku-chip'+(catBrandFilter==='all'?' on':'')+'" onclick="catBrandFilter=\'all\';catSkuFilter=\'all\';renderCatalog(catSearchQ)">All brands ('+allVisible.length+')</div>'
+      +brands.map(function(b){return '<div class="cat-sku-chip'+(catBrandFilter===b?' on':'')+'" onclick="catBrandFilter=\''+escHtml(b).replace(/'/g,'')+'\';catSkuFilter=\'all\';renderCatalog(catSearchQ)"><b>'+escHtml(b)+'</b> <span style="opacity:.7">('+inBrand(b)+')</span></div>';}).join('');
+  }
   const base=allVisible.filter(function(p){
+    if(catBrandFilter!=='all'&&p.brand!==catBrandFilter)return false;
     if(catStockFilter!=='all'&&catStockKey(p)!==catStockFilter)return false;
     return !qq||catMatch(p,qq);
   });
@@ -1073,7 +1124,7 @@ function renderCatalog(q){
         const x=catPrefix(p);
         return '<tr class="cat-row" onclick="catOpenPd('+i+')"><td style="width:52px">'+th+'</td><td class="sku">'+escHtml(p.sku||'')+'</td>'
           +'<td class="nm">'+escHtml(p.name||'—')+(p.variant?'<div style="font-size:10px;color:var(--gray);font-weight:400">'+escHtml(p.variant)+'</div>':'')+'</td>'
-          +'<td class="hide-m" style="font-size:11px;color:var(--gray)">'+escHtml(CAT_PREFIX_LABEL[x]||x)+'</td>'
+          +'<td class="hide-m" style="font-size:11px;color:var(--gray)">'+(window.isAffiliate?'':'<b>'+escHtml(p.brand||'')+'</b> · ')+escHtml(CAT_PREFIX_LABEL[x]||x)+'</td>'
           +'<td class="hide-m" style="font-size:11px;color:var(--gray)">'+escHtml(catColorSummary(p.sku))+'</td>'
           +'<td class="r price">'+catMoney(p.price)+'</td><td>'+stockTag(p)+'</td>'
           +'<td onclick="event.stopPropagation()" style="text-align:right;white-space:nowrap"><button class="cat-btn" onclick="catOpenPd('+i+')">View</button> <button class="cat-btn solid" onclick="catAdd('+i+')">+ Add</button></td></tr>';
@@ -1145,7 +1196,9 @@ function catAdd(i,fromDetail){
   pickProduct(p);
   if(!hasColors&&sumQty()>before)catToast('Added to invoice: '+(p.name||p.sku));
 }
+(function(){var _ai=addItem;addItem=function(p,v){var r=_ai.apply(this,arguments);try{catUpdateStrip();}catch(e){}return r;};var _ri=renderItems;renderItems=function(){var r=_ri.apply(this,arguments);try{catUpdateStrip();}catch(e){}return r;};})();
 document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!document.getElementById('pd-ov')&&catPane&&document.getElementById('catalog-overlay').classList.contains('show')&&!document.getElementById('cp-ov')){closeCatalog();return;}
   if(!document.getElementById('pd-ov'))return;
   if(e.key==='Escape'){e.stopPropagation();catClosePd();}
   else if(e.key==='ArrowLeft'&&catPdIdx>0)catOpenPd(catPdIdx-1);
