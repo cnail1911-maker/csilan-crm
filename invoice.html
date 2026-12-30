@@ -1102,7 +1102,7 @@ function renderCatalog(q){
   bar.style.display=prefixes.length?'flex':'none';
   bar.innerHTML='<div class="cat-sku-chip'+(catSkuFilter==='all'?' on':'')+'" onclick="catSkuFilter=\'all\';renderCatalog(catSearchQ)">All ('+base.length+')</div>'
     +prefixes.map(function(x){
-      return '<div class="cat-sku-chip'+(catSkuFilter===x?' on':'')+'" onclick="catSetSku(\''+x+'\')" title="'+escHtml(CAT_PREFIX_LABEL[x]||x)+'"><b>'+x+'</b>'+(CAT_PREFIX_LABEL[x]?' '+CAT_PREFIX_LABEL[x]:'')+' <span style="opacity:.7">('+counts[x]+')</span></div>';
+      return '<div class="cat-sku-chip'+(catSkuFilter===x?' on':'')+'" onclick="catSetSku(\''+x+'\')" title="'+escHtml(x)+'"><b>'+escHtml(CAT_PREFIX_LABEL[x]||x)+'</b> <span style="opacity:.7">('+counts[x]+')</span></div>';
     }).join('');
 
   // Filter + sort
